@@ -1,4 +1,5 @@
 {
   "defaultServerUrl": "",
-  "androidHttpOrigin": ""
+  "androidHttpOrigin": "",
+  "saasApiUrl": ""
 }

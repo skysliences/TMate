@@ -28,7 +28,7 @@ import { NoData } from './data-views';
 import { TripMap } from './trip-map';
 import { DriveTelemetry } from './drive-telemetry';
 import { DetailHelp } from './detail-help';
-import { api, type Connection } from '@/lib/api';
+import { api, connectionMode, type Connection } from '@/lib/api';
 import {
   dateLabel,
   fmt,
@@ -36,14 +36,23 @@ import {
   type Charge,
   type TrackPoint,
 } from '@/lib/data';
+import {
+  isValidAmapKey,
+  reverseGeocodeAmap,
+  type MapProvider,
+  type OsmStyle,
+} from '@/lib/map-client';
+
 export type Detail =
   | { type: 'drive'; record: Drive }
   | { type: 'charge'; record: Charge };
+
 type CurvePoint = {
   date: string;
   power: number | null;
   battery: number | null;
 };
+
 function demoTrack(record: Drive): TrackPoint[] {
   return Array.from({ length: 70 }, (_, i) => ({
     latitude: 31.205 + i * 0.0005 + Math.sin(i * 0.12) * 0.001,
@@ -58,6 +67,7 @@ function demoTrack(record: Drive): TrackPoint[] {
     ).toISOString(),
   }));
 }
+
 function demoCurve(record: Charge): CurvePoint[] {
   return Array.from({ length: 40 }, (_, i) => ({
     date: new Date(
@@ -70,93 +80,7 @@ function demoCurve(record: Charge): CurvePoint[] {
       (((record.endBattery ?? 80) - (record.startBattery ?? 20)) * i) / 39,
   }));
 }
-function Track({ points }: { points: TrackPoint[] }) {
-  const valid = points.filter(
-    (p) => Number.isFinite(p.latitude) && Number.isFinite(p.longitude),
-  );
-  if (valid.length < 2) return <NoData title="这段行程没有足够的定位记录" />;
-  const lon = valid.map((p) => p.longitude),
-    lat = valid.map((p) => p.latitude);
-  const xMin = Math.min(...lon),
-    xMax = Math.max(...lon),
-    yMin = Math.min(...lat),
-    yMax = Math.max(...lat);
-  const ratio = Math.max(0.1, Math.cos((((yMin + yMax) / 2) * Math.PI) / 180));
-  const width = (xMax - xMin) * ratio,
-    height = yMax - yMin;
-  const scale = Math.min(
-    440 / Math.max(width, 0.00001),
-    220 / Math.max(height, 0.00001),
-  );
-  const xy = valid.map((p) => [
-    250 + (p.longitude - (xMin + xMax) / 2) * ratio * scale,
-    140 - (p.latitude - (yMin + yMax) / 2) * scale,
-  ]);
-  return (
-    <div className="track-view">
-      <h3 className="detail-module-title">
-        行程地图
-        <DetailHelp title="行程地图">
-          演示轨迹不加载外部地图。蓝点为起点、深色点为终点，北向上；这不是导航规划路线。
-        </DetailHelp>
-      </h3>
-      <svg
-        viewBox="0 0 500 280"
-        aria-label="行程轨迹示意，蓝点为起点，深色点为终点"
-      >
-        <defs>
-          <pattern
-            id="track-grid"
-            width="28"
-            height="28"
-            patternUnits="userSpaceOnUse"
-          >
-            <path
-              d="M 28 0 L 0 0 0 28"
-              fill="none"
-              stroke="var(--border)"
-              strokeWidth=".5"
-            />
-          </pattern>
-        </defs>
-        <rect width="500" height="280" fill="url(#track-grid)" />
-        <polyline
-          points={xy.map((p) => p.join(',')).join(' ')}
-          fill="none"
-          stroke="var(--chart-color)"
-          strokeOpacity={0.12}
-          strokeWidth="12"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <polyline
-          points={xy.map((p) => p.join(',')).join(' ')}
-          fill="none"
-          stroke="var(--chart-color)"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle
-          cx={xy[0][0]}
-          cy={xy[0][1]}
-          r="6"
-          fill="var(--chart-color)"
-          stroke="var(--popover)"
-          strokeWidth="3"
-        />
-        <circle
-          cx={xy.at(-1)![0]}
-          cy={xy.at(-1)![1]}
-          r="6"
-          fill="var(--foreground)"
-          stroke="var(--popover)"
-          strokeWidth="3"
-        />
-      </svg>
-    </div>
-  );
-}
+
 export function RecordDetail({
   detail,
   onClose,
@@ -164,6 +88,9 @@ export function RecordDetail({
   carId,
   currency,
   electricityPrice,
+  mapProvider = 'osm',
+  osmStyle = 'voyager',
+  amapKey = '',
 }: {
   detail: Detail | null;
   onClose: () => void;
@@ -171,6 +98,9 @@ export function RecordDetail({
   carId: number;
   currency: string;
   electricityPrice: number | null;
+  mapProvider?: MapProvider;
+  osmStyle?: OsmStyle;
+  amapKey?: string;
 }) {
   const cost =
     detail?.type === 'charge'
@@ -206,6 +136,42 @@ export function RecordDetail({
     staleTime: 60000,
     retry: false,
   });
+
+  const drivePoints =
+    detail?.type === 'drive' && query.data
+      ? (query.data as TrackPoint[])
+      : [];
+  const shouldEnrichEndpoints =
+    detail?.type === 'drive' &&
+    connectionMode(connection) === 'grafana' &&
+    isValidAmapKey(amapKey) &&
+    drivePoints.length >= 2;
+
+  const amapEndpointsQuery = useQuery({
+    queryKey: [
+      'amap-endpoints',
+      carId,
+      detail?.record.id,
+      amapKey,
+      drivePoints[0]?.latitude,
+      drivePoints[0]?.longitude,
+      drivePoints.at(-1)?.latitude,
+      drivePoints.at(-1)?.longitude,
+    ],
+    enabled: shouldEnrichEndpoints,
+    queryFn: async ({ signal }) => {
+      const startPt = drivePoints[0];
+      const endPt = drivePoints[drivePoints.length - 1];
+      const [startLabel, endLabel] = await Promise.all([
+        reverseGeocodeAmap(startPt, amapKey, signal),
+        reverseGeocodeAmap(endPt, amapKey, signal),
+      ]);
+      return { startLabel, endLabel };
+    },
+    staleTime: 3600000,
+    retry: false,
+  });
+
   const r = detail?.record;
   return (
     <Sheet open={!!detail} onOpenChange={(v) => !v && onClose()}>
@@ -230,6 +196,15 @@ export function RecordDetail({
                   <span>→</span>
                   {detail.record.end}
                 </h2>
+                {amapEndpointsQuery.data &&
+                  (amapEndpointsQuery.data.startLabel ||
+                    amapEndpointsQuery.data.endLabel) && (
+                    <p className="detail-amap-route">
+                      高德道路：{amapEndpointsQuery.data.startLabel || detail.record.start}
+                      <span> → </span>
+                      {amapEndpointsQuery.data.endLabel || detail.record.end}
+                    </p>
+                  )}
                 <div className="detail-stats drive-summary-stats">
                   <div>
                     <small>里程</small>
@@ -317,17 +292,18 @@ export function RecordDetail({
               </div>
             ) : query.data?.length ? (
               <>
-                {detail.type === 'drive' &&
-                  (connection ? (
-                    <TripMap
-                      key={`${carId}-${detail.record.id}`}
-                      connection={connection}
-                      carId={carId}
-                      driveId={detail.record.id}
-                    />
-                  ) : (
-                    <Track points={query.data as TrackPoint[]} />
-                  ))}
+                {detail.type === 'drive' && (
+                  <TripMap
+                    key={`${carId}-${detail.record.id}-${mapProvider}-${osmStyle}`}
+                    connection={connection}
+                    carId={carId}
+                    driveId={detail.record.id}
+                    points={drivePoints}
+                    mapProvider={mapProvider}
+                    osmStyle={osmStyle}
+                    amapKey={amapKey}
+                  />
+                )}
                 <h3 className="detail-chart-title detail-module-title">
                   {detail.type === 'drive' ? '车速变化' : '充电功率'}
                   {detail.type === 'drive' && (

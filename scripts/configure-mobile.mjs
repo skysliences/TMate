@@ -2,10 +2,13 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 export function validateMobileConfig(config) {
-  const allowed = ['defaultServerUrl', 'androidHttpOrigin'];
+  const required = ['defaultServerUrl', 'androidHttpOrigin'];
+  const allowed = [...required, 'saasApiUrl'];
   if (!config || Object.keys(config).some(key => !allowed.includes(key)))
     throw new Error('mobile.config.json 只允许服务地址，禁止填写任何密钥');
-  for (const key of allowed) if (typeof config[key] !== 'string') throw new Error(`请填写 ${key} 字符串，或留空`);
+  for (const key of required) if (typeof config[key] !== 'string') throw new Error(`请填写 ${key} 字符串，或留空`);
+  if (config.saasApiUrl !== undefined && typeof config.saasApiUrl !== 'string')
+    throw new Error('请填写 saasApiUrl 字符串，或留空');
   for (const [key, value] of Object.entries(config)) {
     if (!value) continue;
     let url;
@@ -15,6 +18,7 @@ export function validateMobileConfig(config) {
     const privateIp = parts.length === 4 && parts.every(n => Number.isInteger(n) && n >= 0 && n < 256) &&
       (parts[0] === 10 || (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) || (parts[0] === 192 && parts[1] === 168));
     if (key === 'androidHttpOrigin' && (url.protocol !== 'http:' || !privateIp)) throw new Error('安卓明文例外仅允许一个私有 IPv4 origin');
+    if (key === 'saasApiUrl' && url.protocol !== 'https:') throw new Error('saasApiUrl 必须使用 HTTPS');
     if (key === 'defaultServerUrl' && url.protocol !== 'https:' && value !== config.androidHttpOrigin) throw new Error('默认地址必须使用 HTTPS 或明确配置的安卓局域网例外');
   }
   return config;

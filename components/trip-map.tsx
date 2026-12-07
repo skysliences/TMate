@@ -1,64 +1,202 @@
 'use client';
-import { useId, useState } from 'react';
+import { useId, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DetailHelp } from '@/components/detail-help';
-import { api, type Connection } from '@/lib/api';
-type Frame = {
+import { api, connectionMode, type Connection } from '@/lib/api';
+import type { TrackPoint } from '@/lib/data';
+import {
+  MAP_HEIGHT,
+  MAP_WIDTH,
+  buildAmapStaticFrame,
+  buildOsmMapFrame,
+  isValidAmapKey,
+  type MapProvider,
+  type OsmStyle,
+} from '@/lib/map-client';
+
+type ServerMapFrame = {
   image: string;
   width: number;
   height: number;
   path: string;
-  start: number[];
-  end: number[];
+  start: [number, number];
+  end: [number, number];
   zoom: number;
   pointCount: number;
 };
+
 export function TripMap({
   connection,
   carId,
   driveId,
+  points,
+  mapProvider = 'osm',
+  osmStyle = 'voyager',
+  amapKey = '',
 }: {
-  connection: Connection;
+  connection: Connection | null;
   carId: number;
   driveId: number;
+  points: TrackPoint[];
+  mapProvider?: MapProvider;
+  osmStyle?: OsmStyle;
+  amapKey?: string;
 }) {
   const clipId = useId();
-  const [focus, setFocus] = useState('route');
-  const [zoom, setZoom] = useState(0);
-  const query = useQuery({
-    queryKey: ['trip-map', connection.session, carId, driveId, focus, zoom],
+  const canvasRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    baseDx: number;
+    baseDy: number;
+  } | null>(null);
+
+  const [focus, setFocus] = useState<'route' | 'start' | 'end'>('route');
+  const [zoomDelta, setZoomDelta] = useState(0);
+  const [pan, setPan] = useState({ dx: 0, dy: 0 });
+  const [dragging, setDragging] = useState(false);
+  const [fallbackToOsm, setFallbackToOsm] = useState(false);
+  const [failedTiles, setFailedTiles] = useState<Record<string, boolean>>({});
+  const [amapImageFailed, setAmapImageFailed] = useState(false);
+
+  const mode = connectionMode(connection);
+  const hasUserAmap = isValidAmapKey(amapKey);
+  const canUseServerMap = !!connection && mode !== 'grafana';
+
+  // Priority:
+  // 1) If user explicitly chose AMap and provided their own key -> client-side AMap staticmap.
+  // 2) If user explicitly chose AMap without local key and connected to server/SaaS -> server /map endpoint.
+  // 3) Default -> open-source raster tile map (zero config, WGS-84, pan + zoom).
+  const activeEngine: 'osm' | 'client-amap' | 'server-amap' =
+    !fallbackToOsm && mapProvider === 'amap'
+      ? hasUserAmap
+        ? 'client-amap'
+        : canUseServerMap
+          ? 'server-amap'
+          : 'osm'
+      : 'osm';
+
+  const serverQuery = useQuery({
+    queryKey: ['trip-map', connection?.session, carId, driveId, focus, zoomDelta],
+    enabled: activeEngine === 'server-amap' && !!connection,
     queryFn: ({ signal }) =>
-      api<Frame>(
-        connection,
-        `/cars/${carId}/drives/${driveId}/map?focus=${focus}&zoom=${zoom}`,
+      api<ServerMapFrame>(
+        connection!,
+        `/cars/${carId}/drives/${driveId}/map?focus=${focus}&zoom=${zoomDelta}`,
         signal,
       ),
     retry: false,
     staleTime: 300000,
     gcTime: 300000,
   });
-  const frame = query.data;
+
+  const osmFrame = useMemo(
+    () =>
+      activeEngine === 'osm'
+        ? buildOsmMapFrame(points, focus, zoomDelta, osmStyle, pan)
+        : null,
+    [activeEngine, points, focus, zoomDelta, osmStyle, pan],
+  );
+
+  const clientAmapFrame = useMemo(
+    () =>
+      activeEngine === 'client-amap'
+        ? buildAmapStaticFrame(points, amapKey, focus, zoomDelta)
+        : null,
+    [activeEngine, points, amapKey, focus, zoomDelta],
+  );
+
+  function resetView(nextFocus: 'route' | 'start' | 'end' = 'route') {
+    setFocus(nextFocus);
+    setZoomDelta(0);
+    setPan({ dx: 0, dy: 0 });
+    setAmapImageFailed(false);
+  }
+
+  function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (activeEngine !== 'osm' || event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      baseDx: pan.dx,
+      baseDy: pan.dy,
+    };
+    setDragging(true);
+  }
+
+  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
+    const drag = dragRef.current;
+    const canvas = canvasRef.current;
+    if (!drag || drag.pointerId !== event.pointerId || !canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const scaleX = MAP_WIDTH / rect.width;
+    const scaleY = MAP_HEIGHT / rect.height;
+    setPan({
+      dx: drag.baseDx + (event.clientX - drag.startX) * scaleX,
+      dy: drag.baseDy + (event.clientY - drag.startY) * scaleY,
+    });
+  }
+
+  function handlePointerUp(event: PointerEvent<HTMLDivElement>) {
+    if (dragRef.current?.pointerId === event.pointerId) {
+      dragRef.current = null;
+      setDragging(false);
+    }
+  }
+
+  const currentZoom =
+    activeEngine === 'osm'
+      ? (osmFrame?.zoom ?? 14)
+      : activeEngine === 'client-amap'
+        ? (clientAmapFrame?.zoom ?? 14)
+        : (serverQuery.data?.zoom ?? 14);
+  const maxZoom = activeEngine === 'osm' ? 18 : 17;
+  const maxDelta = activeEngine === 'osm' ? 6 : 4;
+  const minDelta = activeEngine === 'osm' ? -5 : -2;
+  const busy = activeEngine === 'server-amap' && serverQuery.isFetching;
+
+  const isAmap = activeEngine !== 'osm';
+  const badgeText =
+    activeEngine === 'osm'
+      ? osmStyle === 'osm'
+        ? 'OpenStreetMap'
+        : '开源底图'
+      : activeEngine === 'client-amap'
+        ? '高德 · 自填 Key'
+        : '高德 · 服务端';
+
   return (
-    <section className="trip-map" aria-label="高德行程地图">
+    <section
+      className="trip-map"
+      aria-label={isAmap ? '高德行程地图' : '开源底图行程地图'}
+    >
       <div className="trip-map-toolbar">
         <h3 className="detail-module-title">
           行程地图
           <DetailHelp title="行程地图">
-            高德地图底图，蓝点为起点、深色点为终点，北向上。轨迹按本次行程采样在本地转换到高德坐标系后叠加，不修改原始坐标，也不是导航规划路线。支持全程、起点、终点和缩放，暂不支持拖动平移。
+            {isAmap
+              ? '高德地图底图，蓝点为起点、深色点为终点，北向上。轨迹在本地从 WGS-84 转换到高德 GCJ-02 坐标系后叠加，不修改原始坐标，也不是导航规划路线。'
+              : '开源街道底图（WGS-84 原始坐标直接对齐，免 Key），蓝点为起点、深色点为终点，北向上。支持拖动平移、缩放以及起终点定位；你也可在设置中填写高德 Web Key 切换高德中文底图。'}
           </DetailHelp>
+          <span className="detail-module-badge">{badgeText}</span>
         </h3>
         <div>
           <Button
             variant="outline"
             size="icon"
             aria-label="缩小地图"
-            disabled={
-              query.isFetching || zoom <= -2 || (frame?.zoom ?? 17) <= 3
-            }
-            onClick={() => setZoom((z) => z - 1)}
+            disabled={busy || zoomDelta <= minDelta || currentZoom <= 3}
+            onClick={() => {
+              setZoomDelta((z) => z - 1);
+              setAmapImageFailed(false);
+            }}
           >
             <Minus size={18} />
           </Button>
@@ -66,8 +204,11 @@ export function TripMap({
             variant="outline"
             size="icon"
             aria-label="放大地图"
-            disabled={query.isFetching || zoom >= 4 || (frame?.zoom ?? 3) >= 17}
-            onClick={() => setZoom((z) => z + 1)}
+            disabled={busy || zoomDelta >= maxDelta || currentZoom >= maxZoom}
+            onClick={() => {
+              setZoomDelta((z) => z + 1);
+              setAmapImageFailed(false);
+            }}
           >
             <Plus size={18} />
           </Button>
@@ -75,112 +216,246 @@ export function TripMap({
             variant="outline"
             size="icon"
             aria-label="显示完整行程"
-            disabled={query.isFetching}
-            onClick={() => {
-              setFocus('route');
-              setZoom(0);
-            }}
+            disabled={busy}
+            onClick={() => resetView('route')}
           >
             <RotateCcw size={17} />
           </Button>
         </div>
       </div>
-      <div className="trip-map-canvas" aria-busy={query.isFetching}>
-        {query.isPending ? (
-          <Skeleton className="h-full w-full" />
-        ) : query.isError ? (
-          <div className="trip-map-error" role="alert">
-            <p>{query.error.message}</p>
-            <Button variant="outline" onClick={() => query.refetch()}>
-              重新加载地图
-            </Button>
-          </div>
-        ) : (
-          frame && (
+
+      <div
+        ref={canvasRef}
+        className={`trip-map-canvas${activeEngine === 'osm' ? ' is-pannable' : ''}${dragging ? ' is-dragging' : ''}`}
+        aria-busy={busy}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+      >
+        {activeEngine === 'server-amap' ? (
+          serverQuery.isPending ? (
+            <Skeleton className="h-full w-full" />
+          ) : serverQuery.isError ? (
+            <div className="trip-map-error" role="alert">
+              <p>{serverQuery.error.message}</p>
+              <div className="trip-map-error-actions">
+                <Button variant="outline" onClick={() => serverQuery.refetch()}>
+                  重试高德
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setFallbackToOsm(true)}
+                >
+                  使用开源底图
+                </Button>
+              </div>
+            </div>
+          ) : (
+            serverQuery.data && (
+              <>
+                {/* oxlint-disable-next-line next/no-img-element -- Private data URL; no public image optimizer or Next server exists in the native build. */}
+                <img
+                  src={serverQuery.data.image}
+                  alt="高德街道地图底图"
+                  width={serverQuery.data.width}
+                  height={serverQuery.data.height}
+                  draggable={false}
+                />
+                <RouteSvgOverlay
+                  clipId={clipId}
+                  width={serverQuery.data.width}
+                  height={serverQuery.data.height}
+                  clipBottom={32}
+                  path={serverQuery.data.path}
+                  start={serverQuery.data.start}
+                  end={serverQuery.data.end}
+                />
+              </>
+            )
+          )
+        ) : activeEngine === 'client-amap' ? (
+          !clientAmapFrame ? (
+            <div className="trip-map-error">
+              <p>这段行程没有有效的定位记录</p>
+            </div>
+          ) : amapImageFailed ? (
+            <div className="trip-map-error" role="alert">
+              <p>高德底图加载失败，请检查设置中的高德 Web Key 权限或配额。</p>
+              <div className="trip-map-error-actions">
+                <Button
+                  variant="outline"
+                  onClick={() => setAmapImageFailed(false)}
+                >
+                  重试
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setFallbackToOsm(true)}
+                >
+                  改用开源底图
+                </Button>
+              </div>
+            </div>
+          ) : (
             <>
-              {/* oxlint-disable-next-line next/no-img-element -- Private data URL; no public image optimizer or Next server exists in the native build. */}
+              {/* oxlint-disable-next-line next/no-img-element -- Direct AMap staticmap image with user's local key. */}
               <img
-                src={frame.image}
+                src={clientAmapFrame.imageUrl}
                 alt="高德街道地图底图"
-                width={frame.width}
-                height={frame.height}
+                width={clientAmapFrame.width}
+                height={clientAmapFrame.height}
                 draggable={false}
+                referrerPolicy="no-referrer"
+                onError={() => setAmapImageFailed(true)}
               />
-              <svg
-                viewBox={`0 0 ${frame.width} ${frame.height}`}
-                aria-label="实际行程轨迹，蓝色为起点，深色为终点"
-              >
-                <defs>
-                  <clipPath id={clipId}>
-                    <rect
-                      x="0"
-                      y="0"
-                      width={frame.width}
-                      height={frame.height - 32}
-                    />
-                  </clipPath>
-                </defs>
-                <g clipPath={`url(#${clipId})`}>
-                  <polyline
-                    points={frame.path}
-                    fill="none"
-                    stroke="white"
-                    strokeWidth="7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <polyline
-                    points={frame.path}
-                    fill="none"
-                    stroke="#006fe6"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <circle
-                    cx={frame.start[0]}
-                    cy={frame.start[1]}
-                    r="7"
-                    fill="#006fe6"
-                    stroke="white"
-                    strokeWidth="3"
-                  />
-                  <circle
-                    cx={frame.end[0]}
-                    cy={frame.end[1]}
-                    r="7"
-                    fill="#172c42"
-                    stroke="white"
-                    strokeWidth="3"
-                  />
-                </g>
-              </svg>
+              <RouteSvgOverlay
+                clipId={clipId}
+                width={clientAmapFrame.width}
+                height={clientAmapFrame.height}
+                clipBottom={32}
+                path={clientAmapFrame.path}
+                start={clientAmapFrame.start}
+                end={clientAmapFrame.end}
+              />
             </>
           )
+        ) : !osmFrame ? (
+          <div className="trip-map-error">
+            <p>这段行程没有有效的定位记录</p>
+          </div>
+        ) : (
+          <>
+            <div className="trip-map-tiles" aria-hidden="true">
+              {osmFrame.tiles.map((tile) =>
+                failedTiles[tile.key] ? null : (
+                  /* oxlint-disable-next-line next/no-img-element -- Open-source raster map tile. */
+                  <img
+                    key={tile.key}
+                    src={tile.url}
+                    alt=""
+                    draggable={false}
+                    loading="eager"
+                    referrerPolicy="no-referrer"
+                    style={{
+                      left: `${tile.leftPct}%`,
+                      top: `${tile.topPct}%`,
+                      width: `${tile.widthPct}%`,
+                      height: `${tile.heightPct}%`,
+                    }}
+                    onError={() =>
+                      setFailedTiles((prev) => ({ ...prev, [tile.key]: true }))
+                    }
+                  />
+                ),
+              )}
+            </div>
+            <RouteSvgOverlay
+              clipId={clipId}
+              width={osmFrame.width}
+              height={osmFrame.height}
+              clipBottom={0}
+              path={osmFrame.path}
+              start={osmFrame.start}
+              end={osmFrame.end}
+            />
+            <span className="trip-map-attribution">{osmFrame.attribution}</span>
+          </>
         )}
       </div>
+
       <div className="trip-map-locations">
         <Button
           variant="outline"
-          disabled={query.isFetching}
-          onClick={() => {
-            setFocus('start');
-            setZoom(0);
-          }}
+          disabled={busy}
+          onClick={() => resetView('start')}
         >
           查看起点
         </Button>
         <Button
           variant="outline"
-          disabled={query.isFetching}
-          onClick={() => {
-            setFocus('end');
-            setZoom(0);
-          }}
+          disabled={busy}
+          onClick={() => resetView('end')}
         >
           查看终点
         </Button>
+        {fallbackToOsm && mapProvider === 'amap' && (
+          <Button
+            variant="outline"
+            onClick={() => {
+              setFallbackToOsm(false);
+              setAmapImageFailed(false);
+            }}
+          >
+            切回高德
+          </Button>
+        )}
       </div>
     </section>
+  );
+}
+
+function RouteSvgOverlay({
+  clipId,
+  width,
+  height,
+  clipBottom,
+  path,
+  start,
+  end,
+}: {
+  clipId: string;
+  width: number;
+  height: number;
+  clipBottom: number;
+  path: string;
+  start: [number, number];
+  end: [number, number];
+}) {
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      aria-label="实际行程轨迹，蓝色为起点，深色为终点"
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <rect x="0" y="0" width={width} height={height - clipBottom} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clipId})`}>
+        <polyline
+          points={path}
+          fill="none"
+          stroke="white"
+          strokeWidth="7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <polyline
+          points={path}
+          fill="none"
+          stroke="#006fe6"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle
+          cx={start[0]}
+          cy={start[1]}
+          r="7"
+          fill="#006fe6"
+          stroke="white"
+          strokeWidth="3"
+        />
+        <circle
+          cx={end[0]}
+          cy={end[1]}
+          r="7"
+          fill="#172c42"
+          stroke="white"
+          strokeWidth="3"
+        />
+      </g>
+    </svg>
   );
 }

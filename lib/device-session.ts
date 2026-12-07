@@ -1,6 +1,8 @@
 import { api, type Connection } from './api.ts';
-import type { CarInfo } from './data';
-import { isAndroidApp } from './native-transport.ts';
+import type { CarInfo } from './data.ts';
+import { isNativeApp } from './native-transport.ts';
+import { loadSavedConnection } from './saved-connection.ts';
+
 type DeviceState = {
   local: boolean;
   pairingEnabled?: boolean;
@@ -8,14 +10,17 @@ type DeviceState = {
   cars?: CarInfo[];
   error?: string;
 };
+
 export function cookieConnection(): Connection {
   return {
+    mode: 'server',
     base: window.location.origin,
     key: '',
     auth: 'cookie',
     session: Date.now(),
   };
 }
+
 export async function deviceSession(
   method: 'POST' | 'DELETE',
   key = '',
@@ -50,10 +55,42 @@ export async function deviceSession(
     signal?.removeEventListener('abort', abort);
   }
 }
+
+async function restoreSavedClientConnection(
+  saved: Connection,
+  signal: AbortSignal,
+  local: boolean,
+): Promise<DeviceState> {
+  try {
+    const { cars } = await api<{ cars: CarInfo[] }>(saved, '/cars', signal);
+    if (!Array.isArray(cars)) throw new Error('车辆数据格式无效');
+    return {
+      local,
+      pairingEnabled: false,
+      connection: saved,
+      cars,
+    };
+  } catch (error) {
+    if (signal.aborted) throw error;
+    return {
+      local,
+      pairingEnabled: false,
+      error:
+        error instanceof Error
+          ? `自动重连已保存的连接失败：${error.message}`
+          : '自动重连失败，请在设置重新连接',
+    };
+  }
+}
+
 export async function restoreDevice(signal: AbortSignal): Promise<DeviceState> {
-  // The packaged Android UI starts at connection settings, never fake vehicles.
-  // Its local assets are not the NAS origin and must not use browser cookies.
-  if (isAndroidApp()) return { local: true, pairingEnabled: false };
+  // Packaged Android/iOS apps never probe their local asset server or show fake vehicles.
+  // If the user explicitly saved a Grafana or SaaS connection on-device, restore it directly.
+  if (isNativeApp()) {
+    const saved = loadSavedConnection();
+    if (saved) return restoreSavedClientConnection(saved, signal, true);
+    return { local: true, pairingEnabled: false };
+  }
   if (!['http:', 'https:'].includes(window.location.protocol))
     return { local: false };
   const fragment = new URLSearchParams(window.location.hash.slice(1));
@@ -86,6 +123,8 @@ export async function restoreDevice(signal: AbortSignal): Promise<DeviceState> {
     ) {
       if (local || response.status >= 500)
         throw new Error('暂时无法读取 TMate 服务，请刷新重试');
+      const saved = loadSavedConnection();
+      if (saved) return restoreSavedClientConnection(saved, signal, false);
       return { local: false };
     }
     const state = (await response.json()) as {
@@ -95,6 +134,8 @@ export async function restoreDevice(signal: AbortSignal): Promise<DeviceState> {
     };
     if (state.service !== 'voltlog') {
       if (local) throw new Error('当前地址没有返回有效的 TMate 服务');
+      const saved = loadSavedConnection();
+      if (saved) return restoreSavedClientConnection(saved, signal, false);
       return { local: false };
     }
     local = true;

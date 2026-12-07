@@ -2,7 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Capacitor } from '@capacitor/core';
-import { ANDROID_NAS_ORIGIN as configuredOrigin, nativeJsonResponse as requestNative } from './native-transport.ts';
+import {
+  ANDROID_NAS_ORIGIN as configuredOrigin,
+  nativeHttpRequest,
+  nativeJsonResponse as requestNative,
+} from './native-transport.ts';
 import { normalizeBase as normalize, api } from './api.ts';
 import { restoreDevice } from './device-session.ts';
 const ANDROID_NAS_ORIGIN = 'http://192.168.50.20:8787';
@@ -131,4 +135,49 @@ void test('Android permits no general cleartext, insecure trust anchors, mixed c
   );
   assert.match(config, /allowMixedContent: false/);
   assert.doesNotMatch(config, /cleartext: true|AMAP_KEY|API_KEY/);
+});
+
+void test('nativeHttpRequest supports HTTPS GET/POST for Grafana/SaaS while blocking cleartext and redirects', async () => {
+  const signal = new AbortController().signal;
+  const response = await nativeHttpRequest(
+    {
+      url: 'https://grafana.example.com/api/ds/query',
+      method: 'POST',
+      headers: { Authorization: 'Bearer glsa_test' },
+      body: { queries: [] },
+    },
+    signal,
+    async (options) => {
+      assert.equal(options.method, 'POST');
+      assert.equal(options.disableRedirects, true);
+      assert.equal(options.headers?.['Content-Type'], 'application/json');
+      assert.equal(options.headers?.Authorization, 'Bearer glsa_test');
+      return {
+        status: 200,
+        data: { results: {} },
+        url: 'https://grafana.example.com/api/ds/query',
+        headers: { 'content-type': 'application/json' },
+      };
+    },
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { results: {} });
+
+  await assert.rejects(
+    nativeHttpRequest({ url: 'http://grafana.example.com/api/ds/query' }, signal),
+    /HTTPS/,
+  );
+  await assert.rejects(
+    nativeHttpRequest(
+      { url: 'https://grafana.example.com/api/frontend/settings' },
+      signal,
+      async () => ({
+        status: 302,
+        data: '',
+        url: 'https://grafana.example.com/login',
+        headers: {},
+      }),
+    ),
+    /重定向/,
+  );
 });

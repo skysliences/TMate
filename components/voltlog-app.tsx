@@ -37,13 +37,17 @@ import { Overview, BatteryView, NoData } from './data-views';
 import { ConnectionSettings } from './connection-settings';
 import { RecordList } from './record-list';
 import { RecordDetail, type Detail } from './record-detail';
-import { api, type Connection } from '@/lib/api';
+import { api, connectionMode, type Connection } from '@/lib/api';
 import { makeDemo, dateLabel, type Dashboard, type CarInfo } from '@/lib/data';
 import { registerSummaryTool } from '@/lib/webmcp';
 import { useDevicePreference } from '@/lib/preferences';
 import { restoreDevice, deviceSession } from '@/lib/device-session';
 import { tabDirection } from '@/lib/navigation-motion';
 import { parseElectricityPrice } from '@/lib/electricity';
+import { saasLogout } from '@/lib/saas';
+import { clearSavedConnection } from '@/lib/saved-connection';
+import type { MapProvider, OsmStyle } from '@/lib/map-client';
+
 const nav = [
   { id: 'overview', label: '概览', icon: Home },
   { id: 'drives', label: '行程', icon: Route },
@@ -52,6 +56,7 @@ const nav = [
   { id: 'settings', label: '设置', icon: Settings2 },
 ];
 const demoCars = [makeDemo(1).car, makeDemo(2).car];
+
 export default function VoltLogApp() {
   const [client] = useState(
     () =>
@@ -71,6 +76,7 @@ export default function VoltLogApp() {
     </QueryClientProvider>
   );
 }
+
 function Application() {
   const client = useQueryClient();
   const [navigation, setNavigation] = useState({
@@ -104,10 +110,31 @@ function Application() {
   const currency = ['¥', '$', '€', '£'].includes(storedCurrency)
     ? storedCurrency
     : '¥';
-  const [storedPrice, setPrice] = useDevicePreference('tmate-electricity-price', '');
+  const [storedPrice, setPrice] = useDevicePreference(
+    'tmate-electricity-price',
+    '',
+  );
   let electricityPrice: number | null = null;
-  try { electricityPrice = parseElectricityPrice(storedPrice); } catch { /* Ignore malformed device preferences. */ }
+  try {
+    electricityPrice = parseElectricityPrice(storedPrice);
+  } catch {
+    /* Ignore malformed device preferences. */
+  }
+  const [storedMapProvider, setStoredMapProvider] = useDevicePreference(
+    'tmate-map-provider',
+    'osm',
+  );
+  const mapProvider: MapProvider =
+    storedMapProvider === 'amap' ? 'amap' : 'osm';
+  const [storedOsmStyle, setStoredOsmStyle] = useDevicePreference(
+    'tmate-osm-style',
+    'voyager',
+  );
+  const osmStyle: OsmStyle = storedOsmStyle === 'osm' ? 'osm' : 'voyager';
+  const [amapKey, setAmapKey] = useDevicePreference('tmate-amap-key', '');
+
   const [refreshNote, setRefreshNote] = useState('');
+  const mode = connectionMode(connection);
   const query = useQuery({
     queryKey: ['dashboard', connection?.session, carId, days],
     enabled: !booting && cars.length > 0 && (!localService || !!connection),
@@ -122,7 +149,7 @@ function Application() {
     staleTime: 30000,
     refetchInterval: connection ? 60000 : false,
   });
-  // NAS pages never show example vehicles while waiting for device authorization.
+  // Native App and NAS pages never show example vehicles while waiting for connection.
   const data =
     query.data ??
     (!booting && !connection && !localService ? makeDemo(carId) : null);
@@ -167,7 +194,7 @@ function Application() {
         setLocalService(true);
         setCars([]);
         setTab('settings');
-        setConnectionNote('连接超时，请刷新网页重试');
+        setConnectionNote('连接超时，请刷新或重新连接');
       })
       .finally(() => {
         clearTimeout(timer);
@@ -179,6 +206,7 @@ function Application() {
       controller.abort();
     };
   }, [client, setTab]);
+
   function connect(c: Connection, list: CarInfo[]) {
     client.clear();
     setDetail(null);
@@ -189,6 +217,7 @@ function Application() {
     setRefreshNote('');
     setConnectionNote('');
   }
+
   async function disconnect() {
     if (connection?.auth === 'cookie') {
       try {
@@ -197,7 +226,10 @@ function Application() {
         setConnectionNote('退出失败，请检查网络后重试');
         return;
       }
+    } else if (connection?.mode === 'saas') {
+      await saasLogout(connection.base, connection.key);
     }
+    clearSavedConnection();
     client.clear();
     setDetail(null);
     setConnection(null);
@@ -205,12 +237,15 @@ function Application() {
     if (localService) setTab('settings');
     setCarId(1);
     setRefreshNote('');
+    setConnectionNote('');
   }
+
   function chooseCar(id: number) {
     setDetail(null);
     setCarId(id);
     setRefreshNote('');
   }
+
   async function refresh() {
     setRefreshNote('');
     const result = await query.refetch();
@@ -218,6 +253,19 @@ function Application() {
       setRefreshNote(connection ? '数据已刷新' : '演示数据已刷新');
     await client.invalidateQueries({ queryKey: ['records'] });
   }
+
+  const statusPillLabel = booting
+    ? '正在连接'
+    : !connection
+      ? localService
+        ? '待连接'
+        : '演示数据'
+      : mode === 'grafana'
+        ? 'Grafana 直连'
+        : mode === 'saas'
+          ? '云服务'
+          : '已连接';
+
   return (
     <div className="app-shell">
       <Tabs
@@ -250,13 +298,7 @@ function Application() {
               onClick={() => setTab('settings')}
             >
               <ShieldCheck size={14} />
-              {booting
-                ? '正在连接'
-                : connection
-                  ? '已连接'
-                  : localService
-                    ? '待配对'
-                    : '演示数据'}
+              {statusPillLabel}
             </button>
           </div>
         </header>
@@ -264,7 +306,7 @@ function Application() {
           {booting ? (
             <div className="connection-intro panel" aria-live="polite">
               <RefreshCw className="refresh-spin" size={24} />
-              <h2>正在连接数据服务</h2>
+              <h2>正在连接数据源</h2>
               <p className="subtle">检查此设备的连接状态…</p>
             </div>
           ) : (
@@ -358,7 +400,7 @@ function Application() {
               {!cars.length && tab !== 'settings' && (
                 <NoData
                   title="还没有车辆"
-                  note="数据服务已连接，TeslaMate 数据库尚未记录车辆。完成车辆配置后，请在设置重新连接。"
+                  note="数据源已连接，但尚未读取到车辆记录。完成车辆采集后，请在设置重新连接。"
                 />
               )}
               <div
@@ -415,6 +457,16 @@ function Application() {
                   <ConnectionSettings
                     electricityPrice={storedPrice}
                     onElectricityPrice={setPrice}
+                    mapProvider={mapProvider}
+                    onMapProvider={(next) => {
+                      setStoredMapProvider(next);
+                    }}
+                    osmStyle={osmStyle}
+                    onOsmStyle={(next) => {
+                      setStoredOsmStyle(next);
+                    }}
+                    amapKey={amapKey}
+                    onAmapKey={setAmapKey}
                     pairingEnabled={pairingEnabled}
                     localService={localService}
                     connection={connection}
@@ -432,11 +484,17 @@ function Application() {
                   />
                   {!connection
                     ? localService
-                      ? 'TMate 服务 · 等待设备授权'
+                      ? 'TMate · 等待连接数据源'
                       : '演示模式 · 未连接车辆'
-                    : data?.status.live
-                      ? 'MQTT 已连接 · 每 60 秒刷新'
-                      : '历史记录 · 每 60 秒刷新'}
+                    : mode === 'grafana'
+                      ? 'Grafana 直连 · 每 60 秒刷新'
+                      : mode === 'saas'
+                        ? data?.status.live
+                          ? 'TMate 云服务实时 · 每 60 秒刷新'
+                          : 'TMate 云服务 · 每 60 秒刷新'
+                        : data?.status.live
+                          ? 'MQTT 已连接 · 每 60 秒刷新'
+                          : '历史记录 · 每 60 秒刷新'}
                   {connection &&
                     data?.asOf &&
                     ` · 读取于 ${dateLabel(data.asOf, true)}`}
@@ -449,8 +507,10 @@ function Application() {
               {connection && data && tab === 'overview' && (
                 <p className="freshness-note">
                   {data.status.live
-                    ? 'MQTT 可能包含保留消息；车辆休眠时数据不会持续更新。'
-                    : `电量记录时间：${data.status.updatedAt ? dateLabel(data.status.updatedAt, true) : '未提供'}。连接 MQTT 可补充锁车、胎压与实时状态。`}
+                    ? '实时状态可能包含保留消息；车辆休眠时数据不会持续更新。'
+                    : mode === 'grafana'
+                      ? `电量记录时间：${data.status.updatedAt ? dateLabel(data.status.updatedAt, true) : '未提供'}。当前直接读取你的 Grafana / TeslaMate 历史记录。`
+                      : `电量记录时间：${data.status.updatedAt ? dateLabel(data.status.updatedAt, true) : '未提供'}。连接实时通道可补充锁车、胎压与哨兵状态。`}
                 </p>
               )}
             </>
@@ -464,6 +524,9 @@ function Application() {
         connection={connection}
         carId={carId}
         currency={currency}
+        mapProvider={mapProvider}
+        osmStyle={osmStyle}
+        amapKey={amapKey}
       />
     </div>
   );

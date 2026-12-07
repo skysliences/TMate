@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeBase } from './api.ts';
+import { normalizeBase, normalizeGrafanaBase } from './api.ts';
 
 void test('browser LAN HTTP must match the current private origin; native HTTP exceptions are opt-in', () => {
   const lan = 'http://192.168.50.20:8787';
@@ -30,4 +30,33 @@ void test('browser LAN HTTP must match the current private origin; native HTTP e
   assert.throws(() => normalizeBase('https://user:secret@car.example.com'));
   assert.throws(() => normalizeBase('https://car.example.com/?key=secret'));
   assert.throws(() => normalizeBase('https://car.example.com/#key'));
+});
+
+void test('normalizeGrafanaBase supports reverse-proxy subpaths while enforcing URL security', () => {
+  assert.equal(
+    normalizeGrafanaBase('https://nas.example.com/grafana///'),
+    'https://nas.example.com/grafana',
+  );
+  assert.equal(
+    normalizeGrafanaBase('http://127.0.0.1:3000/'),
+    'http://127.0.0.1:3000',
+  );
+  assert.equal(
+    normalizeGrafanaBase(
+      'http://192.168.50.20:3000/grafana',
+      'https://localhost',
+      true,
+      'http://192.168.50.20:3000',
+    ),
+    'http://192.168.50.20:3000/grafana',
+  );
+  assert.throws(() =>
+    normalizeGrafanaBase('https://admin:pass@grafana.example.com'),
+  );
+  assert.throws(() =>
+    normalizeGrafanaBase('https://grafana.example.com/?orgId=1'),
+  );
+  assert.throws(() =>
+    normalizeGrafanaBase('http://grafana.example.com', 'https://localhost'),
+  );
 });
