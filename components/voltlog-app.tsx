@@ -37,7 +37,18 @@ import { Overview, BatteryView, NoData } from './data-views';
 import { ConnectionSettings } from './connection-settings';
 import { RecordList } from './record-list';
 import { RecordDetail, type Detail } from './record-detail';
+import { AppUpdateDialog } from './app-update-dialog';
 import { api, connectionMode, type Connection } from '@/lib/api';
+import {
+  APP_BUILD_NUMBER,
+  APP_VERSION,
+  checkForAppUpdate,
+  detectAppPlatform,
+  getInstalledAppInfo,
+  resolveUpdateServerUrl,
+  type AppUpdateCheckResult,
+  type InstalledAppInfo,
+} from '@/lib/app-updater';
 import { makeDemo, dateLabel, type Dashboard, type CarInfo } from '@/lib/data';
 import { registerSummaryTool } from '@/lib/webmcp';
 import { useDevicePreference } from '@/lib/preferences';
@@ -136,9 +147,99 @@ function Application() {
   );
   const osmStyle: OsmStyle = storedOsmStyle === 'osm' ? 'osm' : 'voyager';
   const [amapKey, setAmapKey] = useDevicePreference('tmate-amap-key', '');
+  const [autoCheckUpdate, setAutoCheckUpdate] = useDevicePreference(
+    'tmate-auto-check-update',
+    'on',
+  );
+  const [customUpdateServer, setCustomUpdateServer] = useDevicePreference(
+    'tmate-update-server-url',
+    '',
+  );
+  const [ignoredUpdateVersion, setIgnoredUpdateVersion] = useDevicePreference(
+    'tmate-ignored-update-version',
+    '',
+  );
+  const [appInfo, setAppInfo] = useState<InstalledAppInfo>(() => ({
+    version: APP_VERSION,
+    buildNumber: APP_BUILD_NUMBER,
+    platform: detectAppPlatform(),
+  }));
+  const [updateResult, setUpdateResult] = useState<AppUpdateCheckResult | null>(
+    null,
+  );
+  const [updateChecking, setUpdateChecking] = useState(false);
+  const [updateError, setUpdateError] = useState('');
+  const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
+  const startupUpdateCheckedRef = useRef(false);
 
   const [refreshNote, setRefreshNote] = useState('');
   const mode = connectionMode(connection);
+  const effectiveUpdateServer = resolveUpdateServerUrl({
+    customUrl: customUpdateServer,
+    connection,
+  });
+
+  useEffect(() => {
+    let active = true;
+    void getInstalledAppInfo().then((info) => {
+      if (active) setAppInfo(info);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const runUpdateCheck = useCallback(
+    async (options: { manual?: boolean; serverOverride?: string } = {}) => {
+      setUpdateChecking(true);
+      setUpdateError('');
+      try {
+        const info = await getInstalledAppInfo();
+        setAppInfo(info);
+        const serverBaseUrl =
+          options.serverOverride !== undefined
+            ? resolveUpdateServerUrl({
+                customUrl: options.serverOverride,
+                connection,
+              })
+            : effectiveUpdateServer;
+        const result = await checkForAppUpdate({
+          serverBaseUrl,
+          platform: info.platform,
+          version: info.version,
+          buildNumber: info.buildNumber,
+        });
+        setUpdateResult(result);
+        if (result.hasUpdate && result.latest) {
+          const shouldPopup =
+            options.manual ||
+            result.forceUpdate ||
+            result.latest.version !== ignoredUpdateVersion;
+          if (shouldPopup) setUpdateDialogOpen(true);
+        }
+      } catch (err) {
+        if (options.manual) {
+          setUpdateError(
+            err instanceof Error ? err.message : '检查更新失败，请稍后重试',
+          );
+        }
+      } finally {
+        setUpdateChecking(false);
+      }
+    },
+    [connection, effectiveUpdateServer, ignoredUpdateVersion],
+  );
+
+  useEffect(() => {
+    if (booting || autoCheckUpdate !== 'on' || startupUpdateCheckedRef.current) {
+      return;
+    }
+    startupUpdateCheckedRef.current = true;
+    const timer = window.setTimeout(() => {
+      void runUpdateCheck({ manual: false });
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [booting, autoCheckUpdate, runUpdateCheck]);
   const query = useQuery({
     queryKey: ['dashboard', connection?.session, carId, days],
     enabled: !booting && cars.length > 0 && (!localService || !!connection),
@@ -483,6 +584,24 @@ function Application() {
                     onDisconnect={disconnect}
                     currency={currency}
                     onCurrency={setCurrency}
+                    appInfo={appInfo}
+                    autoCheckUpdate={autoCheckUpdate === 'on'}
+                    onAutoCheckUpdate={(enabled) =>
+                      setAutoCheckUpdate(enabled ? 'on' : 'off')
+                    }
+                    customUpdateServer={customUpdateServer}
+                    effectiveUpdateServer={effectiveUpdateServer}
+                    onCustomUpdateServer={setCustomUpdateServer}
+                    updateResult={updateResult}
+                    updateChecking={updateChecking}
+                    updateError={updateError}
+                    onCheckUpdate={(override) =>
+                      void runUpdateCheck({
+                        manual: true,
+                        serverOverride: override,
+                      })
+                    }
+                    onOpenUpdateDialog={() => setUpdateDialogOpen(true)}
                   />
                 </TabsContent>
               </div>
@@ -536,6 +655,12 @@ function Application() {
         mapProvider={mapProvider}
         osmStyle={osmStyle}
         amapKey={amapKey}
+      />
+      <AppUpdateDialog
+        result={updateResult}
+        open={updateDialogOpen}
+        onClose={() => setUpdateDialogOpen(false)}
+        onSkipVersion={(ver) => setIgnoredUpdateVersion(ver)}
       />
     </div>
   );

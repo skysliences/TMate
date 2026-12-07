@@ -95,7 +95,46 @@ TMate 采用 **「开源客户端 + 可选闭源多租户 SaaS 后端」** 的�
 
 ---
 
-## 4. 安全与合规建议（供闭源 SaaS 实现参考）
+## 4. App 版本检测与自动更新协议（开放标准）
+
+客户端启动时或用户在设置页点击「检查更新」时，向配置的服务端（优先用户自定义更新源，其次当前连接的 SaaS 地址）发起只读请求：
+
+- `GET /api/public/app-update?platform=android|ios&version=1.2.5&build=8&channel=stable`（同时兼容 `GET /api/tmate/v1/app-update`）
+
+返回 JSON 结构：
+
+```json
+{
+  "platform": "android",
+  "channel": "stable",
+  "currentVersion": "1.2.5",
+  "currentBuild": 8,
+  "hasUpdate": true,
+  "forceUpdate": false,
+  "latest": {
+    "id": 1,
+    "platform": "android",
+    "channel": "stable",
+    "version": "1.3.0",
+    "buildNumber": 10,
+    "minSupportedVersion": "1.2.0",
+    "forceUpdate": false,
+    "title": "TMate v1.3.0",
+    "releaseNotes": "1. 新功能说明",
+    "downloadUrl": "https://example.com/downloads/tmate-1.3.0.apk",
+    "sha256": "可选64位十六进制校验值",
+    "fileSizeBytes": 12582912,
+    "publishedAt": "2026-12-07T08:00:00.000Z"
+  }
+}
+```
+
+- **强制更新判定**：`forceUpdate === true` 或客户端当前版本低于 `minSupportedVersion` 时，弹窗锁定不可跳过。
+- **Android 原生自动更新**：若 `downloadUrl` 指向 `.apk` 直链，原生 `AppUpdater` 插件自动后台下载并实时汇报进度，可选校验 `sha256` 完整性后拉起系统安装器；iOS 与 Web 直接跳转商店或发布页。
+
+---
+
+## 5. 安全与合规建议（供闭源 SaaS 实现参考）
 
 1. **只读客户端原则**：数据接口仅返回遥测与历史统计，不向客户端下发 Tesla OAuth Token / Refresh Token。
 2. **多租户采集隔离**：建议结合 Tesla Fleet API / Fleet Telemetry 按租户隔离凭证与车辆采集任务，使用强加密存储第三方凭证并实施速率限制。

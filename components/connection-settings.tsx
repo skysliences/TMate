@@ -4,8 +4,10 @@ import {
   Cable,
   Cloud,
   Database,
+  Download,
   Link,
   MapPin,
+  RefreshCw,
   Server,
   ShieldCheck,
   Smartphone,
@@ -53,6 +55,14 @@ import {
   type MapProvider,
   type OsmStyle,
 } from '@/lib/map-client';
+import {
+  APP_BUILD_NUMBER,
+  APP_VERSION,
+  DEFAULT_UPDATE_SERVER,
+  normalizeUpdateServerBase,
+  type AppUpdateCheckResult,
+  type InstalledAppInfo,
+} from '@/lib/app-updater';
 
 export function ConnectionSettings({
   connection,
@@ -70,6 +80,17 @@ export function ConnectionSettings({
   onAmapKey,
   localService = false,
   pairingEnabled = false,
+  appInfo,
+  autoCheckUpdate = true,
+  onAutoCheckUpdate,
+  customUpdateServer = '',
+  effectiveUpdateServer = DEFAULT_UPDATE_SERVER,
+  onCustomUpdateServer,
+  updateResult = null,
+  updateChecking = false,
+  updateError = '',
+  onCheckUpdate,
+  onOpenUpdateDialog,
 }: {
   connection: Connection | null;
   onConnect: (c: Connection, cars: CarInfo[]) => void;
@@ -86,7 +107,21 @@ export function ConnectionSettings({
   onAmapKey: (v: string) => boolean;
   localService?: boolean;
   pairingEnabled?: boolean;
+  appInfo?: InstalledAppInfo;
+  autoCheckUpdate?: boolean;
+  onAutoCheckUpdate?: (enabled: boolean) => void;
+  customUpdateServer?: string;
+  effectiveUpdateServer?: string;
+  onCustomUpdateServer?: (url: string) => boolean;
+  updateResult?: AppUpdateCheckResult | null;
+  updateChecking?: boolean;
+  updateError?: string;
+  onCheckUpdate?: (serverOverride?: string) => void;
+  onOpenUpdateDialog?: () => void;
 }) {
+  const [updateServerDraft, setUpdateServerDraft] = useState<string | null>(null);
+  const [updateServerMsg, setUpdateServerMsg] = useState('');
+  const [updateServerErr, setUpdateServerErr] = useState('');
   const nativeApp = isNativeApp();
   const androidApp = isAndroidApp();
   const currentMode = connectionMode(connection);
@@ -966,6 +1001,144 @@ export function ConnectionSettings({
             )}
             {priceNote && <output className="field-help">{priceNote}</output>}
           </form>
+        </section>
+
+        <section className="panel settings-secondary-panel">
+          <SectionTitle title="应用版本与自动更新" />
+          <div className="update-status-row">
+            <div>
+              <strong>
+                TMate v{appInfo?.version ?? APP_VERSION}
+              </strong>
+              <p className="field-help" style={{ margin: '2px 0 0' }}>
+                Build {appInfo?.buildNumber ?? APP_BUILD_NUMBER} ·{' '}
+                {appInfo?.platform === 'android'
+                  ? 'Android 原生'
+                  : appInfo?.platform === 'ios'
+                    ? 'iOS 原生'
+                    : '网页预览'}
+              </p>
+            </div>
+            <span
+              className={`update-status-pill ${
+                updateResult?.hasUpdate ? 'has-update' : ''
+              }`}
+            >
+              {updateChecking
+                ? '检查中…'
+                : updateResult?.hasUpdate && updateResult.latest
+                  ? `新版本 v${updateResult.latest.version}`
+                  : updateResult
+                    ? '已是最新'
+                    : '未检查'}
+            </span>
+          </div>
+
+          <div className="form-actions" style={{ marginBottom: 14 }}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={updateChecking}
+              onClick={() => onCheckUpdate?.()}
+            >
+              <RefreshCw
+                size={14}
+                className={updateChecking ? 'spin' : undefined}
+              />{' '}
+              {updateChecking ? '正在检查…' : '检查更新'}
+            </Button>
+            {updateResult?.hasUpdate && updateResult.latest && (
+              <Button type="button" onClick={() => onOpenUpdateDialog?.()}>
+                <Download size={14} /> 升级至 v{updateResult.latest.version}
+              </Button>
+            )}
+          </div>
+
+          {updateError && (
+            <p role="alert" className="error-message" style={{ marginBottom: 10 }}>
+              {updateError}
+            </p>
+          )}
+          {updateResult && !updateResult.hasUpdate && !updateError && (
+            <output className="field-help" style={{ display: 'block', marginBottom: 10 }}>
+              当前已是最新版本（检测源：{updateResult.serverBaseUrl}）。
+            </output>
+          )}
+
+          {onAutoCheckUpdate && (
+            <div className="settings-label">
+              <span>启动自动检查更新</span>
+              <Select
+                value={autoCheckUpdate ? 'on' : 'off'}
+                onValueChange={(v) => v && onAutoCheckUpdate(v === 'on')}
+              >
+                <SelectTrigger aria-label="启动自动检查更新">
+                  <SelectValue>
+                    {autoCheckUpdate ? '开启（推荐）' : '关闭'}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="on">开启（推荐）</SelectItem>
+                  <SelectItem value="off">关闭（仅手动检查）</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          {onCustomUpdateServer && (
+            <form
+              className="connect-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const raw = (updateServerDraft ?? customUpdateServer).trim();
+                try {
+                  const normalized = raw ? normalizeUpdateServerBase(raw) : '';
+                  onCustomUpdateServer(normalized);
+                  setUpdateServerDraft(normalized);
+                  setUpdateServerErr('');
+                  setUpdateServerMsg(
+                    normalized
+                      ? `已保存自定义更新源：${normalized}`
+                      : `已恢复默认更新源（${effectiveUpdateServer}）`,
+                  );
+                  onCheckUpdate?.(normalized);
+                } catch (err) {
+                  setUpdateServerErr(
+                    err instanceof Error ? err.message : '更新源地址格式无效',
+                  );
+                  setUpdateServerMsg('');
+                }
+              }}
+            >
+              <label htmlFor="update-server-url">版本更新服务地址（选填）</label>
+              <Input
+                id="update-server-url"
+                type="url"
+                placeholder={`留空默认：${effectiveUpdateServer}`}
+                value={updateServerDraft ?? customUpdateServer}
+                onChange={(e) => {
+                  setUpdateServerDraft(e.target.value);
+                  setUpdateServerErr('');
+                  setUpdateServerMsg('');
+                }}
+              />
+              <p className="field-help">
+                默认使用当前连接的 SaaS 管理后台或官方地址（{DEFAULT_UPDATE_SERVER}
+                ）拉取版本与更新说明；Android 安装包支持直接下载校验并唤起安装。
+              </p>
+              <Button type="submit" variant="outline">
+                保存并检查更新
+              </Button>
+              {updateServerErr && (
+                <p role="alert" className="error-message">
+                  {updateServerErr}
+                </p>
+              )}
+              {updateServerMsg && (
+                <output className="field-help">{updateServerMsg}</output>
+              )}
+            </form>
+          )}
         </section>
 
         <section className="panel app-info">
