@@ -143,9 +143,9 @@ function Application() {
     storedMapProvider === 'amap' ? 'amap' : 'osm';
   const [storedOsmStyle, setStoredOsmStyle] = useDevicePreference(
     'tmate-osm-style',
-    'voyager',
+    'osm',
   );
-  const osmStyle: OsmStyle = storedOsmStyle === 'osm' ? 'osm' : 'voyager';
+  const osmStyle: OsmStyle = storedOsmStyle === 'voyager' ? 'voyager' : 'osm';
   const [amapKey, setAmapKey] = useDevicePreference('tmate-amap-key', '');
   const [autoCheckUpdate, setAutoCheckUpdate] = useDevicePreference(
     'tmate-auto-check-update',
