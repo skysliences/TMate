@@ -1152,6 +1152,117 @@ h2 {
   min-width: 0;
   animation: settingsFadeIn 0.18s ease-out;
 }
+.settings-panel {
+  padding: 18px;
+}
+.settings-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 2px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.settings-status-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+.settings-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+  flex: 0 0 auto;
+}
+.settings-status-dot.is-on {
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+}
+.settings-status-meta {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 58%;
+}
+.settings-panel .mode-switcher {
+  margin: 12px 0 4px;
+  padding: 4px;
+  border-radius: 14px;
+}
+.settings-panel .mode-switcher button {
+  min-height: 36px;
+  padding: 0 6px;
+  font-size: 0.83rem;
+  gap: 5px;
+  white-space: nowrap;
+  border-radius: 10px;
+}
+.settings-panel .connect-form {
+  margin: 12px 0 0;
+  gap: 8px;
+}
+.settings-panel .connect-form label {
+  margin-top: 4px;
+  font-size: 0.84rem;
+}
+.settings-panel .connect-form [data-slot='input'] {
+  height: 42px;
+  font-size: 0.92rem;
+  border-radius: 12px;
+}
+.settings-panel .field-help {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  margin: 0;
+}
+.settings-panel .settings-label {
+  margin: 10px 0;
+  font-size: 0.88rem;
+}
+.settings-panel .settings-label [data-slot='select-trigger'] {
+  min-height: 38px;
+}
+.settings-panel .form-actions {
+  margin-top: 8px;
+}
+.settings-panel .form-actions button {
+  min-height: 40px;
+  padding-inline: 16px;
+}
+.settings-inline-value {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+.settings-micro-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 0.76rem;
+  color: var(--muted-foreground);
+}
+.settings-about-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+.settings-about-row a {
+  color: var(--primary);
+  font-weight: 550;
+  text-decoration: none;
+}
 @keyframes settingsFadeIn {
   from {
     opacity: 0;
