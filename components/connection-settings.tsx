@@ -1,5 +1,5 @@
 'use client';
-import { useState, type SubmitEvent } from 'react';
+import { useState, type CSSProperties, type SubmitEvent } from 'react';
 import {
   Cable,
   Cloud,
@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Server,
   ShieldCheck,
+  SlidersHorizontal,
   Smartphone,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -119,6 +120,9 @@ export function ConnectionSettings({
   onCheckUpdate?: (serverOverride?: string) => void;
   onOpenUpdateDialog?: () => void;
 }) {
+  const [settingsTab, setSettingsTab] = useState<
+    'source' | 'map' | 'display' | 'version'
+  >('source');
   const [updateServerDraft, setUpdateServerDraft] = useState<string | null>(null);
   const [updateServerMsg, setUpdateServerMsg] = useState('');
   const [updateServerErr, setUpdateServerErr] = useState('');
@@ -419,10 +423,69 @@ export function ConnectionSettings({
         ? `${connection.account?.email || connection.base}${connection.account?.plan ? ` · ${connection.account.plan}` : ''}`
         : connection.base;
 
+  const settingsTabs = [
+    { id: 'source', label: '数据源', icon: Cable },
+    { id: 'map', label: '地图', icon: MapPin },
+    { id: 'display', label: '显示', icon: SlidersHorizontal },
+    {
+      id: 'version',
+      label: '版本',
+      icon: Smartphone,
+      badge: Boolean(updateResult?.hasUpdate),
+    },
+  ] as const;
+  const activeSettingsIndex = Math.max(
+    0,
+    settingsTabs.findIndex((item) => item.id === settingsTab),
+  );
+
   return (
-    <div className="settings-grid">
-      <section className="panel settings-panel">
-        <SectionTitle title="连接数据源" />
+    <div className="settings-shell">
+      <div
+        className="settings-top-tabs"
+        role="tablist"
+        aria-label="设置分类"
+        style={
+          {
+            '--settings-tab-index': activeSettingsIndex,
+          } as CSSProperties
+        }
+      >
+        <span className="settings-top-indicator" aria-hidden="true" />
+        {settingsTabs.map((item) => {
+          const Icon = item.icon;
+          const active = settingsTab === item.id;
+          return (
+            <button
+              key={item.id}
+              id={`settings-tab-${item.id}`}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              aria-controls={`settings-panel-${item.id}`}
+              className={`settings-top-tab${active ? ' is-active' : ''}`}
+              onClick={() => setSettingsTab(item.id)}
+            >
+              <Icon size={15} />
+              <span>{item.label}</span>
+              {'badge' in item && item.badge && (
+                <span className="settings-tab-dot" aria-label="有可用更新" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="settings-tab-stage">
+        {settingsTab === 'source' && (
+          <div
+            id="settings-panel-source"
+            role="tabpanel"
+            aria-labelledby="settings-tab-source"
+            className="settings-tab-panel"
+          >
+            <section className="panel settings-panel">
+              <SectionTitle title="连接数据源" />
         <div className="connection-heading">
           <span className="record-icon">
             {currentMode === 'saas' ? (
@@ -842,11 +905,19 @@ export function ConnectionSettings({
               ? '云服务仅用于未自建 TeslaMate 的车主，客户端与云服务通过标准只读接口通信。'
               : '这里只读取车辆数据，不需要你的 Tesla 账号密码。数据库连接信息只保存在你自己的服务器。'}
         </p>
-      </section>
+            </section>
+          </div>
+        )}
 
-      <div>
-        <section className="panel">
-          <SectionTitle title="地图与高德 Key" />
+        {settingsTab === 'map' && (
+          <div
+            id="settings-panel-map"
+            role="tabpanel"
+            aria-labelledby="settings-tab-map"
+            className="settings-tab-panel"
+          >
+            <section className="panel">
+              <SectionTitle title="地图与高德 Key" />
           <div className="settings-label">
             <span>行程底图</span>
             <Select
@@ -946,10 +1017,19 @@ export function ConnectionSettings({
             )}
             {amapNote && <output className="field-help">{amapNote}</output>}
           </form>
-        </section>
+            </section>
+          </div>
+        )}
 
-        <section className="panel settings-secondary-panel">
-          <SectionTitle title="显示偏好" />
+        {settingsTab === 'display' && (
+          <div
+            id="settings-panel-display"
+            role="tabpanel"
+            aria-labelledby="settings-tab-display"
+            className="settings-tab-panel"
+          >
+            <section className="panel">
+              <SectionTitle title="显示偏好" />
           <div className="settings-label">
             费用货币
             <Select value={currency} onValueChange={(v) => v && onCurrency(v)}>
@@ -1001,10 +1081,19 @@ export function ConnectionSettings({
             )}
             {priceNote && <output className="field-help">{priceNote}</output>}
           </form>
-        </section>
+            </section>
+          </div>
+        )}
 
-        <section className="panel settings-secondary-panel">
-          <SectionTitle title="应用版本与自动更新" />
+        {settingsTab === 'version' && (
+          <div
+            id="settings-panel-version"
+            role="tabpanel"
+            aria-labelledby="settings-tab-version"
+            className="settings-tab-panel"
+          >
+            <section className="panel">
+              <SectionTitle title="应用版本与自动更新" />
           <div className="update-status-row">
             <div>
               <strong>
@@ -1141,22 +1230,24 @@ export function ConnectionSettings({
           )}
         </section>
 
-        <section className="panel app-info">
-          <Smartphone size={23} />
-          <h2>开源客户端 · 双模式随身看车</h2>
-          <p>
-            客户端完全开源，主打 Android / iOS App 体验：已有 TeslaMate
-            的用户输入 Grafana 地址即可免费直连；没有自建环境的用户可选择接入
-            TMate 托管云服务。
-          </p>
-          <a
-            href="https://github.com/teslamate-org/teslamate"
-            target="_blank"
-            rel="noreferrer"
-          >
-            查看 TeslaMate 项目 ↗
-          </a>
-        </section>
+            <section className="panel app-info settings-secondary-panel">
+              <Smartphone size={23} />
+              <h2>开源客户端 · 双模式随身看车</h2>
+              <p>
+                客户端完全开源，主打 Android / iOS App 体验：已有 TeslaMate
+                的用户输入 Grafana 地址即可免费直连；没有自建环境的用户可选择接入
+                TMate 托管云服务。
+              </p>
+              <a
+                href="https://github.com/teslamate-org/teslamate"
+                target="_blank"
+                rel="noreferrer"
+              >
+                查看 TeslaMate 项目 ↗
+              </a>
+            </section>
+          </div>
+        )}
       </div>
     </div>
   );
