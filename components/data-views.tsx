@@ -7,7 +7,6 @@ import {
   Battery,
   Car,
   ChartNoAxesCombined,
-  CircleHelp,
   Gauge,
   MapPin,
   Moon,
@@ -510,48 +509,277 @@ export function Overview({
   );
 }
 export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
-  const since = summarize(data, days).since;
+  const stats = summarize(data, days);
   const history = data.battery.filter(
-    (b) => new Date(b.date + 'T23:59:59+08:00') >= since,
+    (b) => new Date(b.date + 'T23:59:59+08:00') >= stats.since,
   );
+  const allFullRanges = data.battery
+    .map((b) => b.range)
+    .filter((n) => Number.isFinite(n) && n > 0);
+  const latestFull = history.at(-1)?.range ?? data.battery.at(-1)?.range ?? null;
+  const peakFull = allFullRanges.length ? Math.max(...allFullRanges) : null;
+  const retentionPct =
+    latestFull !== null && peakFull !== null && peakFull > 0
+      ? Math.min(100, (latestFull / peakFull) * 100)
+      : null;
+  const periodRanges = history.map((b) => b.range).filter(Number.isFinite);
+  const periodMin = periodRanges.length ? Math.min(...periodRanges) : null;
+  const periodMax = periodRanges.length ? Math.max(...periodRanges) : null;
+
+  // Charging habits & efficiency derived from real charge sessions in selected window
+  const windowCharges = data.charges.filter(
+    (c) => new Date(c.date) >= stats.since,
+  );
+  let acCount = 0;
+  let dcCount = 0;
+  let acEnergy = 0;
+  let dcEnergy = 0;
+  let addedSum = 0;
+  let usedSum = 0;
+  let socPairCount = 0;
+  let startSocSum = 0;
+  let endSocSum = 0;
+  for (const c of windowCharges) {
+    const avgKw = c.duration > 0 && c.energy > 0 ? c.energy / (c.duration / 60) : 0;
+    if (avgKw >= 22) {
+      dcCount += 1;
+      dcEnergy += c.energy;
+    } else {
+      acCount += 1;
+      acEnergy += c.energy;
+    }
+    if (c.energy > 0 && c.used !== null && c.used > 0) {
+      addedSum += c.energy;
+      usedSum += c.used;
+    }
+    if (c.startBattery !== null && c.endBattery !== null) {
+      startSocSum += c.startBattery;
+      endSocSum += c.endBattery;
+      socPairCount += 1;
+    }
+  }
+  const totalChargeCount = acCount + dcCount;
+  const totalChargeEnergy = acEnergy + dcEnergy;
+  const acPct =
+    totalChargeEnergy > 0
+      ? Math.round((acEnergy / totalChargeEnergy) * 100)
+      : totalChargeCount > 0
+        ? Math.round((acCount / totalChargeCount) * 100)
+        : 0;
+  const dcPct = totalChargeCount > 0 ? 100 - acPct : 0;
+  const chargeEfficiency =
+    usedSum > 0 && addedSum > 0
+      ? Math.min(100, Math.round((addedSum / usedSum) * 100))
+      : null;
+  const avgStartSoc = socPairCount ? Math.round(startSocSum / socPairCount) : null;
+  const avgEndSoc = socPairCount ? Math.round(endSocSum / socPairCount) : null;
+
+  const socVal = Math.max(0, Math.min(100, data.status.battery ?? 0));
+  const tireLabels = [
+    { pos: '左前', code: 'FL' },
+    { pos: '右前', code: 'FR' },
+    { pos: '左后', code: 'RL' },
+    { pos: '右后', code: 'RR' },
+  ];
+
   return (
-    <>
-      <div className="metrics-grid battery-metrics">
-        <Metric
-          icon={Battery}
-          label="已记录电量"
-          value={fmt(data.status.battery, 0)}
-          unit="%"
-          note="车辆最后一次记录"
-        />
-        <Metric
-          icon={Route}
-          label="额定续航"
-          value={fmt(data.status.range, 0)}
-          unit="km"
-          note="当前电量下的额定续航"
-        />
-        <Metric
-          icon={Gauge}
-          label="满电续航 · 估算"
-          value={fmt(history.at(-1)?.range, 0)}
-          unit="km"
-          note="最近充电记录按比例换算"
-        />
+    <div className="battery-stack">
+      {/* 1. Hero Battery Status & Capacity Card */}
+      <section className="panel battery-hero-card">
+        <div className="battery-hero-top">
+          <div className="battery-hero-soc">
+            <span className="section-kicker">
+              <Battery size={14} /> 电池状态
+            </span>
+            <div className="battery-hero-readout">
+              <strong>
+                {fmt(data.status.battery, 0)}
+                <em>%</em>
+              </strong>
+              <span className="battery-hero-range">
+                {fmt(data.status.range, 0)} km 额定
+              </span>
+            </div>
+          </div>
+          <div className="battery-hero-full">
+            <span className="state-pill">
+              <Moon size={12} />
+              {stateLabels[data.status.state] ?? '已休眠'}
+            </span>
+            <div className="battery-full-meta">
+              <small>满电估算</small>
+              <strong>
+                {fmt(latestFull, 0)} <em>km</em>
+              </strong>
+              {retentionPct !== null && (
+                <span className="battery-retention-pill">
+                  峰值比 {fmt(retentionPct, 1)}%
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="battery-gauge-wrap">
+          <div className="battery-gauge-track" aria-label={`当前电量 ${fmt(data.status.battery, 0)}%`}>
+            <div
+              className="battery-gauge-fill"
+              style={{ width: `${socVal}%` }}
+            />
+            <span className="battery-gauge-tick" style={{ left: '20%' }} />
+            <span className="battery-gauge-tick" style={{ left: '80%' }} />
+          </div>
+          <div className="battery-gauge-scale">
+            <span>0%</span>
+            <span>20%</span>
+            <span>80% 推荐</span>
+            <span>100%</span>
+          </div>
+        </div>
+
+        <div className="battery-hero-strip">
+          <div>
+            <small>历史峰值</small>
+            <strong>
+              {fmt(peakFull, 0)} <em>km</em>
+            </strong>
+          </div>
+          <div>
+            <small>充电效率</small>
+            <strong>
+              {chargeEfficiency !== null ? `${chargeEfficiency}%` : '—'}
+            </strong>
+          </div>
+          <div>
+            <small>近 {days} 天充电</small>
+            <strong>
+              {totalChargeCount} <em>次</em>
+            </strong>
+          </div>
+          <div>
+            <small>累计里程</small>
+            <strong>
+              {fmt(data.status.odometer, 0)} <em>km</em>
+            </strong>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Compact 2-Column Insights: AC/DC Ratio + Charging Efficiency */}
+      <div className="battery-insights-grid">
+        <section className="panel battery-insight-card">
+          <div className="battery-card-head">
+            <span className="section-kicker">
+              <Zap size={13} /> 快慢充结构
+            </span>
+            <span className="muted-badge">近 {days} 天 · {totalChargeCount} 次</span>
+          </div>
+          {totalChargeCount > 0 ? (
+            <>
+              <div className="battery-ratio-bar" aria-label="交流慢充与直流快充比例">
+                {acPct > 0 && (
+                  <span
+                    className="battery-ratio-ac"
+                    style={{ width: `${acPct}%` }}
+                  />
+                )}
+                {dcPct > 0 && (
+                  <span
+                    className="battery-ratio-dc"
+                    style={{ width: `${dcPct}%` }}
+                  />
+                )}
+              </div>
+              <div className="battery-ratio-legend">
+                <div>
+                  <span className="legend-dot is-ac" />
+                  <span>交流慢充</span>
+                  <strong>{acPct}%</strong>
+                  <small>
+                    {acCount} 次 · {fmt(acEnergy, 0)} kWh
+                  </small>
+                </div>
+                <div>
+                  <span className="legend-dot is-dc" />
+                  <span>直流快充</span>
+                  <strong>{dcPct}%</strong>
+                  <small>
+                    {dcCount} 次 · {fmt(dcEnergy, 0)} kWh
+                  </small>
+                </div>
+              </div>
+            </>
+          ) : (
+            <p className="subtle" style={{ margin: '10px 0 0', fontSize: '0.82rem' }}>
+              近 {days} 天暂无充电记录
+            </p>
+          )}
+        </section>
+
+        <section className="panel battery-insight-card">
+          <div className="battery-card-head">
+            <span className="section-kicker">
+              <Gauge size={13} /> 充放电能效
+            </span>
+            <span className="muted-badge">近 {days} 天</span>
+          </div>
+          <div className="battery-eff-list">
+            <div className="battery-eff-row">
+              <span>常用充电区间</span>
+              <strong>
+                {avgStartSoc !== null && avgEndSoc !== null
+                  ? `${avgStartSoc}% → ${avgEndSoc}%`
+                  : '—'}
+              </strong>
+            </div>
+            <div className="battery-eff-row">
+              <span>充入 / 电网用电</span>
+              <strong>
+                {addedSum > 0
+                  ? `${fmt(addedSum, 0)} / ${fmt(usedSum, 0)} kWh`
+                  : `${fmt(stats.energy, 0)} kWh`}
+              </strong>
+            </div>
+            <div className="battery-eff-row">
+              <span>平均驾驶能耗</span>
+              <strong>
+                {stats.consumption !== null
+                  ? `${fmt(stats.consumption, 1)} kWh/100`
+                  : '—'}
+              </strong>
+            </div>
+          </div>
+        </section>
       </div>
-      <section className="panel">
-        <SectionTitle title="满电额定续航趋势" />
-        <p className="subtle">
-          使用充电结束电量 ≥ 50% 的记录，按电量比例换算。
-        </p>
+
+      {/* 3. Full-Range Trend Chart (compact, BMS note tucked inside DetailHelp) */}
+      <section className="panel battery-trend-card">
+        <div className="battery-card-head">
+          <div className="detail-module-title">
+            <span className="section-kicker" style={{ margin: 0 }}>
+              满电额定续航趋势
+            </span>
+            <DetailHelp title="满电额定续航估算">
+              使用充电结束电量 ≥ 50% 的记录按比例换算。这不是电池健康检测结果，温度、BMS 校准和充电结束电量都会影响估算，短期波动不能直接判断衰减。
+            </DetailHelp>
+          </div>
+          {periodMin !== null && periodMax !== null && (
+            <span className="muted-badge">
+              {fmt(periodMin, 0)} – {fmt(periodMax, 0)} km
+            </span>
+          )}
+        </div>
         {history.length ? (
           <ChartContainer
             config={{
               range: { label: '满电额定续航 km', color: 'var(--chart-color)' },
             }}
-            className="battery-chart"
+            className="battery-chart battery-chart-compact"
           >
-            <AreaChart data={history}>
+            <AreaChart
+              data={history}
+              margin={{ top: 8, right: 8, bottom: 0, left: -12 }}
+            >
               <CartesianGrid vertical={false} strokeDasharray="3 6" />
               <XAxis
                 dataKey="date"
@@ -561,7 +789,7 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
                 tickLine={false}
               />
               <YAxis
-                domain={['dataMin - 10', 'dataMax + 10']}
+                domain={['dataMin - 6', 'dataMax + 6']}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={(v) => String(Math.round(v))}
@@ -571,8 +799,8 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
                 dataKey="range"
                 stroke="var(--chart-color)"
                 fill="var(--chart-color)"
-                fillOpacity={0.12}
-                strokeWidth={2}
+                fillOpacity={0.14}
+                strokeWidth={2.2}
                 dot={history.length === 1}
               />
             </AreaChart>
@@ -580,61 +808,75 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
         ) : (
           <NoData title="还没有足够的充电记录" />
         )}
-        <p className="note">
-          <CircleHelp size={16} />
-          这不是电池健康检测结果。温度、BMS
-          校准和充电时的电量都会影响估算，短期波动不能直接判断电池衰减。
-        </p>
       </section>
-      <section className="panel vehicle-details">
-        <SectionTitle title="车辆状态" />
-        <div className="detail-stats">
-          {['左前胎压', '右前胎压', '左后胎压', '右后胎压'].map((label, i) => (
-            <div key={label}>
-              <small>{label}</small>
-              <strong>
-                {fmt(data.status.tires[i], 1)} <em>bar</em>
-              </strong>
-              <small className="telemetry-time">
-                {telemetryLabel(
-                  data.status.tireSources?.[i],
-                  data.status.tiresRecordedAt?.[i],
-                )}
-              </small>
-            </div>
-          ))}
+
+      {/* 4. Visual 2x2 TPMS + Hardware Status Strip */}
+      <section className="panel battery-vehicle-card">
+        <div className="battery-card-head">
+          <span className="section-kicker">
+            <Car size={14} /> 四轮胎压与车辆硬件
+          </span>
+          <span className="muted-badge">
+            {data.status.version || '版本未记录'}
+          </span>
         </div>
-        <div className="detail-stats">
-          <div>
-            <small>车辆软件版本</small>
-            <strong>{data.status.version || '暂无记录'}</strong>
-            <small className="telemetry-time">
-              {data.status.versionSource === 'database'
-                ? `TeslaMate 升级记录${data.status.versionRecordedAt ? ` · ${dateLabel(data.status.versionRecordedAt, true)}` : ''}`
-                : data.status.version
-                  ? `${data.status.versionSource === 'cache' ? '缓存的' : ''}MQTT 版本${data.status.versionReceivedAt ? ` · 收到于 ${dateLabel(data.status.versionReceivedAt, true)}` : ''}`
-                  : data.status.versionUnavailable === 'permission'
-                    ? '只读账号需要增加 updates 表的 SELECT 权限'
-                    : '尚无已完成升级记录，也未收到 MQTT 版本'}
+
+        <div className="battery-tpms-grid">
+          {tireLabels.map(({ pos, code }, i) => {
+            const val = data.status.tires[i];
+            const warn = val !== null && (val < 2.5 || val > 3.3);
+            return (
+              <div
+                key={code}
+                className={`battery-tpms-cell${warn ? ' is-warn' : ''}`}
+              >
+                <div className="battery-tpms-head">
+                  <span>{pos}</span>
+                  <small>{code}</small>
+                </div>
+                <strong>
+                  {fmt(val, 1)} <em>bar</em>
+                </strong>
+                <span className="battery-tpms-time">
+                  {telemetryLabel(
+                    data.status.tireSources?.[i],
+                    data.status.tiresRecordedAt?.[i],
+                  )}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="battery-hw-strip">
+          <div className="battery-hw-item">
+            <small>
+              <ShieldCheck size={12} /> 哨兵 / 锁车
             </small>
-          </div>
-          <div>
-            <small>哨兵模式 · 最近已知状态</small>
             <strong>
               {data.status.sentry == null
-                ? '尚未收到'
+                ? '哨兵未知'
                 : data.status.sentry
-                  ? '已开启'
-                  : '已关闭'}
+                  ? '哨兵已开'
+                  : '哨兵关闭'}
+              {' · '}
+              {data.status.locked == null
+                ? '锁车未知'
+                : data.status.locked
+                  ? '已锁车'
+                  : '未锁车'}
             </strong>
-            <small className="telemetry-time">
-              {data.status.sentry == null
-                ? '等待 TeslaMate MQTT 上报；此项没有数据库历史记录'
-                : `${data.status.sentrySource === 'cache' ? '使用缓存 · ' : ''}${data.status.sentryReceivedAt ? `收到于 ${dateLabel(data.status.sentryReceivedAt, true)} · ` : ''}非实时确认，车辆休眠时可能不更新`}
+          </div>
+          <div className="battery-hw-item">
+            <small>
+              <Thermometer size={12} /> 车内 / 车外温度
             </small>
+            <strong>
+              {fmt(data.status.insideTemp, 0)}°C / {fmt(data.status.outsideTemp, 0)}°C
+            </strong>
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }
