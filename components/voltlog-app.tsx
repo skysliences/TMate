@@ -79,6 +79,7 @@ export default function VoltLogApp() {
 
 function Application() {
   const client = useQueryClient();
+  const workspaceRef = useRef<HTMLElement | null>(null);
   const [navigation, setNavigation] = useState({
     tab: 'overview',
     direction: 1,
@@ -93,6 +94,9 @@ function Application() {
             direction: tabDirection(previous.tab, next),
           },
     );
+    if (workspaceRef.current) workspaceRef.current.scrollTop = 0;
+    if (typeof window !== 'undefined' && window.scrollY > 0)
+      window.scrollTo({ top: 0 });
   }, []);
   const [days, setDays] = useState('30');
   const [carId, setCarId] = useState(1);
@@ -302,7 +306,7 @@ function Application() {
             </button>
           </div>
         </header>
-        <main className="workspace">
+        <main ref={workspaceRef} className="workspace">
           {booting ? (
             <div className="connection-intro panel" aria-live="polite">
               <RefreshCw className="refresh-spin" size={24} />
@@ -341,34 +345,39 @@ function Application() {
                     <span className="car-trim">{selected?.trim}</span>
                   </div>
                 </div>
-                {tab !== 'settings' && (
-                  <div className="heading-actions">
-                    <Select value={days} onValueChange={(v) => v && setDays(v)}>
-                      <SelectTrigger aria-label="统计时间范围">
-                        <SelectValue>最近 {days} 天</SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {['7', '30', '90'].map((d) => (
-                          <SelectItem key={d} value={d}>
-                            最近 {d} 天
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      onClick={refresh}
-                      disabled={query.isFetching || !cars.length}
-                      aria-label="刷新数据"
+                <div
+                  className={`heading-actions${tab === 'settings' ? ' is-hidden' : ''}`}
+                  aria-hidden={tab === 'settings'}
+                >
+                  <Select value={days} onValueChange={(v) => v && setDays(v)}>
+                    <SelectTrigger
+                      aria-label="统计时间范围"
+                      tabIndex={tab === 'settings' ? -1 : undefined}
                     >
-                      <RefreshCw
-                        size={17}
-                        className={query.isFetching ? 'refresh-spin' : ''}
-                      />
-                    </Button>
-                  </div>
-                )}
+                      <SelectValue>最近 {days} 天</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {['7', '30', '90'].map((d) => (
+                        <SelectItem key={d} value={d}>
+                          最近 {d} 天
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={refresh}
+                    disabled={query.isFetching || !cars.length}
+                    tabIndex={tab === 'settings' ? -1 : undefined}
+                    aria-label="刷新数据"
+                  >
+                    <RefreshCw
+                      size={17}
+                      className={query.isFetching ? 'refresh-spin' : ''}
+                    />
+                  </Button>
+                </div>
               </div>
               <output className="refresh-status">{refreshNote}</output>
               {connectionNote && (

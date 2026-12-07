@@ -10,12 +10,14 @@ import {
 import { Battery, Home, Route, Settings2, Zap } from 'lucide-react';
 import { TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { createTabGesture } from '@/lib/tab-gesture';
+
 const items = [
   { id: 'overview', label: '概览', icon: Home },
   { id: 'drives', label: '行程', icon: Route },
   { id: 'charges', label: '充电', icon: Zap },
   { id: 'battery', label: '电池', icon: Battery },
 ];
+
 export function GlassNavigation({
   value,
   onNavigate,
@@ -31,20 +33,30 @@ export function GlassNavigation({
   );
   const [moving, setMoving] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [direction, setDirection] = useState(1);
   const previous = useRef(value);
+  const previousIndex = useRef(index);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const [gesture] = useState(createTabGesture);
+
   const settle = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setMoving(false), 380);
+    timer.current = setTimeout(() => setMoving(false), 460);
   }, []);
+
   useEffect(() => {
     if (previous.current === value) return;
+    const nextIdx = items.findIndex((item) => item.id === value);
+    if (nextIdx >= 0) {
+      setDirection(nextIdx >= previousIndex.current ? 1 : -1);
+      previousIndex.current = nextIdx;
+    }
     previous.current = value;
     setMoving(value !== 'settings');
     settle();
   }, [value, settle]);
+
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
@@ -60,15 +72,20 @@ export function GlassNavigation({
       width: bounds.width - 12,
     });
   }
+
   function move(event: PointerEvent<HTMLDivElement>) {
     const update = gesture.move(event);
     if (!update) return;
     if (update.capture) event.currentTarget.setPointerCapture(event.pointerId);
     event.preventDefault();
     if (timer.current) clearTimeout(timer.current);
+    if (dragIndex !== null && Math.abs(update.position - dragIndex) > 0.01) {
+      setDirection(update.position >= dragIndex ? 1 : -1);
+    }
     setDragIndex(update.position);
     setMoving(true);
   }
+
   function finish(
     event: PointerEvent<HTMLDivElement>,
     result: { index: number | null } | null,
@@ -87,12 +104,22 @@ export function GlassNavigation({
       buttons.current[destination]?.focus({ preventScroll: true });
     settle();
   }
+
+  const lensVisible = !disabled && (dragIndex !== null || value !== 'settings');
+  const lensFlowing = moving || dragIndex !== null;
+
   return (
     <TabsList className="glass-nav" aria-label="主要导航">
       <div
         className="glass-nav-capsule"
         data-dragging={dragIndex !== null}
-        style={{ '--active-index': dragIndex ?? index } as CSSProperties}
+        data-flowing={lensFlowing}
+        style={
+          {
+            '--active-index': dragIndex ?? index,
+            '--lens-dir': direction,
+          } as CSSProperties
+        }
         onPointerDownCapture={start}
         onPointerMoveCapture={move}
         onPointerUpCapture={(event) => finish(event, gesture.end(event))}
@@ -111,12 +138,27 @@ export function GlassNavigation({
         }}
       >
         <span
-          className="glass-nav-lens"
-          data-visible={
-            !disabled && moving && (dragIndex !== null || value !== 'settings')
-          }
+          className="glass-nav-trail"
+          data-visible={lensVisible}
+          data-moving={lensFlowing}
           aria-hidden="true"
         />
+        <span
+          className="glass-nav-lens"
+          data-visible={!disabled && (dragIndex !== null || value !== 'settings')}
+          data-moving={lensFlowing}
+          aria-hidden="true"
+        >
+          <span className="glass-nav-lens-core" />
+        </span>
+        <span
+          className="glass-nav-sheen"
+          data-visible={lensVisible}
+          data-moving={lensFlowing}
+          aria-hidden="true"
+        >
+          <span className="glass-nav-sheen-core" />
+        </span>
         {items.map((item, i) => (
           <TabsTrigger
             key={item.id}
@@ -128,7 +170,7 @@ export function GlassNavigation({
               buttons.current[i] = element;
             }}
           >
-            <item.icon strokeWidth={1.8} />
+            <item.icon strokeWidth={1.85} />
             <span>{item.label}</span>
           </TabsTrigger>
         ))}
@@ -139,7 +181,7 @@ export function GlassNavigation({
         aria-label="设置"
         title="设置"
       >
-        <Settings2 strokeWidth={1.8} />
+        <Settings2 strokeWidth={1.85} />
       </TabsTrigger>
     </TabsList>
   );

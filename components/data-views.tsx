@@ -244,8 +244,8 @@ export function Overview({
   const consumptionNote =
     stats.consumption === null
       ? stats.driveCount
-        ? '暂无能耗记录完整的行程'
-        : '所选时段没有已完成行程'
+        ? '暂无完整能耗记录'
+        : '所选时段无已完成行程'
       : stats.consumptionDriveCount === undefined
         ? '按可用记录加权估算'
         : `按 ${stats.consumptionDriveCount} 条完整记录计算${stats.consumptionExcludedDriveCount ? ` · ${stats.consumptionExcludedDriveCount} 条暂未计入` : ''}${stats.powerEstimatedDriveCount ? ' · 含功率估算' : ''}`;
@@ -255,154 +255,190 @@ export function Overview({
   const lastCost = last ? chargeCost(last, electricityPrice) : null;
   const StatusIcon =
     s.state === 'asleep' ? Moon : s.state === 'charging' ? Zap : Car;
+  const hasTires = s.tires.some((value) => value !== null);
   return (
-    <>
-      <section className="overview-monthly-summary" aria-label="近30天驾驶统计">
-        <Metric
-          icon={Route}
-          label="近 30 天行程总数"
-          value={fmt(recent?.driveCount, 0)}
-          unit="次"
-          note={
-            recent ? '已完成行程 · 含今天' : '数据服务需升级以读取 30 天合计'
-          }
-        />
-        <Metric
-          icon={Gauge}
-          label="近 30 天总里程"
-          value={fmt(recent?.distance)}
-          unit="km"
-          note={
-            recent
-              ? '行程里程合计 · 北京时间'
-              : '数据服务需升级以读取 30 天合计'
-          }
-        />
+    <div className="overview-stack">
+      {/* 1. Compact fixed 30-day summary glass strip */}
+      <section
+        className="overview-monthly-strip panel"
+        aria-label="近30天驾驶统计"
+      >
+        <div className="monthly-strip-cell">
+          <span className="monthly-strip-label">
+            <Route size={14} />
+            近 30 天行程总数
+          </span>
+          <strong className="monthly-strip-value">
+            {fmt(recent?.driveCount, 0)}
+            <span>次</span>
+          </strong>
+          {!recent && (
+            <small className="monthly-strip-warn">服务需升级以读取合计</small>
+          )}
+        </div>
+        <span className="monthly-strip-divider" aria-hidden="true" />
+        <div className="monthly-strip-cell">
+          <span className="monthly-strip-label">
+            <Gauge size={14} />
+            近 30 天总里程
+          </span>
+          <strong className="monthly-strip-value">
+            {fmt(recent?.distance)}
+            <span>km</span>
+          </strong>
+          {!recent && (
+            <small className="monthly-strip-warn">服务需升级以读取合计</small>
+          )}
+        </div>
       </section>
+
+      {/* 2. Primary row: Compact All-in-one Vehicle Status Card + 2x2 Key Metrics */}
       <div className="overview-grid">
-        <section className="vehicle-panel">
-          <div className="panel-top">
-            <span className="section-kicker">已记录电量</span>
-            <span className="status-pill">
-              <StatusIcon size={14} />
-              {stateLabels[s.state] ?? s.state}
-            </span>
+        <section className="vehicle-panel vehicle-panel-compact">
+          <div className="vehicle-hero-row">
+            <div>
+              <span className="section-kicker">已记录电量</span>
+              <div className="vehicle-power-line">
+                <div className="battery-number">
+                  {fmt(s.battery, 0)}
+                  <span>%</span>
+                </div>
+                <div className="vehicle-range-inline">
+                  <strong>{fmt(s.range, 0)}</strong>
+                  <span>km 续航</span>
+                </div>
+              </div>
+            </div>
+            <div className="vehicle-badges">
+              <span className="status-pill">
+                <StatusIcon size={13} />
+                {stateLabels[s.state] ?? s.state}
+              </span>
+              <span className="status-pill is-subtle">
+                <ShieldCheck size={13} />
+                {s.locked == null ? '锁车 —' : s.locked ? '已锁车' : '未锁车'}
+              </span>
+            </div>
           </div>
-          <div className="battery-number">
-            {fmt(s.battery, 0)}
-            <span>%</span>
-          </div>
+
           <Progress
             value={s.battery ?? 0}
             aria-label="车辆电量"
             className="battery-progress"
           />
-          <div className="range-row">
-            <span>
-              <strong>{fmt(s.range, 0)}</strong> km <small>额定续航</small>
-            </span>
-            <Battery size={25} />
-          </div>
-          <div className="vehicle-divider" />
-          <div className="vehicle-meta">
-            <div className="vehicle-location">
-              <span>
-                <MapPin size={16} />
-                {s.location || (s.coordinates ? '已记录位置' : '暂无位置')}
+
+          <div className="vehicle-quick-facts">
+            <div className="vehicle-fact-item is-wide">
+              <MapPin size={14} />
+              <span className="vehicle-fact-text">
+                <strong>
+                  {s.location ||
+                    (s.coordinates
+                      ? `${s.coordinates.latitude.toFixed(4)}°, ${s.coordinates.longitude.toFixed(4)}°`
+                      : '暂无位置')}
+                </strong>
+                <small>
+                  {telemetryLabel(s.locationSource, s.locationRecordedAt)}
+                </small>
               </span>
-              {s.coordinates && (
-                <p className="location-coordinates">
-                  纬度 {s.coordinates.latitude.toFixed(5)}°<br />
-                  经度 {s.coordinates.longitude.toFixed(5)}°
-                </p>
-              )}
-              <small className="telemetry-time">
-                {telemetryLabel(s.locationSource, s.locationRecordedAt)}
-              </small>
             </div>
-            <span>
-              <ShieldCheck size={16} />
-              {s.locked == null ? '锁车 · —' : s.locked ? '已锁车' : '未锁车'}
-            </span>
-          </div>
-          <div className="vehicle-bottom">
-            <span>
-              <Thermometer size={15} />
-              车内 {fmt(s.insideTemp, 0)}°C
-            </span>
-            <span>车外 {fmt(s.outsideTemp, 0)}°C</span>
+            <div className="vehicle-fact-item">
+              <Thermometer size={14} />
+              <span className="vehicle-fact-text">
+                <strong>
+                  内 {fmt(s.insideTemp, 0)}° · 外 {fmt(s.outsideTemp, 0)}°
+                </strong>
+                <small>车内外温度</small>
+              </span>
+            </div>
+            <div className="vehicle-fact-item">
+              <Battery size={14} />
+              <span className="vehicle-fact-text">
+                <strong>{s.version || '版本 —'}</strong>
+                <small>
+                  {hasTires
+                    ? `胎压 ${s.tires.map((v) => fmt(v, 1)).join('/')}`
+                    : s.sentry == null
+                      ? '哨兵 未上报'
+                      : s.sentry
+                        ? '哨兵 开启'
+                        : '哨兵 关闭'}
+                </small>
+              </span>
+            </div>
           </div>
         </section>
-        <section className="journey-panel panel">
-          <div className="panel-top">
-            <div>
-              <p className="section-kicker">驾驶里程</p>
-              <div className="chart-headline">
-                {fmt(stats.distance)}
-                <span>km</span>
-              </div>
+
+        {/* 3. Four core metrics immediately visible on first screen */}
+        <div className="metrics-grid metrics-grid-compact">
+          <Metric
+            icon={Gauge}
+            label={`近 ${days} 天平均能耗`}
+            value={fmt(stats.consumption)}
+            unit="kWh/100km"
+            note={consumptionNote}
+            help={
+              <>
+                按能耗估算完整的行程计算：净耗电合计 ÷ 对应行程里程合计 ×
+                100，不是各次能耗的简单平均。 优先使用 TeslaMate
+                的额定续航与能耗系数；缺少时采用与行程详情相同的功率积分。存在功率缺口的片段不参与全程平均，0
+                和负净耗电保留。 顶部行程数和总里程始终统计近 30
+                天的全部已完成行程，不受这里的时间筛选或列表分页影响。
+              </>
+            }
+          />
+          <Metric
+            icon={Zap}
+            label="充入电量"
+            value={fmt(stats.energy)}
+            unit="kWh"
+            note={`${stats.chargeCount} 次充电`}
+          />
+          <Metric
+            icon={ChartNoAxesCombined}
+            label="充电费用"
+            value={`${currency}${fmt(costs.value, 2)}`}
+            note={
+              costs.needsServerUpdate
+                ? '需升级服务以合计估算'
+                : [
+                    costs.estimated
+                      ? `含 ${costs.estimated} 次估算`
+                      : '已记录合计',
+                    costs.missing ? `${costs.missing} 次缺失` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+            }
+          />
+          <Metric
+            icon={Route}
+            label="累计里程"
+            value={fmt(s.odometer, 0)}
+            unit="km"
+            note="里程表读数"
+          />
+        </div>
+      </div>
+
+      {/* 4. Compact daily mileage trend chart */}
+      <section className="journey-panel journey-panel-compact panel">
+        <div className="panel-top">
+          <div className="journey-head-inline">
+            <span className="section-kicker">驾驶里程</span>
+            <div className="chart-headline">
+              {fmt(stats.distance)}
+              <span>km</span>
             </div>
-            <span className="muted-badge">最近 {days} 天</span>
           </div>
-          {stats.driveCount ? <MileageChart rows={stats.daily} /> : <NoData />}
-          <div className="chart-footer">
-            <span>
-              <i className="legend-dot" />
-              每日行驶里程
-            </span>
-            <span>{stats.driveCount} 次行程</span>
-          </div>
-        </section>
-      </div>
-      <div className="metrics-grid">
-        <Metric
-          icon={Gauge}
-          label={`近 ${days} 天平均能耗`}
-          value={fmt(stats.consumption)}
-          unit="kWh/100 km"
-          note={consumptionNote}
-          help={
-            <>
-              按能耗估算完整的行程计算：净耗电合计 ÷ 对应行程里程合计 ×
-              100，不是各次能耗的简单平均。 优先使用 TeslaMate
-              的额定续航与能耗系数；缺少时采用与行程详情相同的功率积分。存在功率缺口的片段不参与全程平均，0
-              和负净耗电保留。 顶部行程数和总里程始终统计近 30
-              天的全部已完成行程，不受这里的时间筛选或列表分页影响。
-            </>
-          }
-        />
-        <Metric
-          icon={Zap}
-          label="充入电量"
-          value={fmt(stats.energy)}
-          unit="kWh"
-          note={`${stats.chargeCount} 次充电记录`}
-        />
-        <Metric
-          icon={ChartNoAxesCombined}
-          label="充电费用"
-          value={`${currency} ${fmt(costs.value, 2)}`}
-          note={
-            costs.needsServerUpdate
-              ? '数据服务需升级，暂不合计估算费用'
-              : [
-                  costs.estimated
-                    ? `含 ${costs.estimated} 次估算`
-                    : '已记录费用合计',
-                  costs.missing ? `${costs.missing} 次费用未记录` : '',
-                ]
-                  .filter(Boolean)
-                  .join(' · ')
-          }
-        />
-        <Metric
-          icon={Route}
-          label="累计里程"
-          value={fmt(s.odometer, 0)}
-          unit="km"
-          note="车辆里程表读数"
-        />
-      </div>
+          <span className="muted-badge">
+            {stats.driveCount} 次 · 近 {days} 天
+          </span>
+        </div>
+        {stats.driveCount ? <MileageChart rows={stats.daily} /> : <NoData />}
+      </section>
+
+      {/* 5. Recent drives & latest charge */}
       <div className="lower-grid">
         <section className="panel">
           <SectionTitle
@@ -470,7 +506,7 @@ export function Overview({
           )}
         </section>
       </div>
-    </>
+    </div>
   );
 }
 export function BatteryView({ data, days }: { data: Dashboard; days: number }) {

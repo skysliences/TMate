@@ -38,3 +38,20 @@ void test('mobile tabs isolate document scrolling and do not focus touch destina
   );
   assert.match(source, /event.pointerType !== 'touch'/);
 });
+
+void test('tab panels switch without horizontal translateX shift and keep the glass lens visible while resting', async () => {
+  const css = await readFile(
+    new URL('../app/glass-navigation.css', import.meta.url),
+    'utf8',
+  );
+  const stage = css.slice(
+    css.indexOf('.tab-stage'),
+    css.indexOf('.glass-nav .glass-nav-utility'),
+  );
+  assert.doesNotMatch(stage, /translateX\(/);
+  const source = await readFile(
+    new URL('../components/glass-navigation.tsx', import.meta.url),
+    'utf8',
+  );
+  assert.match(source, /data-visible=\{!disabled && \(dragIndex !== null \|\| value !== 'settings'\)\}/);
+});

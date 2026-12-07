@@ -1,11 +1,220 @@
 'use client';
+import { useMemo, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
+import {
+  ChevronRight,
+  Clock,
+  Flame,
+  Gauge,
+  Route,
+  Zap,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { DriveRow, ChargeRow, NoData, SectionTitle } from './data-views';
+import { NoData } from './data-views';
 import { api, type Connection } from '@/lib/api';
-import { summarize, type Dashboard, type Drive, type Charge } from '@/lib/data';
+import {
+  dateLabel,
+  fmt,
+  summarize,
+  type Charge,
+  type Dashboard,
+  type Drive,
+} from '@/lib/data';
+import { chargeCost, chargingCostSummary } from '@/lib/electricity';
 import type { Detail } from './record-detail';
+
+type DriveSort = 'recent' | 'distance' | 'consumption';
+type ChargeFilter = 'all' | 'fast' | 'ac';
+
+function chinaDayKey(iso: string): string {
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return '未知日期';
+  return new Date(date.getTime() + 8 * 3600000).toISOString().slice(0, 10);
+}
+
+function chinaDayHeading(dayKey: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey)) return dayKey;
+  const date = new Date(`${dayKey}T12:00:00+08:00`);
+  const weekday = date.toLocaleDateString('zh-CN', {
+    weekday: 'short',
+    timeZone: 'Asia/Shanghai',
+  });
+  return `${dayKey.slice(5).replace('-', '月')}日 · ${weekday}`;
+}
+
+function chinaTimeOnly(iso: string): string {
+  const full = dateLabel(iso, true);
+  return full.split(' ')[1] || full;
+}
+
+function driveConsumption(d: Drive): number | null {
+  if (d.energy == null || !Number.isFinite(d.energy) || d.distance <= 0)
+    return null;
+  return (d.energy / d.distance) * 100;
+}
+
+function chargeAvgPowerKw(c: Charge): number | null {
+  if (c.duration <= 0 || c.energy <= 0) return null;
+  return c.energy / (c.duration / 60);
+}
+
+function isFastCharge(c: Charge): boolean {
+  const avg = chargeAvgPowerKw(c);
+  return avg !== null && avg >= 25;
+}
+
+function DriveCard({ drive: d, onClick }: { drive: Drive; onClick: () => void }) {
+  const consumption = driveConsumption(d);
+  return (
+    <button
+      type="button"
+      className="record-card drive-card panel"
+      onClick={onClick}
+    >
+      <div className="record-card-top">
+        <div className="drive-route-stack">
+          <div className="drive-stop">
+            <span className="stop-dot is-start" aria-hidden="true" />
+            <span className="stop-name">{d.start}</span>
+          </div>
+          <div className="drive-stop">
+            <span className="stop-dot is-end" aria-hidden="true" />
+            <span className="stop-name">{d.end}</span>
+          </div>
+        </div>
+        <div className="record-card-hero">
+          <strong>
+            {fmt(d.distance)}
+            <span>km</span>
+          </strong>
+          <ChevronRight size={16} className="faint" />
+        </div>
+      </div>
+
+      <div className="record-card-chips">
+        <span className="record-chip">
+          <Clock size={12} />
+          {chinaTimeOnly(d.date)} · {fmt(d.duration, 0)} 分钟
+        </span>
+        {consumption !== null && (
+          <span className="record-chip is-accent">
+            <Gauge size={12} />
+            {fmt(consumption, 1)} kWh/100km
+          </span>
+        )}
+        {d.speedMax != null && d.speedMax > 0 && (
+          <span className="record-chip">最高 {fmt(d.speedMax, 0)} km/h</span>
+        )}
+        {d.energy != null && (
+          <span className="record-chip">{fmt(d.energy, 1)} kWh</span>
+        )}
+      </div>
+    </button>
+  );
+}
+
+function ChargeCard({
+  charge: c,
+  currency,
+  electricityPrice,
+  onClick,
+}: {
+  charge: Charge;
+  currency: string;
+  electricityPrice: number | null;
+  onClick: () => void;
+}) {
+  const cost = chargeCost(c, electricityPrice);
+  const avgKw = chargeAvgPowerKw(c);
+  const fast = isFastCharge(c);
+  const startPct = Math.max(0, Math.min(100, c.startBattery ?? 0));
+  const endPct = Math.max(startPct, Math.min(100, c.endBattery ?? startPct));
+  const gainedPct =
+    c.startBattery != null && c.endBattery != null
+      ? Math.max(0, Math.round(c.endBattery - c.startBattery))
+      : null;
+  const efficiency =
+    c.used != null && c.used > 0 && c.energy > 0
+      ? Math.min(100, Math.round((c.energy / c.used) * 100))
+      : null;
+
+  return (
+    <button
+      type="button"
+      className="record-card charge-card panel"
+      onClick={onClick}
+    >
+      <div className="record-card-top">
+        <div className="charge-card-head">
+          <span className={`charge-badge-icon${fast ? ' is-fast' : ''}`}>
+            {fast ? <Flame size={16} /> : <Zap size={16} />}
+          </span>
+          <div className="charge-card-title">
+            <div className="charge-title-row">
+              <strong>{c.location}</strong>
+              <span className={`charge-speed-pill${fast ? ' is-fast' : ''}`}>
+                {fast ? '直流快充' : '交流慢充'}
+              </span>
+            </div>
+            <small>
+              {chinaTimeOnly(c.date)} · {fmt(c.duration, 0)} 分钟
+            </small>
+          </div>
+        </div>
+        <div className="record-card-hero is-charge">
+          <div>
+            <strong>
+              +{fmt(c.energy)}
+              <span>kWh</span>
+            </strong>
+            <small className="charge-cost-line">
+              {cost.value == null
+                ? '费用未记录'
+                : `${cost.estimated ? '估算 ' : ''}${currency}${fmt(cost.value, 2)}`}
+            </small>
+          </div>
+          <ChevronRight size={16} className="faint" />
+        </div>
+      </div>
+
+      {c.startBattery != null && c.endBattery != null && (
+        <div className="charge-soc-bar-row">
+          <span className="soc-num">{fmt(c.startBattery, 0)}%</span>
+          <div className="soc-track" aria-hidden="true">
+            <div className="soc-base" style={{ width: `${startPct}%` }} />
+            <div
+              className={`soc-gain${fast ? ' is-fast' : ''}`}
+              style={{
+                left: `${startPct}%`,
+                width: `${Math.max(2, endPct - startPct)}%`,
+              }}
+            />
+          </div>
+          <span className="soc-num is-end">{fmt(c.endBattery, 0)}%</span>
+          {gainedPct !== null && (
+            <span className="soc-delta">+{gainedPct}%</span>
+          )}
+        </div>
+      )}
+
+      <div className="record-card-chips">
+        {avgKw !== null && (
+          <span className={`record-chip${fast ? ' is-fast' : ' is-charge'}`}>
+            <Zap size={12} />均 {fmt(avgKw, 1)} kW
+          </span>
+        )}
+        {c.used != null && (
+          <span className="record-chip">电网 {fmt(c.used, 1)} kWh</span>
+        )}
+        {efficiency !== null && (
+          <span className="record-chip">效率 {efficiency}%</span>
+        )}
+      </div>
+    </button>
+  );
+}
+
 export function RecordList({
   kind,
   data,
@@ -23,6 +232,18 @@ export function RecordList({
   electricityPrice: number | null;
   onDetail: (d: Detail) => void;
 }) {
+  const [driveSort, setDriveSort] = useState<DriveSort>('recent');
+  const [chargeFilter, setChargeFilter] = useState<ChargeFilter>('all');
+
+  const stats = summarize(data, days);
+  const chargeCosts = chargingCostSummary(data, days, electricityPrice);
+  const avgChargePrice =
+    !chargeCosts.needsServerUpdate &&
+    chargeCosts.value > 0 &&
+    stats.energy > 0
+      ? chargeCosts.value / stats.energy
+      : null;
+
   const query = useInfiniteQuery({
     queryKey: ['records', connection?.session, data.car.id, kind, days],
     initialPageParam: 0,
@@ -49,16 +270,207 @@ export function RecordList({
     retry: false,
     staleTime: 60000,
   });
-  const items = query.data?.pages.flatMap((page) => page.items) || [];
+
+  const rawItems = useMemo(
+    () => query.data?.pages.flatMap((page) => page.items) ?? [],
+    [query.data],
+  );
+
+  const visibleDrives = useMemo(() => {
+    if (kind !== 'drives') return [] as Drive[];
+    const list = [...(rawItems as Drive[])];
+    if (driveSort === 'distance')
+      return list.sort((a, b) => b.distance - a.distance);
+    if (driveSort === 'consumption')
+      return list.sort(
+        (a, b) => (driveConsumption(b) ?? -1) - (driveConsumption(a) ?? -1),
+      );
+    return list;
+  }, [kind, rawItems, driveSort]);
+
+  const driveGroups = useMemo(() => {
+    const groups: { day: string; totalKm: number; items: Drive[] }[] = [];
+    if (driveSort !== 'recent') return groups;
+    const byDay = new Map<string, { day: string; totalKm: number; items: Drive[] }>();
+    for (const item of visibleDrives) {
+      const day = chinaDayKey(item.date);
+      let entry = byDay.get(day);
+      if (!entry) {
+        entry = { day, totalKm: 0, items: [] };
+        byDay.set(day, entry);
+        groups.push(entry);
+      }
+      entry.totalKm += item.distance;
+      entry.items.push(item);
+    }
+    return groups;
+  }, [visibleDrives, driveSort]);
+
+  const visibleCharges = useMemo(() => {
+    if (kind !== 'charges') return [] as Charge[];
+    const list = rawItems as Charge[];
+    if (chargeFilter === 'fast') return list.filter(isFastCharge);
+    if (chargeFilter === 'ac') return list.filter((c) => !isFastCharge(c));
+    return list;
+  }, [kind, rawItems, chargeFilter]);
+
+  const chargeGroups = useMemo(() => {
+    const groups: { day: string; totalKwh: number; items: Charge[] }[] = [];
+    const byDay = new Map<
+      string,
+      { day: string; totalKwh: number; items: Charge[] }
+    >();
+    for (const item of visibleCharges) {
+      const day = chinaDayKey(item.date);
+      let entry = byDay.get(day);
+      if (!entry) {
+        entry = { day, totalKwh: 0, items: [] };
+        byDay.set(day, entry);
+        groups.push(entry);
+      }
+      entry.totalKwh += item.energy;
+      entry.items.push(item);
+    }
+    return groups;
+  }, [visibleCharges]);
+
   return (
-    <section className="panel records-panel">
-      <SectionTitle title={kind === 'drives' ? '行程记录' : '充电记录'} />
-      <p className="subtle records-note">
-        最近 {days} 天 · {kind === 'drives' ? '已完成的行程' : '已完成的充电'} ·
-        点击记录查看详情
-      </p>
+    <div className="records-stack">
+      {/* Top 3-column full-period glass summary strip */}
+      <section
+        className="records-summary-strip panel"
+        aria-label={kind === 'drives' ? '行程统计汇总' : '充电统计汇总'}
+      >
+        {kind === 'drives' ? (
+          <>
+            <div className="records-summary-cell">
+              <span className="records-summary-label">
+                <Route size={13} /> 近 {days} 天行程
+              </span>
+              <strong>
+                {fmt(stats.driveCount, 0)}
+                <span>次</span>
+              </strong>
+            </div>
+            <span className="records-summary-divider" aria-hidden="true" />
+            <div className="records-summary-cell">
+              <span className="records-summary-label">总里程</span>
+              <strong>
+                {fmt(stats.distance)}
+                <span>km</span>
+              </strong>
+            </div>
+            <span className="records-summary-divider" aria-hidden="true" />
+            <div className="records-summary-cell">
+              <span className="records-summary-label">平均能耗</span>
+              <strong>
+                {fmt(stats.consumption)}
+                <span>kWh/100</span>
+              </strong>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="records-summary-cell">
+              <span className="records-summary-label">
+                <Zap size={13} /> 充入电量
+              </span>
+              <strong>
+                {fmt(stats.energy)}
+                <span>kWh</span>
+              </strong>
+              <small>{fmt(stats.chargeCount, 0)} 次充电</small>
+            </div>
+            <span className="records-summary-divider" aria-hidden="true" />
+            <div className="records-summary-cell">
+              <span className="records-summary-label">充电总费用</span>
+              <strong>
+                {chargeCosts.needsServerUpdate
+                  ? '—'
+                  : `${currency}${fmt(chargeCosts.value, 2)}`}
+              </strong>
+              <small>
+                {chargeCosts.needsServerUpdate
+                  ? '需升级服务'
+                  : chargeCosts.estimated
+                    ? `含 ${chargeCosts.estimated} 次估算`
+                    : '已记录合计'}
+              </small>
+            </div>
+            <span className="records-summary-divider" aria-hidden="true" />
+            <div className="records-summary-cell">
+              <span className="records-summary-label">综合均价</span>
+              <strong>
+                {avgChargePrice == null
+                  ? '—'
+                  : `${currency}${fmt(avgChargePrice, 2)}`}
+                {avgChargePrice != null && <span>/度</span>}
+              </strong>
+              <small>按充入电量折算</small>
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* Filter / sort toolbar */}
+      <div className="records-toolbar">
+        <div
+          className="records-filter-pills"
+          role="tablist"
+          aria-label={kind === 'drives' ? '行程排序方式' : '充电类型筛选'}
+        >
+          {kind === 'drives'
+            ? (
+                [
+                  ['recent', '按时间'],
+                  ['distance', '最长里程'],
+                  ['consumption', '最高能耗'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={driveSort === id}
+                  className={driveSort === id ? 'is-active' : ''}
+                  onClick={() => setDriveSort(id)}
+                >
+                  {label}
+                </button>
+              ))
+            : (
+                [
+                  ['all', '全部充电'],
+                  ['fast', '直流快充'],
+                  ['ac', '交流慢充'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={chargeFilter === id}
+                  className={chargeFilter === id ? 'is-active' : ''}
+                  onClick={() => setChargeFilter(id)}
+                >
+                  {label}
+                </button>
+              ))}
+        </div>
+        <span className="records-count-hint">
+          {kind === 'drives'
+            ? `已载入 ${visibleDrives.length} 条 · 点击看地图与曲线`
+            : `已载入 ${visibleCharges.length} 条 · 点击看充电曲线`}
+        </span>
+      </div>
+
+      {/* Main list content */}
       {query.isPending ? (
-        <Skeleton className="h-48 w-full" />
+        <div className="records-skeleton-stack">
+          <Skeleton className="h-24 w-full rounded-3xl" />
+          <Skeleton className="h-24 w-full rounded-3xl" />
+          <Skeleton className="h-24 w-full rounded-3xl" />
+        </div>
       ) : query.isError ? (
         <p role="alert" className="error-message">
           {query.error.message}
@@ -66,31 +478,85 @@ export function RecordList({
             重试
           </Button>
         </p>
-      ) : items.length ? (
-        items.map((record) =>
-          kind === 'drives' ? (
-            <DriveRow
-              key={record.id}
-              drive={record as Drive}
-              onClick={() =>
-                onDetail({ type: 'drive', record: record as Drive })
-              }
-            />
+      ) : kind === 'drives' ? (
+        visibleDrives.length ? (
+          driveSort === 'recent' ? (
+            <div className="record-groups">
+              {driveGroups.map((group) => (
+                <section key={group.day} className="record-day-group">
+                  <header className="record-day-header">
+                    <h3>{chinaDayHeading(group.day)}</h3>
+                    <span>
+                      {group.items.length} 趟 · {fmt(group.totalKm)} km
+                    </span>
+                  </header>
+                  <div className="record-card-list">
+                    {group.items.map((record) => (
+                      <DriveCard
+                        key={record.id}
+                        drive={record}
+                        onClick={() => onDetail({ type: 'drive', record })}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
           ) : (
-            <ChargeRow
-              electricityPrice={electricityPrice}
-              key={record.id}
-              charge={record as Charge}
-              currency={currency}
-              onClick={() =>
-                onDetail({ type: 'charge', record: record as Charge })
-              }
-            />
-          ),
+            <div className="record-card-list">
+              {visibleDrives.map((record) => (
+                <DriveCard
+                  key={record.id}
+                  drive={record}
+                  onClick={() => onDetail({ type: 'drive', record })}
+                />
+              ))}
+            </div>
+          )
+        ) : (
+          <section className="panel">
+            <NoData />
+          </section>
         )
+      ) : visibleCharges.length ? (
+        <div className="record-groups">
+          {chargeGroups.map((group) => (
+            <section key={group.day} className="record-day-group">
+              <header className="record-day-header">
+                <h3>{chinaDayHeading(group.day)}</h3>
+                <span>
+                  {group.items.length} 次 · +{fmt(group.totalKwh)} kWh
+                </span>
+              </header>
+              <div className="record-card-list">
+                {group.items.map((record) => (
+                  <ChargeCard
+                    key={record.id}
+                    charge={record}
+                    currency={currency}
+                    electricityPrice={electricityPrice}
+                    onClick={() => onDetail({ type: 'charge', record })}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
       ) : (
-        <NoData />
+        <section className="panel">
+          <NoData
+            title={
+              chargeFilter === 'all' ? '暂无充电记录' : '当前筛选下没有充电记录'
+            }
+            note={
+              chargeFilter === 'all'
+                ? '这个时间范围内还没有已完成的充电。'
+                : '可以切换回「全部充电」或加载更多历史记录。'
+            }
+          />
+        </section>
       )}
+
       {query.hasNextPage && (
         <Button
           className="load-more"
@@ -101,6 +567,6 @@ export function RecordList({
           {query.isFetchingNextPage ? '正在加载…' : '加载更多记录'}
         </Button>
       )}
-    </section>
+    </div>
   );
 }
