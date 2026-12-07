@@ -25,10 +25,14 @@ export type ViewportPosture =
   | 'duo-unfolded-landscape'
   | 'desktop-wide';
 
+export type NavigationRailMode = 'bottom' | 'top' | 'right-rail';
+
 export type FoldableLayout = {
   width: number;
   height: number;
   posture: ViewportPosture;
+  navigationRail: NavigationRailMode;
+  useRightRail: boolean;
   isCompactHeight: boolean;
   isCoverScreen: boolean;
   isUnfoldedDuo: boolean;
@@ -82,10 +86,20 @@ export function classifyViewportLayout(
       ? nativeScene.verticalSizeClass
       : derivedVertical;
 
+  const useRightRail =
+    posture === 'duo-cover' || posture === 'duo-unfolded-landscape';
+  const navigationRail: NavigationRailMode = useRightRail
+    ? 'right-rail'
+    : posture === 'desktop-wide'
+      ? 'top'
+      : 'bottom';
+
   return {
     width,
     height,
     posture,
+    navigationRail,
+    useRightRail,
     isCompactHeight:
       posture === 'duo-cover' || posture === 'duo-unfolded-landscape',
     isCoverScreen: posture === 'duo-cover',

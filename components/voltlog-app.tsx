@@ -382,6 +382,7 @@ function Application() {
     <div
       className="app-shell"
       data-posture={layout.posture}
+      data-nav-rail={layout.navigationRail}
       data-compact-height={layout.isCompactHeight ? 'true' : 'false'}
       data-split-master-detail={layout.splitMasterDetail ? 'true' : 'false'}
     >
@@ -408,6 +409,7 @@ function Application() {
             value={tab}
             onNavigate={setTab}
             disabled={booting || (localService && !connection)}
+            orientation={layout.useRightRail ? 'vertical' : 'horizontal'}
           />
           <div className="header-right">
             <button

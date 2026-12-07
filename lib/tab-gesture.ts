@@ -3,12 +3,25 @@ import { gestureIntent, lensPosition } from './navigation-motion.ts';
 type Sample = { pointerId: number; clientX: number; clientY: number };
 type Start = Sample & { isPrimary: boolean; button: number };
 type CaptureLoss = Sample & { target: unknown; currentTarget: unknown };
-type Bounds = { left: number; width: number };
+type Bounds = {
+  left: number;
+  width: number;
+  top?: number;
+  height?: number;
+  axis?: 'horizontal' | 'vertical';
+};
 
 // Shared by React handlers and event-sequence tests, without a browser dependency.
 export function createTabGesture() {
   let current: (Sample & Bounds & { dragging: boolean }) | null = null;
   let suppressClick = false;
+
+  function positionFor(event: Sample, state: Bounds) {
+    if (state.axis === 'vertical') {
+      return lensPosition(event.clientY, state.top ?? 0, state.height ?? 1);
+    }
+    return lensPosition(event.clientX, state.left, state.width);
+  }
 
   function end(event: Sample, cancelled = false) {
     if (!current || current.pointerId !== event.pointerId) return null;
@@ -17,11 +30,7 @@ export function createTabGesture() {
     if (!previous.dragging) return null;
     suppressClick = true;
     return {
-      index: cancelled
-        ? null
-        : Math.round(
-            lensPosition(event.clientX, previous.left, previous.width),
-          ),
+      index: cancelled ? null : Math.round(positionFor(event, previous)),
     };
   }
 
@@ -42,10 +51,12 @@ export function createTabGesture() {
       if (!current || current.pointerId !== event.pointerId) return null;
       const capture = !current.dragging;
       if (capture) {
-        const intent = gestureIntent(
-          event.clientX - current.clientX,
-          event.clientY - current.clientY,
-        );
+        const dx = event.clientX - current.clientX;
+        const dy = event.clientY - current.clientY;
+        const intent =
+          current.axis === 'vertical'
+            ? gestureIntent(dy, dx)
+            : gestureIntent(dx, dy);
         if (intent === 'pending') return null;
         if (intent === 'scroll') {
           current = null;
@@ -54,7 +65,7 @@ export function createTabGesture() {
         current.dragging = true;
       }
       return {
-        position: lensPosition(event.clientX, current.left, current.width),
+        position: positionFor(event, current),
         capture,
       };
     },

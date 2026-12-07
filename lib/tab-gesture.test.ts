@@ -94,3 +94,30 @@ void test('only losing the capsule capture cancels; active drags survive leaving
   gesture.leave(1);
   assert.equal(gesture.move(point(500)), null);
 });
+
+void test('vertical right-sidebar dragging tracks Y axis and rejects horizontal cross-swipes', () => {
+  const gesture = createTabGesture();
+  const verticalBounds = {
+    left: 400,
+    width: 56,
+    top: 200,
+    height: 240,
+    axis: 'vertical' as const,
+  };
+  assert.equal(gesture.start(point(428, 230), verticalBounds), true);
+  assert.equal(gesture.move(point(428, 234)), null);
+  assert.deepEqual(gesture.move(point(428, 260)), {
+    capture: true,
+    position: 0.5,
+  });
+  assert.deepEqual(gesture.move(point(428, 350)), {
+    capture: false,
+    position: 2,
+  });
+  assert.deepEqual(gesture.end(point(428, 410)), { index: 3 });
+
+  // Horizontal swipe across the right rail should yield rather than switch tabs.
+  gesture.start(point(428, 230), verticalBounds);
+  assert.equal(gesture.move(point(400, 232)), null);
+  assert.equal(gesture.end(point(380, 232)), null);
+});

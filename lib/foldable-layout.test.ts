@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { classifyViewportLayout } from './foldable-layout.ts';
 
-void test('classifies iPhone Duo 5.4" outer cover screen (~466x678pt)', () => {
+void test('classifies iPhone Duo 5.4" outer cover screen (~466x678pt) with right sidebar', () => {
   const layout = classifyViewportLayout(466, 678);
   assert.equal(layout.posture, 'duo-cover');
+  assert.equal(layout.navigationRail, 'right-rail');
+  assert.equal(layout.useRightRail, true);
   assert.equal(layout.isCoverScreen, true);
   assert.equal(layout.isCompactHeight, true);
   assert.equal(layout.isUnfoldedDuo, false);
@@ -15,18 +17,22 @@ void test('classifies iPhone Duo 5.4" outer cover screen (~466x678pt)', () => {
   assert.equal(layout.verticalSizeClass, 'compact');
 });
 
-void test('classifies classic tall iPhone (430x932pt) without triggering cover compact mode', () => {
+void test('classifies classic tall iPhone (430x932pt) with bottom bar and no cover mode', () => {
   const layout = classifyViewportLayout(430, 932);
   assert.equal(layout.posture, 'compact-phone');
+  assert.equal(layout.navigationRail, 'bottom');
+  assert.equal(layout.useRightRail, false);
   assert.equal(layout.isCoverScreen, false);
   assert.equal(layout.isCompactHeight, false);
   assert.equal(layout.splitMasterDetail, false);
   assert.equal(layout.twoColumnRecords, false);
 });
 
-void test('classifies iPhone Duo 7.6" unfolded portrait (~626x890pt) as 2-column foldable layout', () => {
+void test('classifies iPhone Duo 7.6" unfolded portrait (~626x890pt) as 2-column foldable layout with bottom bar', () => {
   const layout = classifyViewportLayout(626, 890);
   assert.equal(layout.posture, 'duo-unfolded-portrait');
+  assert.equal(layout.navigationRail, 'bottom');
+  assert.equal(layout.useRightRail, false);
   assert.equal(layout.isUnfoldedDuo, true);
   assert.equal(layout.twoColumnRecords, true);
   assert.equal(layout.splitMasterDetail, false);
@@ -34,9 +40,11 @@ void test('classifies iPhone Duo 7.6" unfolded portrait (~626x890pt) as 2-column
   assert.equal(layout.horizontalSizeClass, 'regular');
 });
 
-void test('classifies iPhone Duo 7.6" unfolded landscape (~890x626pt) as Master-Detail split view', () => {
+void test('classifies iPhone Duo 7.6" unfolded landscape (~890x626pt) as Master-Detail split view with right sidebar', () => {
   const layout = classifyViewportLayout(890, 626);
   assert.equal(layout.posture, 'duo-unfolded-landscape');
+  assert.equal(layout.navigationRail, 'right-rail');
+  assert.equal(layout.useRightRail, true);
   assert.equal(layout.isUnfoldedDuo, true);
   assert.equal(layout.isCompactHeight, true);
   assert.equal(layout.splitMasterDetail, true);
@@ -48,11 +56,15 @@ void test('classifies iPhone Duo 7.6" unfolded landscape (~890x626pt) as Master-
 void test('classifies iOS 27 split-view narrow column (340x890pt) and desktop wide (1280x800pt)', () => {
   const narrow = classifyViewportLayout(340, 890);
   assert.equal(narrow.posture, 'compact-narrow');
+  assert.equal(narrow.navigationRail, 'bottom');
+  assert.equal(narrow.useRightRail, false);
   assert.equal(narrow.splitMasterDetail, false);
   assert.equal(narrow.horizontalSizeClass, 'compact');
 
   const desktop = classifyViewportLayout(1280, 800);
   assert.equal(desktop.posture, 'desktop-wide');
+  assert.equal(desktop.navigationRail, 'top');
+  assert.equal(desktop.useRightRail, false);
   assert.equal(desktop.splitMasterDetail, true);
   assert.equal(desktop.isCompactHeight, false);
 });
@@ -107,4 +119,11 @@ void test('iOS native project & stylesheets satisfy iPhone Duo adaptation contra
   assert.match(css, /env\(safe-area-inset-left\)/);
   assert.match(css, /env\(safe-area-inset-right\)/);
   assert.match(css, /\.records-split-layout/);
+
+  const navCss = await readFile(
+    new URL('../app/glass-navigation.css', import.meta.url),
+    'utf8',
+  );
+  assert.match(navCss, /\.glass-nav\[data-orientation='vertical'\]/);
+  assert.match(navCss, /grid-template-rows: repeat\(4, minmax\(0, 1fr\)\)/);
 });

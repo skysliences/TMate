@@ -3560,7 +3560,11 @@ h2 {
   padding-inline: 6px;
 }
 .records-split-master .records-summary-cell strong {
-  font-size: 1.05rem;
+  font-size: 0.96rem;
+}
+.records-split-master .records-summary-cell strong span {
+  font-size: 0.66rem;
+  margin-left: 2px;
 }
 .records-split-master .record-card {
   padding: 12px 13px;
@@ -3736,39 +3740,43 @@ h2 {
   }
 }
 
-/* Posture 2: iPhone Duo 7.6" Inner Unfolded Landscape (~890x626pt) */
+/* Posture 2: iPhone Duo 7.6" Inner Unfolded Landscape (~890x626pt) with Right Sidebar */
 @media (min-width: 820px) and (max-height: 740px) {
   .app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     width: 100%;
     max-width: 1200px;
     padding:
-      calc(10px + env(safe-area-inset-top))
-      max(18px, env(safe-area-inset-right))
-      8px
+      calc(8px + env(safe-area-inset-top))
+      max(82px, calc(76px + env(safe-area-inset-right)))
+      4px
       max(18px, env(safe-area-inset-left));
-    gap: 14px;
+    gap: 12px;
   }
   .brand {
-    font-size: 1.15rem;
-    min-height: 36px;
+    font-size: 1.12rem;
+    min-height: 34px;
   }
   .brand-mark {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
     border-radius: 9px;
   }
   button.demo-pill,
   button.connected-pill {
-    min-height: 34px;
-    padding: 5px 11px;
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
   }
   .workspace {
     width: 100%;
     max-width: 1200px;
     padding:
-      6px
-      max(18px, env(safe-area-inset-right))
-      calc(18px + env(safe-area-inset-bottom))
+      4px
+      max(82px, calc(76px + env(safe-area-inset-right)))
+      calc(16px + env(safe-area-inset-bottom))
       max(18px, env(safe-area-inset-left));
   }
   .page-heading {
@@ -3782,11 +3790,11 @@ h2 {
     gap: 4px 12px;
   }
   .page-heading h1 {
-    font-size: 1.38rem;
+    font-size: 1.35rem;
     margin-bottom: 0;
   }
   .car-picker [data-slot='select-trigger'] {
-    min-height: 28px;
+    min-height: 26px;
     padding: 0;
   }
   .heading-actions {
@@ -3794,16 +3802,16 @@ h2 {
   }
   .heading-actions [data-slot='select-trigger'],
   .heading-actions [data-slot='button'] {
-    min-height: 36px;
-    height: 36px;
+    min-height: 34px;
+    height: 34px;
   }
   .heading-actions [data-slot='select-trigger'] {
-    min-width: 112px;
-    padding-inline: 12px;
-    font-size: 0.8125rem;
+    min-width: 108px;
+    padding-inline: 11px;
+    font-size: 0.8rem;
   }
   .heading-actions [data-slot='button'] {
-    width: 36px;
+    width: 34px;
   }
   .overview-stack {
     gap: 10px;
@@ -3839,21 +3847,21 @@ h2 {
     border-radius: 20px;
   }
   .journey-panel-compact .mileage-chart {
-    height: 104px !important;
+    height: 108px !important;
     margin-top: 4px;
   }
   .records-split-layout {
-    grid-template-columns: minmax(290px, 336px) minmax(0, 1fr);
+    grid-template-columns: minmax(276px, 312px) minmax(0, 1fr);
     gap: 12px;
   }
   .records-split-detail {
     top: 8px;
-    max-height: calc(100dvh - 102px);
+    max-height: calc(100dvh - 88px);
     padding: 12px 14px 14px;
     border-radius: 22px;
   }
   .records-split-detail .trip-map-canvas {
-    aspect-ratio: 16 / 7.5;
+    aspect-ratio: 16 / 7.8;
   }
   .records-split-detail .detail-chart.detail-chart-compact,
   .records-split-detail .detail-chart-card .detail-chart {
@@ -3867,11 +3875,11 @@ h2 {
     font-size: 2rem;
   }
   .battery-chart.battery-chart-compact {
-    height: 142px !important;
+    height: 146px !important;
   }
   .settings-shell {
     gap: 10px;
-    max-width: 740px;
+    max-width: 720px;
   }
   .settings-panel {
     padding: 14px 16px;
@@ -3891,13 +3899,23 @@ h2 {
   }
 }
 
-/* Posture 3: iPhone Duo 5.4" Outer Cover Screen (~466x678pt, compact height) */
-@media (max-width: 579px) and (max-height: 710px) {
+/* Posture 3: iPhone Duo 5.4" Outer Cover Screen (~466x678pt) with Right Sidebar */
+@media (min-width: 381px) and (max-width: 579px) and (max-height: 710px) {
   .app-header {
-    padding-block: calc(6px + env(safe-area-inset-top)) 4px;
+    width: 100%;
+    padding:
+      calc(8px + env(safe-area-inset-top))
+      calc(74px + env(safe-area-inset-right))
+      4px
+      max(12px, env(safe-area-inset-left));
   }
   .workspace {
-    padding: 4px 0 calc(92px + env(safe-area-inset-bottom));
+    width: 100%;
+    padding:
+      4px
+      calc(74px + env(safe-area-inset-right))
+      calc(18px + env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
   }
   .page-heading {
     margin-bottom: 8px;
@@ -3922,6 +3940,12 @@ h2 {
   .vehicle-panel-compact .battery-number {
     font-size: 2.2rem;
   }
+  .vehicle-fact-text strong {
+    font-size: 0.76rem;
+  }
+  .vehicle-fact-text small {
+    font-size: 0.68rem;
+  }
   .metrics-grid-compact {
     gap: 7px;
   }
@@ -3936,7 +3960,7 @@ h2 {
     padding: 10px 12px 6px;
   }
   .journey-panel-compact .mileage-chart {
-    height: 90px !important;
+    height: 96px !important;
   }
   .battery-stack {
     gap: 9px;
@@ -3949,13 +3973,22 @@ h2 {
     font-size: 2rem;
   }
   .battery-chart.battery-chart-compact {
-    height: 140px !important;
+    height: 148px !important;
   }
   .settings-shell {
     gap: 10px;
   }
   .settings-panel {
     padding: 14px;
+  }
+  .settings-top-tab {
+    font-size: 0.78rem;
+    gap: 3px;
+    padding: 0 4px;
+  }
+  .settings-top-tab svg {
+    width: 14px;
+    height: 14px;
   }
 }
 

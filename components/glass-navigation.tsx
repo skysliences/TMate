@@ -22,10 +22,12 @@ export function GlassNavigation({
   value,
   onNavigate,
   disabled = false,
+  orientation = 'horizontal',
 }: {
   value: string;
   onNavigate: (value: string) => void;
   disabled?: boolean;
+  orientation?: 'horizontal' | 'vertical';
 }) {
   const index = Math.max(
     0,
@@ -70,6 +72,9 @@ export function GlassNavigation({
     gesture.start(event, {
       left: bounds.left + 6,
       width: bounds.width - 12,
+      top: bounds.top + 6,
+      height: bounds.height - 12,
+      axis: orientation,
     });
   }
 
@@ -109,7 +114,12 @@ export function GlassNavigation({
   const lensFlowing = moving || dragIndex !== null;
 
   return (
-    <TabsList className="glass-nav" aria-label="主要导航">
+    <TabsList
+      className="glass-nav"
+      data-orientation={orientation}
+      aria-orientation={orientation}
+      aria-label="主要导航"
+    >
       <div
         className="glass-nav-capsule"
         data-dragging={dragIndex !== null}
@@ -164,6 +174,8 @@ export function GlassNavigation({
             key={item.id}
             value={item.id}
             className="glass-nav-tab"
+            aria-label={item.label}
+            title={item.label}
             data-drag-over={dragIndex !== null && Math.round(dragIndex) === i}
             disabled={disabled}
             ref={(element) => {
