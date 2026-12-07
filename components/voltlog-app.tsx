@@ -416,7 +416,9 @@ function Application() {
             </div>
           ) : (
             <>
-              <div className="page-heading">
+              <div
+                className={`page-heading${tab === 'settings' ? ' is-settings' : ''}`}
+              >
                 <div>
                   <h1>
                     {tab === 'overview'

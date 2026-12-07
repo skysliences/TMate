@@ -308,14 +308,16 @@ h1 {
   color: var(--muted-foreground);
   font-size: 0.8125rem;
 }
+.page-heading.is-settings {
+  margin-bottom: 10px;
+}
 .heading-actions {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 .heading-actions.is-hidden {
-  visibility: hidden;
-  pointer-events: none;
+  display: none;
 }
 .heading-actions [data-slot='select-trigger'],
 .heading-actions [data-slot='button'] {
