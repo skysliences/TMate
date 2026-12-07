@@ -336,7 +336,7 @@ export function TripMap({
                     alt=""
                     draggable={false}
                     loading="eager"
-                    referrerPolicy="no-referrer"
+                    referrerPolicy="origin"
                     style={{
                       left: `${tile.leftPct}%`,
                       top: `${tile.topPct}%`,

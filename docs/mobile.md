@@ -71,16 +71,23 @@ npm run android:apk
 
 本版本显示名 TMate、版本 1.1.0、versionCode 2，保留 `dev.bugo.voltlog` 包名和历史签名别名，便于原安装覆盖升级。发布自己的独立应用时统一修改 Capacitor appId、Android namespace/applicationId、iOS Bundle Identifier；更新已有 App 则必须保留原标识与签名。
 
-## 5. iOS
+## 5. iOS 与 iPhone Duo 折叠屏适配
 
-需要 macOS、完整 Xcode 26+ 和 Apple 签名配置，当前最低 iOS 16.4，原生依赖使用 Swift Package Manager。
+需要 macOS、完整 Xcode 26+/27.1+ 和 Apple 签名配置，当前最低 iOS 16.4，原生依赖使用 Swift Package Manager。
 
 ```bash
 npm run mobile:sync
 npm run mobile:ios
 ```
 
-在 `ios/App/App.xcodeproj` 中设置自己的 Signing Team，检查 Bundle Identifier、版本与图标。连接 iPhone 调试；发布时 Product → Archive，再按账号权限导出或提交 TestFlight。不能在没有 Apple 签名资格或完整 Xcode 时凭空生成可安装 IPA。
+在 `ios/App/App.xcodeproj` 中设置自己的 Signing Team，检查 Bundle Identifier、版本与图标。连接 iPhone 或 iPhone Duo 模拟器调试；发布时 Product → Archive，再按账号权限导出或提交 TestFlight。不能在没有 Apple 签名资格或完整 Xcode 时凭空生成可安装 IPA。
+
+### iPhone Duo 多形态支持
+- **原生窗口与多任务**：`Info.plist` 已配置 `UIRequiresFullScreen = false`、`UIApplicationSupportsIndirectInputEvents = true` 与全方向旋转，`TARGETED_DEVICE_FAMILY = "1,2"` 支持 Compact / Regular 尺寸类无缝切换，不进入黑边兼容模式；`SceneDelegate.swift` 在折叠/展开与分屏缩放时实时向 WebView 派发窗口尺寸类事件（`tmate:scene-geometry`）。
+- **5.4 寸外屏折叠态（`~466×678 pt`）**：自动进入紧凑垂直密度，优化首屏信息展示与底部液态玻璃导航高度。
+- **7.6 寸内屏展开竖屏（`~626×890 pt`）**：自动切换双列 Bento 仪表盘、行程/充电双列卡片、四轮胎压单行排布与悬浮圆角玻璃详情弹窗。
+- **7.6 寸内屏展开横屏（`~890×626 pt`）**：启用四边 `safe-area-inset`（避让横屏灵动岛与圆角），行程/充电页自动进入左右分栏（Master-Detail Split View，左侧列表 + 右侧实时轨迹地图与曲线），折叠/展开时保留当前查看的行程状态无缝切换。
+- **iOS 27 分屏窄窗（`≤ 380 pt`）**：详情指标自动切换 2 列、顶部设置 Tab 紧凑排布，无横向溢出。
 
 ## 6. 安装后检查
 

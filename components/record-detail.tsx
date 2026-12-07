@@ -104,19 +104,8 @@ function timeRangeLabel(startIso: string, durationMin: number): string {
   return `${startLabel} – ${endTime}`;
 }
 
-export function RecordDetail({
-  detail,
-  onClose,
-  connection,
-  carId,
-  currency,
-  electricityPrice,
-  mapProvider = 'osm',
-  osmStyle = 'voyager',
-  amapKey = '',
-}: {
+export type RecordDetailSharedProps = {
   detail: Detail | null;
-  onClose: () => void;
   connection: Connection | null;
   carId: number;
   currency: string;
@@ -124,13 +113,24 @@ export function RecordDetail({
   mapProvider?: MapProvider;
   osmStyle?: OsmStyle;
   amapKey?: string;
-}) {
+};
+
+function RecordDetailBody({
+  detail,
+  connection,
+  carId,
+  currency,
+  electricityPrice,
+  mapProvider = 'osm',
+  osmStyle = 'osm',
+  amapKey = '',
+}: RecordDetailSharedProps & { detail: Detail }) {
   const [driveChartTab, setDriveChartTab] = useState<DriveChartTab>('speed');
   const [chargeChartTab, setChargeChartTab] = useState<ChargeChartTab>('power');
 
-  const isDrive = detail?.type === 'drive';
+  const isDrive = detail.type === 'drive';
   const driveRecord = isDrive ? detail.record : null;
-  const chargeRecord = detail?.type === 'charge' ? detail.record : null;
+  const chargeRecord = detail.type === 'charge' ? detail.record : null;
 
   const cost = chargeRecord ? chargeCost(chargeRecord, electricityPrice) : null;
 
@@ -139,12 +139,10 @@ export function RecordDetail({
       'detail',
       connection?.session,
       carId,
-      detail?.type,
-      detail?.record.id,
+      detail.type,
+      detail.record.id,
     ],
-    enabled: !!detail,
     queryFn: async ({ signal }): Promise<(TrackPoint | CurvePoint)[]> => {
-      if (!detail) return [];
       if (!connection)
         return detail.type === 'drive'
           ? demoTrack(detail.record)
@@ -287,25 +285,8 @@ export function RecordDetail({
       ? chargeEndSoc - chargeStartSoc
       : null;
 
-  const r = detail?.record;
-
   return (
-    <Sheet open={!!detail} onOpenChange={(v) => !v && onClose()}>
-      <SheetContent className="record-sheet">
-        <SheetHeader>
-          <SheetTitle>
-            {isDrive ? '行程详情' : '充电详情'}
-            {!connection && (
-              <span className="demo-pill detail-demo">演示</span>
-            )}
-          </SheetTitle>
-          <SheetDescription>
-            {r ? timeRangeLabel(r.date, r.duration) : ''}
-          </SheetDescription>
-        </SheetHeader>
-
-        {detail && (
-          <div className="sheet-body">
+    <div className="sheet-body">
             {driveRecord ? (
               <>
                 {/* 1. Compact Route Hero Strip */}
@@ -829,9 +810,80 @@ export function RecordDetail({
                 </section>
               </>
             ) : null}
-          </div>
-        )}
+    </div>
+  );
+}
+
+export function RecordDetail({
+  detail,
+  onClose,
+  ...rest
+}: RecordDetailSharedProps & {
+  onClose: () => void;
+}) {
+  const isDrive = detail?.type === 'drive';
+  const r = detail?.record;
+
+  return (
+    <Sheet open={!!detail} onOpenChange={(v) => !v && onClose()}>
+      <SheetContent className="record-sheet">
+        <SheetHeader>
+          <SheetTitle>
+            {isDrive ? '行程详情' : '充电详情'}
+            {!rest.connection && (
+              <span className="demo-pill detail-demo">演示</span>
+            )}
+          </SheetTitle>
+          <SheetDescription>
+            {r ? timeRangeLabel(r.date, r.duration) : ''}
+          </SheetDescription>
+        </SheetHeader>
+
+        {detail && <RecordDetailBody detail={detail} {...rest} />}
       </SheetContent>
     </Sheet>
+  );
+}
+
+export function RecordDetailPane({
+  detail,
+  kind,
+  ...rest
+}: RecordDetailSharedProps & {
+  kind: 'drives' | 'charges';
+}) {
+  if (!detail) {
+    return (
+      <div className="split-detail-empty">
+        <NoData
+          title={kind === 'drives' ? '选择一段行程查看详情' : '选择一次充电查看详情'}
+          note={
+            kind === 'drives'
+              ? '点击左侧行程卡片，在此处并排展示轨迹地图、能耗卡片与实时曲线。'
+              : '点击左侧充电卡片，在此处并排展示功率与电量变化曲线。'
+          }
+        />
+      </div>
+    );
+  }
+
+  const isDrive = detail.type === 'drive';
+  const r = detail.record;
+
+  return (
+    <div className="split-detail-pane">
+      <header className="split-detail-header">
+        <div className="split-detail-title-row">
+          <h2>{isDrive ? '行程详情' : '充电详情'}</h2>
+          {!rest.connection && (
+            <span className="demo-pill detail-demo">演示</span>
+          )}
+        </div>
+        <p className="split-detail-time">
+          {timeRangeLabel(r.date, r.duration)}
+        </p>
+      </header>
+      <RecordDetailBody detail={detail} {...rest} />
+    </div>
   );
 }

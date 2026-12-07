@@ -36,7 +36,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Overview, BatteryView, NoData } from './data-views';
 import { ConnectionSettings } from './connection-settings';
 import { RecordList } from './record-list';
-import { RecordDetail, type Detail } from './record-detail';
+import { RecordDetail, RecordDetailPane, type Detail } from './record-detail';
+import { useFoldableLayout } from './use-foldable-layout';
 import { AppUpdateDialog } from './app-update-dialog';
 import { api, connectionMode, type Connection } from '@/lib/api';
 import {
@@ -91,6 +92,7 @@ export default function VoltLogApp() {
 function Application() {
   const client = useQueryClient();
   const workspaceRef = useRef<HTMLElement | null>(null);
+  const layout = useFoldableLayout();
   const [navigation, setNavigation] = useState({
     tab: 'overview',
     direction: 1,
@@ -371,8 +373,18 @@ function Application() {
           ? '云服务'
           : '已连接';
 
+  const inlineSplitActive =
+    layout.splitMasterDetail &&
+    ((tab === 'drives' && detail?.type === 'drive') ||
+      (tab === 'charges' && detail?.type === 'charge'));
+
   return (
-    <div className="app-shell">
+    <div
+      className="app-shell"
+      data-posture={layout.posture}
+      data-compact-height={layout.isCompactHeight ? 'true' : 'false'}
+      data-split-master-detail={layout.splitMasterDetail ? 'true' : 'false'}
+    >
       <Tabs
         value={tab}
         onValueChange={(v) =>
@@ -547,6 +559,21 @@ function Application() {
                         connection={connection}
                         currency={currency}
                         onDetail={setDetail}
+                        splitDetail={layout.splitMasterDetail}
+                        selectedDetail={detail}
+                        renderDetailPane={(active) => (
+                          <RecordDetailPane
+                            kind="drives"
+                            detail={active}
+                            connection={connection}
+                            carId={carId}
+                            currency={currency}
+                            electricityPrice={electricityPrice}
+                            mapProvider={mapProvider}
+                            osmStyle={osmStyle}
+                            amapKey={amapKey}
+                          />
+                        )}
                       />
                     </TabsContent>
                     <TabsContent value="charges">
@@ -558,6 +585,21 @@ function Application() {
                         connection={connection}
                         currency={currency}
                         onDetail={setDetail}
+                        splitDetail={layout.splitMasterDetail}
+                        selectedDetail={detail}
+                        renderDetailPane={(active) => (
+                          <RecordDetailPane
+                            kind="charges"
+                            detail={active}
+                            connection={connection}
+                            carId={carId}
+                            currency={currency}
+                            electricityPrice={electricityPrice}
+                            mapProvider={mapProvider}
+                            osmStyle={osmStyle}
+                            amapKey={amapKey}
+                          />
+                        )}
                       />
                     </TabsContent>
                     <TabsContent value="battery">
@@ -649,7 +691,7 @@ function Application() {
       </Tabs>
       <RecordDetail
         electricityPrice={electricityPrice}
-        detail={detail}
+        detail={inlineSplitActive ? null : detail}
         onClose={() => setDetail(null)}
         connection={connection}
         carId={carId}

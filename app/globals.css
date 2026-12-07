@@ -3512,3 +3512,479 @@ h2 {
     gap: 10px 8px;
   }
 }
+
+/* ==========================================================================
+   iPhone Duo & Foldable Multi-Posture Adaptation (iOS 27 HIG)
+   - Outer Cover Screen (~466x678pt, compact height)
+   - Inner Unfolded Portrait (~626x890pt, 2-col Bento + floating glass sheet)
+   - Inner Unfolded Landscape (~890x626pt, Master-Detail Split + 4-edge safe areas)
+   - Split-View Narrow (<= 380pt)
+   ========================================================================== */
+
+/* 4-edge safe-area support for landscape Dynamic Island & foldable corners */
+.app-header,
+.workspace {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.record-sheet {
+  padding-left: max(10px, env(safe-area-inset-left));
+  padding-right: max(10px, env(safe-area-inset-right));
+}
+.app-update-backdrop {
+  padding:
+    max(16px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+.app-update-dialog {
+  max-height: min(86dvh, 580px);
+}
+
+/* Master-Detail Split View for Drives & Charges (>= 820px wide) */
+.records-split-layout {
+  display: grid;
+  grid-template-columns: minmax(305px, 360px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.records-split-master {
+  min-width: 0;
+}
+.records-split-master .records-summary-strip {
+  padding: 10px 10px;
+  border-radius: 18px;
+}
+.records-split-master .records-summary-cell {
+  padding-inline: 6px;
+}
+.records-split-master .records-summary-cell strong {
+  font-size: 1.05rem;
+}
+.records-split-master .record-card {
+  padding: 12px 13px;
+  border-radius: 18px;
+  gap: 8px;
+}
+.records-split-master .record-card-hero strong {
+  font-size: 1.08rem;
+}
+.records-split-master .records-toolbar {
+  gap: 6px;
+}
+.records-split-master .records-filter-pills button {
+  padding: 5px 10px;
+  font-size: 0.78rem;
+}
+.record-card.is-selected {
+  border-color: rgba(0, 107, 214, 0.52);
+  background: linear-gradient(
+    158deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(226, 241, 255, 0.72) 100%
+  );
+  box-shadow:
+    0 10px 26px rgba(0, 107, 214, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+.dark .record-card.is-selected {
+  border-color: rgba(139, 192, 255, 0.56);
+  background: rgba(49, 71, 97, 0.85);
+}
+.records-split-detail {
+  position: sticky;
+  top: 14px;
+  max-height: calc(100dvh - 118px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 14px 16px 18px;
+  border-radius: 26px;
+  min-width: 0;
+}
+.records-split-detail .sheet-body {
+  padding: 0;
+  gap: 11px;
+}
+.records-split-detail .trip-map {
+  margin-bottom: 0;
+}
+.split-detail-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.split-detail-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 2px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.split-detail-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.split-detail-title-row h2 {
+  font-size: 1.05rem;
+  font-weight: 650;
+  margin: 0;
+}
+.split-detail-time {
+  font-size: 0.78rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+.split-detail-empty {
+  min-height: 320px;
+  display: grid;
+  place-items: center;
+}
+
+/* Wide screens (>= 820px): 2-column Battery Bento + 4-across TPMS row */
+@media (min-width: 820px) {
+  .battery-stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 12px;
+    align-items: stretch;
+  }
+  .battery-hero-card {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .battery-trend-card {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .battery-insights-grid {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .battery-vehicle-card {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .battery-tpms-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Posture 1: iPhone Duo 7.6" Inner Unfolded Portrait (~626x890pt) */
+@media (min-width: 580px) and (max-width: 819px) {
+  .app-header,
+  .workspace {
+    width: calc(100% - 36px);
+  }
+  .car-trim {
+    display: inline;
+  }
+  .overview-grid {
+    grid-template-columns: minmax(0, 1.04fr) minmax(0, 1.16fr);
+    gap: 12px;
+  }
+  .lower-grid {
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+  .journey-panel-compact .mileage-chart {
+    height: 128px !important;
+  }
+  .record-card-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .records-count-hint {
+    display: inline;
+  }
+  .battery-insights-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .battery-hero-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .battery-tpms-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .battery-chart.battery-chart-compact {
+    height: 185px !important;
+  }
+  .settings-shell {
+    max-width: 580px;
+  }
+  .record-sheet {
+    width: min(560px, calc(100vw - 36px)) !important;
+    height: calc(100dvh - 36px);
+    inset-block: 18px !important;
+    left: 0 !important;
+    right: 0 !important;
+    margin-inline: auto;
+    border-radius: 28px;
+    border: 1px solid var(--glass-border);
+  }
+}
+@media (min-width: 580px) and (max-width: 760px) {
+  .vehicle-quick-facts {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Posture 2: iPhone Duo 7.6" Inner Unfolded Landscape (~890x626pt) */
+@media (min-width: 820px) and (max-height: 740px) {
+  .app-header {
+    width: 100%;
+    max-width: 1200px;
+    padding:
+      calc(10px + env(safe-area-inset-top))
+      max(18px, env(safe-area-inset-right))
+      8px
+      max(18px, env(safe-area-inset-left));
+    gap: 14px;
+  }
+  .brand {
+    font-size: 1.15rem;
+    min-height: 36px;
+  }
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+  button.demo-pill,
+  button.connected-pill {
+    min-height: 34px;
+    padding: 5px 11px;
+  }
+  .workspace {
+    width: 100%;
+    max-width: 1200px;
+    padding:
+      6px
+      max(18px, env(safe-area-inset-right))
+      calc(18px + env(safe-area-inset-bottom))
+      max(18px, env(safe-area-inset-left));
+  }
+  .page-heading {
+    margin-bottom: 10px;
+    gap: 10px;
+  }
+  .page-heading > div:first-child {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  .page-heading h1 {
+    font-size: 1.38rem;
+    margin-bottom: 0;
+  }
+  .car-picker [data-slot='select-trigger'] {
+    min-height: 28px;
+    padding: 0;
+  }
+  .heading-actions {
+    gap: 8px;
+  }
+  .heading-actions [data-slot='select-trigger'],
+  .heading-actions [data-slot='button'] {
+    min-height: 36px;
+    height: 36px;
+  }
+  .heading-actions [data-slot='select-trigger'] {
+    min-width: 112px;
+    padding-inline: 12px;
+    font-size: 0.8125rem;
+  }
+  .heading-actions [data-slot='button'] {
+    width: 36px;
+  }
+  .overview-stack {
+    gap: 10px;
+  }
+  .overview-monthly-strip {
+    padding: 9px 16px;
+    border-radius: 18px;
+  }
+  .monthly-strip-value {
+    font-size: 1.24rem;
+  }
+  .vehicle-panel-compact {
+    padding: 13px 16px;
+    gap: 8px;
+    border-radius: 22px;
+  }
+  .vehicle-panel-compact .battery-number {
+    font-size: 2.35rem;
+  }
+  .metrics-grid-compact {
+    gap: 8px;
+  }
+  .metrics-grid-compact .metric {
+    padding: 10px 12px;
+    border-radius: 18px;
+  }
+  .metrics-grid-compact .metric p {
+    font-size: 1.24rem;
+    margin: 4px 0 2px;
+  }
+  .journey-panel-compact {
+    padding: 12px 15px 8px;
+    border-radius: 20px;
+  }
+  .journey-panel-compact .mileage-chart {
+    height: 104px !important;
+    margin-top: 4px;
+  }
+  .records-split-layout {
+    grid-template-columns: minmax(290px, 336px) minmax(0, 1fr);
+    gap: 12px;
+  }
+  .records-split-detail {
+    top: 8px;
+    max-height: calc(100dvh - 102px);
+    padding: 12px 14px 14px;
+    border-radius: 22px;
+  }
+  .records-split-detail .trip-map-canvas {
+    aspect-ratio: 16 / 7.5;
+  }
+  .records-split-detail .detail-chart.detail-chart-compact,
+  .records-split-detail .detail-chart-card .detail-chart {
+    height: 146px !important;
+  }
+  .battery-hero-card {
+    padding: 13px 15px;
+    gap: 9px;
+  }
+  .battery-hero-readout strong {
+    font-size: 2rem;
+  }
+  .battery-chart.battery-chart-compact {
+    height: 142px !important;
+  }
+  .settings-shell {
+    gap: 10px;
+    max-width: 740px;
+  }
+  .settings-panel {
+    padding: 14px 16px;
+  }
+  .page-footer {
+    margin-top: 16px;
+  }
+  .record-sheet {
+    width: min(
+      560px,
+      calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right))
+    ) !important;
+    height: calc(100dvh - 24px);
+    inset-block: 12px !important;
+    right: max(12px, env(safe-area-inset-right)) !important;
+    border-radius: 24px;
+  }
+}
+
+/* Posture 3: iPhone Duo 5.4" Outer Cover Screen (~466x678pt, compact height) */
+@media (max-width: 579px) and (max-height: 710px) {
+  .app-header {
+    padding-block: calc(6px + env(safe-area-inset-top)) 4px;
+  }
+  .workspace {
+    padding: 4px 0 calc(92px + env(safe-area-inset-bottom));
+  }
+  .page-heading {
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+  .page-heading h1 {
+    font-size: 1.25rem;
+  }
+  .overview-stack {
+    gap: 8px;
+  }
+  .overview-monthly-strip {
+    padding: 8px 12px;
+  }
+  .monthly-strip-value {
+    font-size: 1.16rem;
+  }
+  .vehicle-panel-compact {
+    padding: 11px 13px;
+    gap: 8px;
+  }
+  .vehicle-panel-compact .battery-number {
+    font-size: 2.2rem;
+  }
+  .metrics-grid-compact {
+    gap: 7px;
+  }
+  .metrics-grid-compact .metric {
+    padding: 9px 11px;
+  }
+  .metrics-grid-compact .metric p {
+    font-size: 1.12rem;
+    margin: 4px 0 2px;
+  }
+  .journey-panel-compact {
+    padding: 10px 12px 6px;
+  }
+  .journey-panel-compact .mileage-chart {
+    height: 90px !important;
+  }
+  .battery-stack {
+    gap: 9px;
+  }
+  .battery-hero-card {
+    padding: 12px 14px;
+    gap: 9px;
+  }
+  .battery-hero-readout strong {
+    font-size: 2rem;
+  }
+  .battery-chart.battery-chart-compact {
+    height: 140px !important;
+  }
+  .settings-shell {
+    gap: 10px;
+  }
+  .settings-panel {
+    padding: 14px;
+  }
+}
+
+/* Posture 4: iOS 27 Split-View Narrow Column (<= 380pt) */
+@media (max-width: 380px) {
+  .detail-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .settings-top-tab {
+    font-size: 0.76rem;
+    gap: 3px;
+    padding: 0 3px;
+    min-height: 36px;
+  }
+  .settings-top-tab svg {
+    width: 13px;
+    height: 13px;
+  }
+  .records-summary-cell {
+    padding-inline: 5px;
+  }
+  .records-summary-cell strong {
+    font-size: 0.98rem;
+  }
+  .records-filter-pills button {
+    padding: 5px 9px;
+    font-size: 0.76rem;
+  }
+  .battery-hero-top {
+    flex-wrap: wrap;
+  }
+}

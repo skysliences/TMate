@@ -1,0 +1,110 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { classifyViewportLayout } from './foldable-layout.ts';
+
+void test('classifies iPhone Duo 5.4" outer cover screen (~466x678pt)', () => {
+  const layout = classifyViewportLayout(466, 678);
+  assert.equal(layout.posture, 'duo-cover');
+  assert.equal(layout.isCoverScreen, true);
+  assert.equal(layout.isCompactHeight, true);
+  assert.equal(layout.isUnfoldedDuo, false);
+  assert.equal(layout.splitMasterDetail, false);
+  assert.equal(layout.twoColumnRecords, false);
+  assert.equal(layout.horizontalSizeClass, 'compact');
+  assert.equal(layout.verticalSizeClass, 'compact');
+});
+
+void test('classifies classic tall iPhone (430x932pt) without triggering cover compact mode', () => {
+  const layout = classifyViewportLayout(430, 932);
+  assert.equal(layout.posture, 'compact-phone');
+  assert.equal(layout.isCoverScreen, false);
+  assert.equal(layout.isCompactHeight, false);
+  assert.equal(layout.splitMasterDetail, false);
+  assert.equal(layout.twoColumnRecords, false);
+});
+
+void test('classifies iPhone Duo 7.6" unfolded portrait (~626x890pt) as 2-column foldable layout', () => {
+  const layout = classifyViewportLayout(626, 890);
+  assert.equal(layout.posture, 'duo-unfolded-portrait');
+  assert.equal(layout.isUnfoldedDuo, true);
+  assert.equal(layout.twoColumnRecords, true);
+  assert.equal(layout.splitMasterDetail, false);
+  assert.equal(layout.isCompactHeight, false);
+  assert.equal(layout.horizontalSizeClass, 'regular');
+});
+
+void test('classifies iPhone Duo 7.6" unfolded landscape (~890x626pt) as Master-Detail split view', () => {
+  const layout = classifyViewportLayout(890, 626);
+  assert.equal(layout.posture, 'duo-unfolded-landscape');
+  assert.equal(layout.isUnfoldedDuo, true);
+  assert.equal(layout.isCompactHeight, true);
+  assert.equal(layout.splitMasterDetail, true);
+  assert.equal(layout.twoColumnRecords, false);
+  assert.equal(layout.horizontalSizeClass, 'regular');
+  assert.equal(layout.verticalSizeClass, 'compact');
+});
+
+void test('classifies iOS 27 split-view narrow column (340x890pt) and desktop wide (1280x800pt)', () => {
+  const narrow = classifyViewportLayout(340, 890);
+  assert.equal(narrow.posture, 'compact-narrow');
+  assert.equal(narrow.splitMasterDetail, false);
+  assert.equal(narrow.horizontalSizeClass, 'compact');
+
+  const desktop = classifyViewportLayout(1280, 800);
+  assert.equal(desktop.posture, 'desktop-wide');
+  assert.equal(desktop.splitMasterDetail, true);
+  assert.equal(desktop.isCompactHeight, false);
+});
+
+void test('respects native UIKit traitCollection size classes when provided by SceneDelegate', () => {
+  const layout = classifyViewportLayout(626, 890, {
+    width: 626,
+    height: 890,
+    horizontalSizeClass: 'regular',
+    verticalSizeClass: 'regular',
+    isLandscape: false,
+  });
+  assert.equal(layout.horizontalSizeClass, 'regular');
+  assert.equal(layout.verticalSizeClass, 'regular');
+
+  const fallback = classifyViewportLayout(0, Number.NaN);
+  assert.equal(fallback.width, 390);
+  assert.equal(fallback.height, 844);
+  assert.equal(fallback.posture, 'compact-phone');
+});
+
+void test('iOS native project & stylesheets satisfy iPhone Duo adaptation contract', async () => {
+  const plist = await readFile(
+    new URL('../ios/App/App/Info.plist', import.meta.url),
+    'utf8',
+  );
+  assert.match(plist, /<key>UIRequiresFullScreen<\/key>\s*<false\/>/);
+  assert.match(
+    plist,
+    /<key>UIApplicationSupportsIndirectInputEvents<\/key>\s*<true\/>/,
+  );
+  assert.match(plist, /UIInterfaceOrientationLandscapeLeft/);
+  assert.match(plist, /UIInterfaceOrientationLandscapeRight/);
+
+  const pbxproj = await readFile(
+    new URL('../ios/App/App.xcodeproj/project.pbxproj', import.meta.url),
+    'utf8',
+  );
+  assert.match(pbxproj, /TARGETED_DEVICE_FAMILY = "1,2";/);
+
+  const sceneDelegate = await readFile(
+    new URL('../ios/App/App/SceneDelegate.swift', import.meta.url),
+    'utf8',
+  );
+  assert.match(sceneDelegate, /tmate:scene-geometry/);
+  assert.match(sceneDelegate, /didUpdate previousCoordinateSpace/);
+
+  const css = await readFile(
+    new URL('../app/globals.css', import.meta.url),
+    'utf8',
+  );
+  assert.match(css, /env\(safe-area-inset-left\)/);
+  assert.match(css, /env\(safe-area-inset-right\)/);
+  assert.match(css, /\.records-split-layout/);
+});

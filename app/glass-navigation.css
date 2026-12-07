@@ -467,6 +467,67 @@
     height: 58px;
   }
 }
+/* iPhone Duo 7.6" unfolded portrait: cap bottom bar to comfortable thumb span */
+@media (min-width: 580px) and (max-width: 760px) {
+  .glass-nav {
+    width: min(440px, calc(100% - 40px));
+  }
+}
+/* iPhone Duo 5.4" outer cover screen & compact-height viewports */
+@media (max-width: 760px) and (max-height: 710px) {
+  .glass-nav {
+    bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  .glass-nav .glass-nav-tab {
+    height: 50px;
+    padding: 5px 2px;
+    font-size: 0.76rem;
+  }
+  .glass-nav .glass-nav-tab svg {
+    width: 20px;
+    height: 20px;
+  }
+  .glass-nav .glass-nav-utility {
+    flex-basis: 58px;
+    width: 58px;
+    height: 58px;
+    min-height: 58px;
+  }
+  .glass-nav .glass-nav-utility svg {
+    width: 23px;
+    height: 23px;
+  }
+}
+/* iPhone Duo 7.6" unfolded landscape: sleek compact top navigation capsule */
+@media (min-width: 761px) and (max-height: 740px) {
+  .glass-nav {
+    gap: 8px !important;
+  }
+  .glass-nav-capsule {
+    padding: 4px;
+  }
+  .glass-nav .glass-nav-tab {
+    min-width: 68px;
+    height: 38px;
+    padding: 6px 10px;
+    gap: 5px;
+    font-size: 0.82rem;
+  }
+  .glass-nav .glass-nav-tab svg {
+    width: 17px;
+    height: 17px;
+  }
+  .glass-nav .glass-nav-utility {
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    min-height: 46px;
+  }
+  .glass-nav .glass-nav-utility svg {
+    width: 20px;
+    height: 20px;
+  }
+}
 @supports not
 ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass-nav-capsule,

@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import {
   ChevronRight,
@@ -64,12 +64,21 @@ function isFastCharge(c: Charge): boolean {
   return avg !== null && avg >= 25;
 }
 
-function DriveCard({ drive: d, onClick }: { drive: Drive; onClick: () => void }) {
+function DriveCard({
+  drive: d,
+  selected = false,
+  onClick,
+}: {
+  drive: Drive;
+  selected?: boolean;
+  onClick: () => void;
+}) {
   const consumption = driveConsumption(d);
   return (
     <button
       type="button"
-      className="record-card drive-card panel"
+      className={`record-card drive-card panel${selected ? ' is-selected' : ''}`}
+      aria-current={selected ? 'true' : undefined}
       onClick={onClick}
     >
       <div className="record-card-top">
@@ -118,11 +127,13 @@ function ChargeCard({
   charge: c,
   currency,
   electricityPrice,
+  selected = false,
   onClick,
 }: {
   charge: Charge;
   currency: string;
   electricityPrice: number | null;
+  selected?: boolean;
   onClick: () => void;
 }) {
   const cost = chargeCost(c, electricityPrice);
@@ -142,7 +153,8 @@ function ChargeCard({
   return (
     <button
       type="button"
-      className="record-card charge-card panel"
+      className={`record-card charge-card panel${selected ? ' is-selected' : ''}`}
+      aria-current={selected ? 'true' : undefined}
       onClick={onClick}
     >
       <div className="record-card-top">
@@ -223,6 +235,9 @@ export function RecordList({
   currency,
   electricityPrice,
   onDetail,
+  splitDetail = false,
+  selectedDetail = null,
+  renderDetailPane,
 }: {
   kind: 'drives' | 'charges';
   data: Dashboard;
@@ -231,6 +246,9 @@ export function RecordList({
   currency: string;
   electricityPrice: number | null;
   onDetail: (d: Detail) => void;
+  splitDetail?: boolean;
+  selectedDetail?: Detail | null;
+  renderDetailPane?: (detail: Detail | null) => ReactNode;
 }) {
   const [driveSort, setDriveSort] = useState<DriveSort>('recent');
   const [chargeFilter, setChargeFilter] = useState<ChargeFilter>('all');
@@ -334,7 +352,23 @@ export function RecordList({
     return groups;
   }, [visibleCharges]);
 
-  return (
+  const activeSplitDetail: Detail | null = useMemo(() => {
+    if (!splitDetail) return null;
+    if (kind === 'drives') {
+      if (selectedDetail?.type === 'drive') return selectedDetail;
+      return visibleDrives[0]
+        ? { type: 'drive', record: visibleDrives[0] }
+        : null;
+    }
+    if (selectedDetail?.type === 'charge') return selectedDetail;
+    return visibleCharges[0]
+      ? { type: 'charge', record: visibleCharges[0] }
+      : null;
+  }, [splitDetail, kind, selectedDetail, visibleDrives, visibleCharges]);
+
+  const activeId = activeSplitDetail?.record.id ?? null;
+
+  const listColumn = (
     <div className="records-stack">
       {/* Top 3-column full-period glass summary strip */}
       <section
@@ -458,9 +492,11 @@ export function RecordList({
               ))}
         </div>
         <span className="records-count-hint">
-          {kind === 'drives'
-            ? `已载入 ${visibleDrives.length} 条 · 点击看地图与曲线`
-            : `已载入 ${visibleCharges.length} 条 · 点击看充电曲线`}
+          {splitDetail
+            ? `已载入 ${kind === 'drives' ? visibleDrives.length : visibleCharges.length} 条`
+            : kind === 'drives'
+              ? `已载入 ${visibleDrives.length} 条 · 点击看地图与曲线`
+              : `已载入 ${visibleCharges.length} 条 · 点击看充电曲线`}
         </span>
       </div>
 
@@ -495,6 +531,7 @@ export function RecordList({
                       <DriveCard
                         key={record.id}
                         drive={record}
+                        selected={splitDetail && activeId === record.id}
                         onClick={() => onDetail({ type: 'drive', record })}
                       />
                     ))}
@@ -508,6 +545,7 @@ export function RecordList({
                 <DriveCard
                   key={record.id}
                   drive={record}
+                  selected={splitDetail && activeId === record.id}
                   onClick={() => onDetail({ type: 'drive', record })}
                 />
               ))}
@@ -535,6 +573,7 @@ export function RecordList({
                     charge={record}
                     currency={currency}
                     electricityPrice={electricityPrice}
+                    selected={splitDetail && activeId === record.id}
                     onClick={() => onDetail({ type: 'charge', record })}
                   />
                 ))}
@@ -567,6 +606,22 @@ export function RecordList({
           {query.isFetchingNextPage ? '正在加载…' : '加载更多记录'}
         </Button>
       )}
+    </div>
+  );
+
+  if (!splitDetail || !renderDetailPane) {
+    return listColumn;
+  }
+
+  return (
+    <div className="records-split-layout">
+      <div className="records-split-master">{listColumn}</div>
+      <aside
+        className="records-split-detail panel"
+        aria-label={kind === 'drives' ? '行程详情分栏' : '充电详情分栏'}
+      >
+        {renderDetailPane(activeSplitDetail)}
+      </aside>
     </div>
   );
 }
