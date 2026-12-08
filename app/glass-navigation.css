@@ -473,12 +473,12 @@
     width: min(440px, calc(100% - 40px));
   }
 }
-/* iPhone Duo Right Sidebar (右边栏): outer cover screen (~466x678pt) & unfolded landscape (~890x626pt) */
+/* iPhone Duo Right Sidebar (右边栏): outer cover screen (~466x678pt) & unfolded landscape (~890-951x626-669pt) */
 .glass-nav[data-orientation='vertical'] {
   position: fixed;
   z-index: 40;
   left: auto;
-  right: max(8px, env(safe-area-inset-right));
+  right: max(12px, calc(env(safe-area-inset-right) - 46px));
   top: calc(10px + env(safe-area-inset-top));
   bottom: calc(14px + env(safe-area-inset-bottom));
   margin-inline: 0;
@@ -566,7 +566,7 @@
 /* Unfolded landscape right sidebar: centered in ergonomic two-handed right-thumb zone */
 @media (min-width: 820px) and (max-height: 740px) {
   .glass-nav[data-orientation='vertical'] {
-    right: max(10px, env(safe-area-inset-right));
+    right: max(12px, calc(env(safe-area-inset-right) - 46px));
     width: 60px;
     justify-content: center;
     gap: 12px !important;
