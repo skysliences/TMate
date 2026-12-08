@@ -43,18 +43,36 @@ final class TMateBridgeViewController: CAPBridgeViewController {
 
 private final class TMateTabSlotViewController: UIViewController {
     let tabId: String
+    private let tabTitle: String
+    private let symbol: String
+    private let selectedSymbol: String
+    private let fallbackSymbol: String
 
     init(tabId: String, title: String, symbol: String, selectedSymbol: String, fallbackSymbol: String) {
         self.tabId = tabId
+        self.tabTitle = title
+        self.symbol = symbol
+        self.selectedSymbol = selectedSymbol
+        self.fallbackSymbol = fallbackSymbol
         super.init(nibName: nil, bundle: nil)
-        let normalImage = UIImage(systemName: symbol) ?? UIImage(systemName: fallbackSymbol)
-        let selectedImage = UIImage(systemName: selectedSymbol) ?? normalImage
-        self.tabBarItem = UITabBarItem(title: title, image: normalImage, selectedImage: selectedImage)
-        self.tabBarItem.accessibilityLabel = title
+        self.tabBarItem = makeTabBarItem(isEnabled: true)
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    func applyEnabled(_ enabled: Bool) {
+        self.tabBarItem = makeTabBarItem(isEnabled: enabled)
+    }
+
+    private func makeTabBarItem(isEnabled: Bool) -> UITabBarItem {
+        let normalImage = UIImage(systemName: symbol) ?? UIImage(systemName: fallbackSymbol)
+        let selectedImage = UIImage(systemName: selectedSymbol) ?? normalImage
+        let item = UITabBarItem(title: tabTitle, image: normalImage, selectedImage: selectedImage)
+        item.accessibilityLabel = tabTitle
+        item.isEnabled = isEnabled
+        return item
     }
 
     override func viewDidLoad() {
@@ -162,21 +180,35 @@ final class TMateTabBarController: UITabBarController, UITabBarControllerDelegat
             return
         }
 
-        if let locked = payload["locked"] as? Bool {
-            navLocked = locked
-            for slot in slots where slot.tabId != "settings" {
-                slot.tabBarItem.isEnabled = !locked
-            }
+        let locked = payload["locked"] as? Bool
+        let targetIdx: Int? = (payload["tab"] as? String)
+            .flatMap { Self.tabOrder.firstIndex(of: $0) }
+            .flatMap { $0 < slots.count ? $0 : nil }
+
+        // Unlock before selecting a previously disabled tab; lock after leaving it.
+        if let locked, !locked, locked != navLocked {
+            updateLockedState(false)
         }
 
-        if let tabId = payload["tab"] as? String,
-           let idx = Self.tabOrder.firstIndex(of: tabId),
-           idx < slots.count {
+        if let idx = targetIdx {
             if selectedIndex != idx {
                 selectedIndex = idx
             }
             attachBridge(to: slots[idx])
         }
+
+        if let locked, locked, locked != navLocked {
+            updateLockedState(true)
+        }
+    }
+
+    private func updateLockedState(_ locked: Bool) {
+        navLocked = locked
+        for slot in slots where slot.tabId != "settings" {
+            slot.applyEnabled(!locked)
+        }
+        tabBar.setNeedsLayout()
+        tabBar.layoutIfNeeded()
     }
 }
 
