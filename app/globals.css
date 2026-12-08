@@ -3692,9 +3692,19 @@ h2 {
   border-radius: 26px;
   min-width: 0;
 }
+.records-split-detail .split-detail-pane {
+  min-height: 100%;
+}
 .records-split-detail .sheet-body {
   padding: 0;
   gap: 11px;
+  flex: 1;
+}
+.records-split-detail .detail-chart-card {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 .records-split-detail .trip-map {
   margin-bottom: 0;
@@ -3942,8 +3952,9 @@ h2 {
   }
   .records-split-detail {
     top: 8px;
-    max-height: calc(100dvh - 88px);
-    padding: 12px 14px 14px;
+    height: calc(100dvh - 20px);
+    max-height: calc(100dvh - 20px);
+    padding: 12px 14px 16px;
     border-radius: 22px;
   }
   .records-split-detail .trip-map-canvas {
@@ -3951,7 +3962,7 @@ h2 {
   }
   .records-split-detail .detail-chart.detail-chart-compact,
   .records-split-detail .detail-chart-card .detail-chart {
-    height: 146px !important;
+    height: 172px !important;
   }
   .battery-hero-card {
     padding: 13px 15px;
@@ -4134,8 +4145,19 @@ h2 {
     max(20px, calc(env(safe-area-inset-bottom) + 12px))
     max(14px, env(safe-area-inset-left));
 }
+.app-shell[data-native-tab-bar='true'][data-posture='duo-unfolded-landscape'] .app-header,
+.app-shell[data-native-tab-bar='true'][data-posture='duo-unfolded-landscape'] .workspace,
+.app-shell[data-native-tab-bar='true'][data-half-folded='true'] .workspace {
+  padding-right: max(14px, env(safe-area-inset-right));
+}
+.app-shell[data-native-tab-bar='true'][data-posture='duo-unfolded-landscape'] .workspace,
+.app-shell[data-native-tab-bar='true'][data-half-folded='true'] .workspace {
+  padding-bottom: 12px;
+}
 .app-shell[data-native-tab-bar='true'] .records-split-detail {
-  max-height: calc(100dvh - 96px - env(safe-area-inset-bottom));
+  top: 8px;
+  height: calc(100dvh - 20px);
+  max-height: calc(100dvh - 20px);
 }
 
 /* iPhone Duo Half-Folded (Book Posture via iOS 27.1+ UIHingeInteraction):
@@ -4148,6 +4170,7 @@ h2 {
 .app-shell[data-half-folded='true'] .workspace {
   padding-left: max(28px, env(safe-area-inset-left));
   padding-right: max(14px, env(safe-area-inset-right));
+  padding-bottom: 14px;
 }
 .app-shell[data-half-folded='true'] .records-split-layout {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -4155,6 +4178,8 @@ h2 {
 }
 .app-shell[data-half-folded='true'] .records-split-detail {
   top: 8px;
+  height: calc(100dvh - 20px);
+  max-height: calc(100dvh - 20px);
   padding: 12px 14px 16px;
   border-radius: 22px;
 }
@@ -4203,6 +4228,8 @@ h2 {
 }
 html[data-half-folded='true'] .record-sheet {
   width: calc(50vw - env(safe-area-inset-right) - 24px) !important;
+  height: calc(100dvh - 20px);
+  inset-block: 10px !important;
   right: max(14px, env(safe-area-inset-right)) !important;
   border-radius: 22px;
 }
