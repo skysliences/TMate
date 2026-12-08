@@ -7,5 +7,10 @@ const config: CapacitorConfig = {
   server: { androidScheme: 'https' },
   ios: { contentInset: 'never', initialFocus: false },
   android: { allowMixedContent: false },
+  plugins: {
+    SystemBars: { insetsHandling: 'disable' },
+    // Keep Android content inside the native insets even when WebView reports zero.
+    SafeArea: { initialViewportFitCover: false, detectViewportFitCoverChanges: false },
+  },
 };
 export default config;
