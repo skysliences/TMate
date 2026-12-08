@@ -46,11 +46,27 @@ void test('classifies iPhone Duo 7.6" unfolded landscape (~890x626pt) as Master-
   assert.equal(layout.navigationRail, 'right-rail');
   assert.equal(layout.useRightRail, true);
   assert.equal(layout.isUnfoldedDuo, true);
+  assert.equal(layout.isHalfFolded, false);
   assert.equal(layout.isCompactHeight, true);
   assert.equal(layout.splitMasterDetail, true);
   assert.equal(layout.twoColumnRecords, false);
   assert.equal(layout.horizontalSizeClass, 'regular');
   assert.equal(layout.verticalSizeClass, 'compact');
+
+  const halfFolded = classifyViewportLayout(951, 669, {
+    width: 951,
+    height: 669,
+    horizontalSizeClass: 'regular',
+    verticalSizeClass: 'compact',
+    isLandscape: true,
+    hingeStatus: 'partiallyOpen',
+    hingeAngle: 2.1,
+  });
+  assert.equal(halfFolded.posture, 'duo-half-folded');
+  assert.equal(halfFolded.isHalfFolded, true);
+  assert.equal(halfFolded.hingeStatus, 'partiallyOpen');
+  assert.equal(halfFolded.useRightRail, true);
+  assert.equal(halfFolded.splitMasterDetail, true);
 });
 
 void test('classifies iOS 27 split-view narrow column (340x890pt) and desktop wide (1280x800pt)', () => {
@@ -127,6 +143,8 @@ void test('iOS native project & stylesheets satisfy iPhone Duo adaptation contra
   assert.match(sceneDelegate, /tmateNativeNav/);
   assert.match(sceneDelegate, /sidebarBackButton/);
   assert.match(sceneDelegate, /tmate:native-back/);
+  assert.match(sceneDelegate, /UIHingeInteraction/);
+  assert.match(sceneDelegate, /partiallyOpen/);
 
   const css = await readFile(
     new URL('../app/globals.css', import.meta.url),
@@ -135,6 +153,10 @@ void test('iOS native project & stylesheets satisfy iPhone Duo adaptation contra
   assert.match(css, /env\(safe-area-inset-left\)/);
   assert.match(css, /env\(safe-area-inset-right\)/);
   assert.match(css, /\.records-split-layout/);
+  assert.match(
+    css,
+    /\.app-shell\[data-half-folded='true'\]\s+\.records-split-layout[\s\S]*minmax\(0, 1fr\)\s+minmax\(0, 1fr\)/,
+  );
   assert.match(
     css,
     /\.record-sheet\s*>\s*\[data-slot='sheet-close'\][\s\S]*env\(safe-area-inset-right\)/,

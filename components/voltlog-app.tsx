@@ -498,10 +498,20 @@ function Application() {
     };
   }, [nativeTabBar, navLocked, setTab]);
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.dataset.halfFolded = layout.isHalfFolded
+      ? 'true'
+      : 'false';
+    document.documentElement.dataset.hingeStatus = layout.hingeStatus;
+  }, [layout.isHalfFolded, layout.hingeStatus]);
+
   return (
     <div
       className="app-shell"
       data-posture={layout.posture}
+      data-hinge-status={layout.hingeStatus}
+      data-half-folded={layout.isHalfFolded ? 'true' : 'false'}
       data-nav-rail={nativeTabBar ? 'native-ios' : layout.navigationRail}
       data-native-tab-bar={nativeTabBar ? 'true' : 'false'}
       data-compact-height={layout.isCompactHeight ? 'true' : 'false'}

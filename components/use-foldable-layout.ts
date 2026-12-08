@@ -44,6 +44,8 @@ export function useFoldableLayout(): FoldableLayout {
         prev.width === next.width &&
         prev.height === next.height &&
         prev.posture === next.posture &&
+        prev.hingeStatus === next.hingeStatus &&
+        prev.isHalfFolded === next.isHalfFolded &&
         prev.horizontalSizeClass === next.horizontalSizeClass &&
         prev.verticalSizeClass === next.verticalSizeClass
           ? prev

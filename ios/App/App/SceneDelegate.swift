@@ -90,6 +90,10 @@ final class TMateTabBarController: UITabBarController, UITabBarControllerDelegat
     private var canGoBack = false
     private let sidebarBackButton = UIButton(type: .system)
     private var sidebarBackVisible = false
+    private(set) var hingeStatus: String = "unknown"
+    private(set) var hingeAngle: Double? = nil
+    private var didSyncInitialGeometry = false
+    var onGeometryChange: (() -> Void)?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -145,6 +149,43 @@ final class TMateTabBarController: UITabBarController, UITabBarControllerDelegat
         selectedIndex = 0
         attachBridge(to: slots[0])
         configureSidebarBackButton()
+        configureHingeInteraction()
+    }
+
+    private func configureHingeInteraction() {
+        if #available(iOS 27.1, *) {
+            let interaction = UIHingeInteraction { [weak self] _, update in
+                guard let self else { return }
+                let nextStatus: String
+                let nextAngle: Double?
+                if let hinge = update.hinge {
+                    nextAngle = Double(hinge.angle)
+                    switch hinge.status {
+                    case .closed:
+                        nextStatus = "closed"
+                    case .partiallyOpen:
+                        nextStatus = "partiallyOpen"
+                    case .fullyOpen:
+                        nextStatus = "fullyOpen"
+                    case .unknown:
+                        nextStatus = "unknown"
+                    @unknown default:
+                        nextStatus = "unknown"
+                    }
+                } else {
+                    nextStatus = "unknown"
+                    nextAngle = nil
+                }
+
+                let changed = nextStatus != self.hingeStatus || nextAngle != self.hingeAngle
+                self.hingeStatus = nextStatus
+                self.hingeAngle = nextAngle
+                if changed {
+                    self.onGeometryChange?()
+                }
+            }
+            view.addInteraction(interaction)
+        }
     }
 
     override func viewDidLayoutSubviews() {
@@ -328,6 +369,11 @@ final class TMateTabBarController: UITabBarController, UITabBarControllerDelegat
         if let nextCanGoBack = payload["canGoBack"] as? Bool {
             setCanGoBack(nextCanGoBack)
         }
+
+        if !didSyncInitialGeometry {
+            didSyncInitialGeometry = true
+            onGeometryChange?()
+        }
     }
 
     private func updateLockedState(_ locked: Bool) {
@@ -348,6 +394,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         let tabController = TMateTabBarController()
+        tabController.onGeometryChange = { [weak self, weak windowScene] in
+            guard let self, let windowScene else { return }
+            self.notifyWebViewGeometry(for: windowScene)
+        }
         rootTabController = tabController
         window = UIWindow(windowScene: windowScene)
         window?.backgroundColor = UIColor(red: 238.0 / 255.0, green: 243.0 / 255.0, blue: 250.0 / 255.0, alpha: 1.0)
@@ -401,6 +451,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let isLandscape = bounds.width > bounds.height
         let width = Int(round(bounds.width))
         let height = Int(round(bounds.height))
+        let hingeStatus = rootTabController?.hingeStatus ?? "unknown"
+        let hingeAngleLiteral: String
+        if let angle = rootTabController?.hingeAngle, angle.isFinite {
+            hingeAngleLiteral = String(format: "%.4f", angle)
+        } else {
+            hingeAngleLiteral = "null"
+        }
 
         let js = """
         (function(){
@@ -409,7 +466,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             height: \(height),
             horizontalSizeClass: '\(hClass)',
             verticalSizeClass: '\(vClass)',
-            isLandscape: \(isLandscape ? "true" : "false")
+            isLandscape: \(isLandscape ? "true" : "false"),
+            hingeStatus: '\(hingeStatus)',
+            hingeAngle: \(hingeAngleLiteral)
           };
           window.__TMATE_SCENE_GEOMETRY__ = detail;
           window.dispatchEvent(new CustomEvent('tmate:scene-geometry', { detail: detail }));

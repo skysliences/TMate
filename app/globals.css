@@ -4137,3 +4137,72 @@ h2 {
 .app-shell[data-native-tab-bar='true'] .records-split-detail {
   max-height: calc(100dvh - 96px - env(safe-area-inset-bottom));
 }
+
+/* iPhone Duo Half-Folded (Book Posture via iOS 27.1+ UIHingeInteraction):
+   Distinct from flat unfolded landscape — strict 1:1 equal-width twin pages
+   with a dedicated center hinge gutter so cards never straddle the fold crease. */
+.app-shell[data-half-folded='true'] .app-header {
+  padding-left: max(28px, env(safe-area-inset-left));
+  padding-right: max(14px, env(safe-area-inset-right));
+}
+.app-shell[data-half-folded='true'] .workspace {
+  padding-left: max(28px, env(safe-area-inset-left));
+  padding-right: max(14px, env(safe-area-inset-right));
+}
+.app-shell[data-half-folded='true'] .records-split-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+}
+.app-shell[data-half-folded='true'] .records-split-detail {
+  top: 8px;
+  padding: 12px 14px 16px;
+  border-radius: 22px;
+}
+.app-shell[data-half-folded='true'] .records-split-detail .detail-kpi-grid {
+  gap: 6px;
+}
+.app-shell[data-half-folded='true'] .records-split-detail .detail-kpi {
+  padding: 9px 10px;
+}
+.app-shell[data-half-folded='true'] .overview-grid,
+.app-shell[data-half-folded='true'] .lower-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+}
+.app-shell[data-half-folded='true'] .overview-monthly-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  gap: 16px;
+}
+.app-shell[data-half-folded='true'] .battery-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 32px;
+  row-gap: 12px;
+  align-items: start;
+}
+.app-shell[data-half-folded='true'] .battery-hero-card {
+  grid-column: 1;
+  grid-row: 1;
+}
+.app-shell[data-half-folded='true'] .battery-trend-card {
+  grid-column: 2;
+  grid-row: 1;
+}
+.app-shell[data-half-folded='true'] .battery-insights-grid {
+  grid-column: 1;
+  grid-row: 2;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.app-shell[data-half-folded='true'] .battery-vehicle-card {
+  grid-column: 2;
+  grid-row: 2;
+}
+.app-shell[data-half-folded='true'] .battery-tpms-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+html[data-half-folded='true'] .record-sheet {
+  width: calc(50vw - env(safe-area-inset-right) - 24px) !important;
+  right: max(14px, env(safe-area-inset-right)) !important;
+  border-radius: 22px;
+}

@@ -1,4 +1,5 @@
 export type UiSizeClass = 'compact' | 'regular' | 'unspecified';
+export type HingeStatus = 'unknown' | 'closed' | 'partiallyOpen' | 'fullyOpen';
 
 export type NativeSceneGeometry = {
   width: number;
@@ -6,6 +7,8 @@ export type NativeSceneGeometry = {
   horizontalSizeClass: UiSizeClass;
   verticalSizeClass: UiSizeClass;
   isLandscape: boolean;
+  hingeStatus?: HingeStatus;
+  hingeAngle?: number | null;
 };
 
 /**
@@ -14,7 +17,8 @@ export type NativeSceneGeometry = {
  * - duo-cover:              381..579pt wide & <= 710pt tall (iPhone Duo 5.4" outer cover ~466x678pt)
  * - compact-phone:          381..579pt wide & > 710pt tall (classic tall phone e.g. 430x932pt)
  * - duo-unfolded-portrait:  580..819pt wide (iPhone Duo 7.6" unfolded portrait ~626x890pt)
- * - duo-unfolded-landscape: >= 820pt wide & <= 740pt tall (iPhone Duo 7.6" unfolded landscape ~890x626pt)
+ * - duo-half-folded:        >= 820pt wide with UIHinge.Status.partiallyOpen (book posture, equal 1:1 wings)
+ * - duo-unfolded-landscape: >= 820pt wide & <= 740pt tall flat (iPhone Duo 7.6" unfolded landscape ~951x669pt)
  * - desktop-wide:           >= 820pt wide & > 740pt tall (desktop / large iPad)
  */
 export type ViewportPosture =
@@ -22,6 +26,7 @@ export type ViewportPosture =
   | 'duo-cover'
   | 'compact-phone'
   | 'duo-unfolded-portrait'
+  | 'duo-half-folded'
   | 'duo-unfolded-landscape'
   | 'desktop-wide';
 
@@ -36,6 +41,8 @@ export type FoldableLayout = {
   isCompactHeight: boolean;
   isCoverScreen: boolean;
   isUnfoldedDuo: boolean;
+  isHalfFolded: boolean;
+  hingeStatus: HingeStatus;
   splitMasterDetail: boolean;
   twoColumnRecords: boolean;
   horizontalSizeClass: UiSizeClass;
@@ -58,6 +65,10 @@ export function classifyViewportLayout(
   const height =
     Number.isFinite(rawHeight) && rawHeight > 0 ? Math.round(rawHeight) : 844;
 
+  const hingeStatus: HingeStatus = nativeScene?.hingeStatus ?? 'unknown';
+  const isHalfFolded =
+    width >= SPLIT_MASTER_DETAIL_MIN_WIDTH && hingeStatus === 'partiallyOpen';
+
   let posture: ViewportPosture;
   if (width <= COMPACT_NARROW_MAX_WIDTH) {
     posture = 'compact-narrow';
@@ -65,6 +76,8 @@ export function classifyViewportLayout(
     posture = height <= DUO_COVER_MAX_HEIGHT ? 'duo-cover' : 'compact-phone';
   } else if (width < SPLIT_MASTER_DETAIL_MIN_WIDTH) {
     posture = 'duo-unfolded-portrait';
+  } else if (isHalfFolded) {
+    posture = 'duo-half-folded';
   } else {
     posture =
       height <= DUO_LANDSCAPE_MAX_HEIGHT
@@ -87,7 +100,9 @@ export function classifyViewportLayout(
       : derivedVertical;
 
   const useRightRail =
-    posture === 'duo-cover' || posture === 'duo-unfolded-landscape';
+    posture === 'duo-cover' ||
+    posture === 'duo-half-folded' ||
+    posture === 'duo-unfolded-landscape';
   const navigationRail: NavigationRailMode = useRightRail
     ? 'right-rail'
     : posture === 'desktop-wide'
@@ -101,11 +116,16 @@ export function classifyViewportLayout(
     navigationRail,
     useRightRail,
     isCompactHeight:
-      posture === 'duo-cover' || posture === 'duo-unfolded-landscape',
+      posture === 'duo-cover' ||
+      posture === 'duo-half-folded' ||
+      posture === 'duo-unfolded-landscape',
     isCoverScreen: posture === 'duo-cover',
     isUnfoldedDuo:
       posture === 'duo-unfolded-portrait' ||
+      posture === 'duo-half-folded' ||
       posture === 'duo-unfolded-landscape',
+    isHalfFolded,
+    hingeStatus,
     splitMasterDetail: width >= SPLIT_MASTER_DETAIL_MIN_WIDTH,
     twoColumnRecords: posture === 'duo-unfolded-portrait',
     horizontalSizeClass,
