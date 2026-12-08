@@ -26,10 +26,13 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
+  DEFAULT_SAAS_URL,
   api,
   connectionMode,
+  isTmateCloudConnection,
   normalizeBase,
   normalizeGrafanaBase,
+  resolveSaasBase,
   type Connection,
   type ConnectionMode,
 } from '@/lib/api';
@@ -138,6 +141,7 @@ export function ConnectionSettings({
   const [updateServerErr, setUpdateServerErr] = useState('');
   const nativeApp = isNativeApp();
   const currentMode = connectionMode(connection);
+  const usingTmateCloud = isTmateCloudConnection(connection);
 
   // Default to Grafana direct mode for mobile / standalone clients; keep self-hosted
   // server mode selected first only when opened directly on a local TMate NAS web page.
@@ -173,16 +177,16 @@ export function ConnectionSettings({
   const [rememberGrafana, setRememberGrafana] = useState(nativeApp);
 
   // Multi-tenant SaaS form state
+  const defaultSaasUrl = SAAS_API_URL || DEFAULT_SAAS_URL;
   const [savedSaasUrl, saveSaasUrl] = useDevicePreference(
     'tmate-saas-url',
-    SAAS_API_URL,
+    defaultSaasUrl,
   );
   const [saasUrlDraft, setSaasUrlDraft] = useState<string | null>(null);
   const saasUrl =
     saasUrlDraft ??
     (currentMode === 'saas' ? connection?.base : undefined) ??
-    savedSaasUrl ??
-    SAAS_API_URL;
+    (savedSaasUrl || defaultSaasUrl);
   const [saasAuthMode, setSaasAuthMode] = useState<'password' | 'token'>(
     'password',
   );
@@ -328,7 +332,7 @@ export function ConnectionSettings({
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 25000);
     try {
-      const normalizedBase = normalizeBase(saasUrl);
+      const normalizedBase = resolveSaasBase(saasUrl, defaultSaasUrl);
       let accessToken = '';
       let account: Connection['account'];
       if (saasAuthMode === 'password') {
@@ -365,6 +369,7 @@ export function ConnectionSettings({
       if (!Array.isArray(result.cars))
         throw new Error('该云服务没有返回有效的车辆数据');
       saveSaasUrl(normalizedBase);
+      setSaasUrlDraft(null);
       if (rememberSaas) saveConnectionToDevice(nextConnection);
       else clearSavedConnection();
       setSaasPassword('');
@@ -716,12 +721,13 @@ export function ConnectionSettings({
 
               {mode === 'saas' && (
                 <form className="connect-form" onSubmit={connectSaas}>
-                  <label htmlFor="saas-url">云服务地址</label>
+                  <label htmlFor="saas-url">
+                    云服务地址（留空默认 {defaultSaasUrl}）
+                  </label>
                   <Input
                     id="saas-url"
                     type="url"
-                    required
-                    placeholder="https://tmate.cloud"
+                    placeholder={defaultSaasUrl}
                     value={saasUrl}
                     onChange={(e) => setSaasUrlDraft(e.target.value)}
                     autoComplete="url"
@@ -918,93 +924,121 @@ export function ConnectionSettings({
             className="settings-tab-panel"
           >
             <section className="panel settings-panel">
-              <div className="settings-label">
-                <span>行程底图</span>
-                <Select
-                  value={mapProvider}
-                  onValueChange={(v) =>
-                    v && onMapProvider(v === 'amap' ? 'amap' : 'osm')
-                  }
-                >
-                  <SelectTrigger aria-label="行程底图来源">
-                    <SelectValue>
-                      {mapProvider === 'amap' ? '高德地图' : '开源底图'}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="osm">开源底图（免 Key）</SelectItem>
-                    <SelectItem value="amap">高德地图（中文）</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              {mapProvider === 'osm' && (
-                <div className="settings-label">
-                  <span>底图风格</span>
-                  <Select
-                    value={osmStyle}
-                    onValueChange={(v) =>
-                      v && onOsmStyle(v === 'osm' ? 'osm' : 'voyager')
-                    }
-                  >
-                    <SelectTrigger aria-label="开源底图风格">
-                      <SelectValue>
-                        {osmStyle === 'osm' ? 'OSM 标准' : 'CARTO 浅色'}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="voyager">CARTO 浅色（高清）</SelectItem>
-                      <SelectItem value="osm">OSM 标准</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-
-              <form className="connect-form" onSubmit={saveAmap}>
-                <label htmlFor="amap-web-key">
-                  <MapPin size={14} className="inline-icon" /> 高德 Web 服务 Key（选填）
-                </label>
-                <Input
-                  id="amap-web-key"
-                  type="password"
-                  placeholder={
-                    isValidAmapKey(amapKey)
-                      ? '已配置 32 位 Key（留空保存可清除）'
-                      : '填写 32 位高德 Web 服务 Key'
-                  }
-                  value={amapDraft ?? amapKey}
-                  onChange={(e) => {
-                    setAmapDraft(e.target.value);
-                    setAmapNote('');
-                    setAmapError('');
-                  }}
-                  autoComplete="off"
-                />
-                <p className="field-help">仅存本机 · 需高德「Web 服务」类型 Key</p>
-                <div className="form-actions">
-                  <Button type="submit">保存 Key</Button>
-                  {isValidAmapKey(amapKey) && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        onAmapKey('');
-                        setAmapDraft('');
-                        if (currentMode === 'grafana') onMapProvider('osm');
-                        setAmapError('');
-                        setAmapNote('已清除并切回开源底图');
-                      }}
-                    >
-                      清除
-                    </Button>
-                  )}
-                </div>
-                {amapError && (
-                  <p role="alert" className="error-message">
-                    {amapError}
+              {usingTmateCloud ? (
+                <>
+                  <div className="settings-label">
+                    <span>行程底图</span>
+                    <span className="settings-inline-value">
+                      高德地图（TMate 云托管）
+                    </span>
+                  </div>
+                  <div className="settings-label">
+                    <span>密钥来源</span>
+                    <span className="settings-inline-value">
+                      云端后台统一配置
+                    </span>
+                  </div>
+                  <p className="field-help">
+                    当前已连接 tmate.cloud 云服务，已自动使用高德地图模型及云端后台配置的高德 Key，无需在本机手动填写。
                   </p>
-                )}
-                {amapNote && <output className="field-help">{amapNote}</output>}
-              </form>
+                </>
+              ) : (
+                <>
+                  <div className="settings-label">
+                    <span>行程底图</span>
+                    <Select
+                      value={mapProvider}
+                      onValueChange={(v) =>
+                        v && onMapProvider(v === 'amap' ? 'amap' : 'osm')
+                      }
+                    >
+                      <SelectTrigger aria-label="行程底图来源">
+                        <SelectValue>
+                          {mapProvider === 'amap' ? '高德地图' : '开源底图'}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="osm">开源底图（免 Key）</SelectItem>
+                        <SelectItem value="amap">高德地图（中文）</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {mapProvider === 'osm' && (
+                    <div className="settings-label">
+                      <span>底图风格</span>
+                      <Select
+                        value={osmStyle}
+                        onValueChange={(v) =>
+                          v && onOsmStyle(v === 'osm' ? 'osm' : 'voyager')
+                        }
+                      >
+                        <SelectTrigger aria-label="开源底图风格">
+                          <SelectValue>
+                            {osmStyle === 'osm' ? 'OSM 标准' : 'CARTO 浅色'}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="voyager">
+                            CARTO 浅色（高清）
+                          </SelectItem>
+                          <SelectItem value="osm">OSM 标准</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
+                  <form className="connect-form" onSubmit={saveAmap}>
+                    <label htmlFor="amap-web-key">
+                      <MapPin size={14} className="inline-icon" /> 高德 Web 服务 Key（选填）
+                    </label>
+                    <Input
+                      id="amap-web-key"
+                      type="password"
+                      placeholder={
+                        isValidAmapKey(amapKey)
+                          ? '已配置 32 位 Key（留空保存可清除）'
+                          : '填写 32 位高德 Web 服务 Key'
+                      }
+                      value={amapDraft ?? amapKey}
+                      onChange={(e) => {
+                        setAmapDraft(e.target.value);
+                        setAmapNote('');
+                        setAmapError('');
+                      }}
+                      autoComplete="off"
+                    />
+                    <p className="field-help">
+                      仅存本机 · 需高德「Web 服务」类型 Key
+                    </p>
+                    <div className="form-actions">
+                      <Button type="submit">保存 Key</Button>
+                      {isValidAmapKey(amapKey) && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            onAmapKey('');
+                            setAmapDraft('');
+                            if (currentMode === 'grafana') onMapProvider('osm');
+                            setAmapError('');
+                            setAmapNote('已清除并切回开源底图');
+                          }}
+                        >
+                          清除
+                        </Button>
+                      )}
+                    </div>
+                    {amapError && (
+                      <p role="alert" className="error-message">
+                        {amapError}
+                      </p>
+                    )}
+                    {amapNote && (
+                      <output className="field-help">{amapNote}</output>
+                    )}
+                  </form>
+                </>
+              )}
             </section>
           </div>
         )}

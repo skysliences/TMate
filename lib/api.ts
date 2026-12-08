@@ -28,9 +28,29 @@ export type Connection = {
   account?: SaasAccount;
 };
 
+export const DEFAULT_SAAS_URL = 'https://tmate.cloud';
+
 export function connectionMode(connection: Connection | null): ConnectionMode | null {
   if (!connection) return null;
   return connection.mode ?? 'server';
+}
+
+export function resolveSaasBase(
+  input?: string | null,
+  fallback = DEFAULT_SAAS_URL,
+): string {
+  const candidate = (input ?? '').trim() || fallback.trim() || DEFAULT_SAAS_URL;
+  return normalizeBase(candidate);
+}
+
+export function isTmateCloudConnection(connection: Connection | null): boolean {
+  if (!connection || connection.mode === 'grafana') return false;
+  try {
+    const hostname = new URL(connection.base).hostname.toLowerCase();
+    return hostname === 'tmate.cloud' || hostname.endsWith('.tmate.cloud');
+  } catch {
+    return false;
+  }
 }
 
 function isPrivateIpv4(hostname: string) {

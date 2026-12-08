@@ -44,9 +44,9 @@ export function PrivacyPolicyDialog({
 
         <div className="privacy-dialog-body">
           <section>
-            <h3>1. 不采集个人数据与广告追踪</h3>
+            <h3>1. 广告与追踪</h3>
             <p>
-              TMate 客户端本身不接入任何广告 SDK、行为统计分析或跨应用追踪（NSPrivacyTracking = false），开发者不会收集、出售或共享你的个人身份信息与车辆数据。
+              TMate 不接入广告 SDK、行为统计分析或跨应用追踪。使用内置演示、直连 Grafana 或直连自建服务时，车辆记录不会发送给 TMate Cloud。通过「云服务」登录后，所选云服务会处理账号认证及车辆数据查询。
             </p>
           </section>
 
@@ -60,7 +60,10 @@ export function PrivacyPolicyDialog({
           <section>
             <h3>3. 第三方地图底图服务</h3>
             <p>
-              查看行程轨迹时，应用会向你选择的地图服务（默认 OpenStreetMap 开源底图，或你自行配置的高德地图服务）请求地图瓦片以渲染街道背景，相关网络请求遵循对应地图服务商的隐私条款。
+              OpenStreetMap 或 CARTO 根据可视区域的瓦片索引返回底图。使用自配高德 Web Key 时，应用会向高德发送底图中心坐标和缩放信息。
+            </p>
+            <p>
+              连接 TMate Cloud 后，应用会将车辆和行程标识、地图焦点及缩放参数发送给 TMate Cloud。云服务根据该行程计算底图范围，再向高德请求静态地图。兼容云服务或自建服务也可提供托管地图。地图请求适用相应服务的隐私政策。
             </p>
           </section>
 
