@@ -146,7 +146,8 @@ function Application() {
   const [pairingEnabled, setPairingEnabled] = useState(false);
   const [connectionNote, setConnectionNote] = useState('');
   const [connection, setConnection] = useState<Connection | null>(null);
-  const [detail, setDetail] = useState<Detail | null>(null);
+  const [modalDetail, setModalDetail] = useState<Detail | null>(null);
+  const [splitDetail, setSplitDetail] = useState<Detail | null>(null);
   const [storedCurrency, setCurrency] = useDevicePreference(
     'voltlog-currency',
     '¥',
@@ -354,7 +355,8 @@ function Application() {
 
   function connect(c: Connection, list: CarInfo[]) {
     client.clear();
-    setDetail(null);
+    setModalDetail(null);
+    setSplitDetail(null);
     setDemoPreview(false);
     setConnection(c);
     setCars(list);
@@ -366,7 +368,8 @@ function Application() {
 
   function enterDemoPreview() {
     client.clear();
-    setDetail(null);
+    setModalDetail(null);
+    setSplitDetail(null);
     setDemoPreview(true);
     setCars(demoCars);
     setCarId(1);
@@ -377,7 +380,8 @@ function Application() {
 
   function exitDemoPreview() {
     client.clear();
-    setDetail(null);
+    setModalDetail(null);
+    setSplitDetail(null);
     setDemoPreview(false);
     setCars([]);
     setCarId(1);
@@ -399,7 +403,8 @@ function Application() {
     }
     clearSavedConnection();
     client.clear();
-    setDetail(null);
+    setModalDetail(null);
+    setSplitDetail(null);
     setDemoPreview(false);
     setConnection(null);
     setCars(localService ? [] : demoCars);
@@ -410,7 +415,8 @@ function Application() {
   }
 
   function chooseCar(id: number) {
-    setDetail(null);
+    setModalDetail(null);
+    setSplitDetail(null);
     setCarId(id);
     setRefreshNote('');
   }
@@ -445,12 +451,23 @@ function Application() {
 
   const navLocked = booting || (!connection && !effectiveDemoAccess);
 
-  const inlineSplitActive =
-    layout.splitMasterDetail &&
-    ((tab === 'drives' && detail?.type === 'drive') ||
-      (tab === 'charges' && detail?.type === 'charge'));
+  const modalDetailOpen = Boolean(modalDetail);
 
-  const modalDetailOpen = Boolean(detail && !inlineSplitActive);
+  const openRecordDetail = useCallback(
+    (next: Detail) => {
+      const canShowInline =
+        layout.splitMasterDetail &&
+        ((tab === 'drives' && next.type === 'drive') ||
+          (tab === 'charges' && next.type === 'charge'));
+      if (canShowInline) {
+        setSplitDetail(next);
+        setModalDetail(null);
+      } else {
+        setModalDetail(next);
+      }
+    },
+    [layout.splitMasterDetail, tab],
+  );
 
   useEffect(() => {
     if (!nativeTabBar || typeof window === 'undefined') return;
@@ -466,12 +483,12 @@ function Application() {
     const onNativeSelect = (event: Event) => {
       const next = (event as CustomEvent<{ tab?: string }>).detail?.tab;
       if (next) {
-        setDetail(null);
+        setModalDetail(null);
         setTab(navLocked ? 'settings' : next);
       }
     };
     const onNativeBack = () => {
-      setDetail(null);
+      setModalDetail(null);
     };
     window.addEventListener('tmate:native-tab-select', onNativeSelect);
     window.addEventListener('tmate:native-back', onNativeBack);
@@ -493,7 +510,7 @@ function Application() {
       <Tabs
         value={tab}
         onValueChange={(v) => {
-          setDetail(null);
+          setModalDetail(null);
           setTab(navLocked ? 'settings' : String(v));
         }}
         className="app-tabs"
@@ -502,7 +519,7 @@ function Application() {
           <button
             type="button"
             onClick={() => {
-              setDetail(null);
+              setModalDetail(null);
               setTab(navLocked ? 'settings' : 'overview');
             }}
             className="brand"
@@ -515,13 +532,13 @@ function Application() {
             <GlassNavigation
               value={tab}
               onNavigate={(next) => {
-                setDetail(null);
+                setModalDetail(null);
                 setTab(next);
               }}
               disabled={navLocked}
               orientation={layout.useRightRail ? 'vertical' : 'horizontal'}
               canGoBack={modalDetailOpen}
-              onBack={() => setDetail(null)}
+              onBack={() => setModalDetail(null)}
             />
           )}
           <div className="header-right">
@@ -656,12 +673,15 @@ function Application() {
                         data={data}
                         days={Number(days)}
                         currency={currency}
-                        onNavigate={setTab}
+                        onNavigate={(next) => {
+                          setModalDetail(null);
+                          setTab(next);
+                        }}
                         onDrive={(record) =>
-                          setDetail({ type: 'drive', record })
+                          setModalDetail({ type: 'drive', record })
                         }
                         onCharge={(record) =>
-                          setDetail({ type: 'charge', record })
+                          setModalDetail({ type: 'charge', record })
                         }
                       />
                     </TabsContent>
@@ -673,9 +693,9 @@ function Application() {
                         days={Number(days)}
                         connection={connection}
                         currency={currency}
-                        onDetail={setDetail}
+                        onDetail={openRecordDetail}
                         splitDetail={layout.splitMasterDetail}
-                        selectedDetail={detail}
+                        selectedDetail={splitDetail}
                         renderDetailPane={(active) => (
                           <RecordDetailPane
                             kind="drives"
@@ -699,9 +719,9 @@ function Application() {
                         days={Number(days)}
                         connection={connection}
                         currency={currency}
-                        onDetail={setDetail}
+                        onDetail={openRecordDetail}
                         splitDetail={layout.splitMasterDetail}
-                        selectedDetail={detail}
+                        selectedDetail={splitDetail}
                         renderDetailPane={(active) => (
                           <RecordDetailPane
                             kind="charges"
@@ -830,8 +850,8 @@ function Application() {
       </Tabs>
       <RecordDetail
         electricityPrice={electricityPrice}
-        detail={inlineSplitActive ? null : detail}
-        onClose={() => setDetail(null)}
+        detail={modalDetail}
+        onClose={() => setModalDetail(null)}
         connection={connection}
         carId={carId}
         currency={currency}

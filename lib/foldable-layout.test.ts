@@ -146,4 +146,11 @@ void test('iOS native project & stylesheets satisfy iPhone Duo adaptation contra
   );
   assert.match(navCss, /\.glass-nav\[data-orientation='vertical'\]/);
   assert.match(navCss, /grid-template-rows: repeat\(4, minmax\(0, 1fr\)\)/);
+
+  const appSource = await readFile(
+    new URL('../components/voltlog-app.tsx', import.meta.url),
+    'utf8',
+  );
+  assert.match(appSource, /const \[modalDetail, setModalDetail\]/);
+  assert.match(appSource, /const \[splitDetail, setSplitDetail\]/);
 });

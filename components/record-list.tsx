@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import {
   ChevronRight,
@@ -367,6 +367,13 @@ export function RecordList({
   }, [splitDetail, kind, selectedDetail, visibleDrives, visibleCharges]);
 
   const activeId = activeSplitDetail?.record.id ?? null;
+  const splitDetailRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (splitDetail && splitDetailRef.current) {
+      splitDetailRef.current.scrollTop = 0;
+    }
+  }, [splitDetail, kind, activeId]);
 
   const listColumn = (
     <div className="records-stack">
@@ -617,6 +624,7 @@ export function RecordList({
     <div className="records-split-layout">
       <div className="records-split-master">{listColumn}</div>
       <aside
+        ref={splitDetailRef}
         className="records-split-detail panel"
         aria-label={kind === 'drives' ? '行程详情分栏' : '充电详情分栏'}
       >

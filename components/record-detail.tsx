@@ -839,7 +839,13 @@ export function RecordDetail({
           </SheetDescription>
         </SheetHeader>
 
-        {detail && <RecordDetailBody detail={detail} {...rest} />}
+        {detail && (
+          <RecordDetailBody
+            key={`${detail.type}-${detail.record.id}`}
+            detail={detail}
+            {...rest}
+          />
+        )}
       </SheetContent>
     </Sheet>
   );
@@ -883,7 +889,11 @@ export function RecordDetailPane({
           {timeRangeLabel(r.date, r.duration)}
         </p>
       </header>
-      <RecordDetailBody detail={detail} {...rest} />
+      <RecordDetailBody
+        key={`${detail.type}-${detail.record.id}`}
+        detail={detail}
+        {...rest}
+      />
     </div>
   );
 }
