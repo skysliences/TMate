@@ -4105,3 +4105,33 @@ h2 {
     flex-wrap: wrap;
   }
 }
+
+/* Native iOS UITabBarController mode (iPhone Duo / iOS 27 system vertical bar):
+   Main canvas uses Apple's native safe-area insets directly without extra
+   horizontal compression or web bottom-bar clearance. */
+.app-shell[data-native-tab-bar='true'] .app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding:
+    max(12px, env(safe-area-inset-top))
+    max(14px, calc(env(safe-area-inset-right) + 8px))
+    6px
+    max(14px, env(safe-area-inset-left));
+}
+.app-shell[data-native-tab-bar='true'] .workspace {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding:
+    4px
+    max(14px, calc(env(safe-area-inset-right) + 8px))
+    max(20px, calc(env(safe-area-inset-bottom) + 12px))
+    max(14px, env(safe-area-inset-left));
+}
+.app-shell[data-native-tab-bar='true'] .records-split-detail {
+  max-height: calc(100dvh - 96px - env(safe-area-inset-bottom));
+}

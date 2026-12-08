@@ -4,6 +4,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
 } from 'react';
 import {
@@ -57,9 +58,29 @@ import { useDevicePreference } from '@/lib/preferences';
 import { restoreDevice, deviceSession } from '@/lib/device-session';
 import { tabDirection } from '@/lib/navigation-motion';
 import { parseElectricityPrice } from '@/lib/electricity';
+import { isIosApp } from '@/lib/native-transport';
 import { saasLogout } from '@/lib/saas';
 import { clearSavedConnection } from '@/lib/saved-connection';
 import type { MapProvider, OsmStyle } from '@/lib/map-client';
+
+declare global {
+  interface Window {
+    __TMATE_NATIVE_TAB_BAR__?: boolean;
+    webkit?: {
+      messageHandlers?: {
+        tmateNativeNav?: {
+          postMessage: (body: { tab: string; locked: boolean }) => void;
+        };
+      };
+    };
+  }
+}
+
+const subscribeNoop = () => () => {};
+const getNativeTabBarClient = () =>
+  isIosApp() ||
+  (typeof window !== 'undefined' && window.__TMATE_NATIVE_TAB_BAR__ === true);
+const getNativeTabBarServer = () => false;
 
 const nav = [
   { id: 'overview', label: '概览', icon: Home },
@@ -412,7 +433,35 @@ function Application() {
           ? '云服务'
           : '已连接';
 
+  const nativeTabBar = useSyncExternalStore(
+    subscribeNoop,
+    getNativeTabBarClient,
+    getNativeTabBarServer,
+  );
+
   const navLocked = booting || (!connection && !effectiveDemoAccess);
+
+  useEffect(() => {
+    if (!nativeTabBar || typeof window === 'undefined') return;
+    window.webkit?.messageHandlers?.tmateNativeNav?.postMessage({
+      tab,
+      locked: navLocked,
+    });
+  }, [nativeTabBar, tab, navLocked]);
+
+  useEffect(() => {
+    if (!nativeTabBar || typeof window === 'undefined') return;
+    const onNativeSelect = (event: Event) => {
+      const next = (event as CustomEvent<{ tab?: string }>).detail?.tab;
+      if (next) {
+        setTab(navLocked ? 'settings' : next);
+      }
+    };
+    window.addEventListener('tmate:native-tab-select', onNativeSelect);
+    return () => {
+      window.removeEventListener('tmate:native-tab-select', onNativeSelect);
+    };
+  }, [nativeTabBar, navLocked, setTab]);
 
   const inlineSplitActive =
     layout.splitMasterDetail &&
@@ -423,7 +472,8 @@ function Application() {
     <div
       className="app-shell"
       data-posture={layout.posture}
-      data-nav-rail={layout.navigationRail}
+      data-nav-rail={nativeTabBar ? 'native-ios' : layout.navigationRail}
+      data-native-tab-bar={nativeTabBar ? 'true' : 'false'}
       data-compact-height={layout.isCompactHeight ? 'true' : 'false'}
       data-split-master-detail={layout.splitMasterDetail ? 'true' : 'false'}
     >
@@ -442,12 +492,14 @@ function Application() {
             <span className="brand-mark" aria-hidden="true" />
             TMate
           </button>
-          <GlassNavigation
-            value={tab}
-            onNavigate={setTab}
-            disabled={navLocked}
-            orientation={layout.useRightRail ? 'vertical' : 'horizontal'}
-          />
+          {!nativeTabBar && (
+            <GlassNavigation
+              value={tab}
+              onNavigate={setTab}
+              disabled={navLocked}
+              orientation={layout.useRightRail ? 'vertical' : 'horizontal'}
+            />
+          )}
           <div className="header-right">
             <button
               className={connection ? 'connected-pill' : 'demo-pill'}

@@ -123,6 +123,8 @@ void test('iOS native project & stylesheets satisfy iPhone Duo adaptation contra
   );
   assert.match(sceneDelegate, /tmate:scene-geometry/);
   assert.match(sceneDelegate, /didUpdate previousCoordinateSpace/);
+  assert.match(sceneDelegate, /class TMateTabBarController: UITabBarController/);
+  assert.match(sceneDelegate, /tmateNativeNav/);
 
   const css = await readFile(
     new URL('../app/globals.css', import.meta.url),

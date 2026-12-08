@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   webDir: 'www',
   backgroundColor: '#eef3fa',
   server: { androidScheme: 'https' },
-  ios: { contentInset: 'never' },
+  ios: { contentInset: 'never', initialFocus: false },
   android: { allowMixedContent: false },
 };
 export default config;
