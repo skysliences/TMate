@@ -5,6 +5,8 @@ import {
   Cloud,
   Database,
   Download,
+  Eye,
+  FileText,
   Link,
   MapPin,
   RefreshCw,
@@ -13,6 +15,7 @@ import {
   SlidersHorizontal,
   Smartphone,
 } from 'lucide-react';
+import { PrivacyPolicyDialog } from './privacy-policy-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -40,7 +43,6 @@ import { cookieConnection, deviceSession } from '@/lib/device-session';
 import {
   DEFAULT_SERVER_URL,
   SAAS_API_URL,
-  isAndroidApp,
   isNativeApp,
 } from '@/lib/native-transport';
 import { parseElectricityPrice } from '@/lib/electricity';
@@ -79,8 +81,12 @@ export function ConnectionSettings({
   amapKey,
   onAmapKey,
   localService = false,
+  demoPreview = false,
+  onEnterDemo,
+  onExitDemo,
   pairingEnabled = false,
   appInfo,
+  allowUpdateCheck = true,
   autoCheckUpdate = true,
   onAutoCheckUpdate,
   customUpdateServer = '',
@@ -106,8 +112,12 @@ export function ConnectionSettings({
   amapKey: string;
   onAmapKey: (v: string) => boolean;
   localService?: boolean;
+  demoPreview?: boolean;
+  onEnterDemo?: () => void;
+  onExitDemo?: () => void;
   pairingEnabled?: boolean;
   appInfo?: InstalledAppInfo;
+  allowUpdateCheck?: boolean;
   autoCheckUpdate?: boolean;
   onAutoCheckUpdate?: (enabled: boolean) => void;
   customUpdateServer?: string;
@@ -122,11 +132,11 @@ export function ConnectionSettings({
   const [settingsTab, setSettingsTab] = useState<
     'source' | 'map' | 'display' | 'version'
   >('source');
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [updateServerDraft, setUpdateServerDraft] = useState<string | null>(null);
   const [updateServerMsg, setUpdateServerMsg] = useState('');
   const [updateServerErr, setUpdateServerErr] = useState('');
   const nativeApp = isNativeApp();
-  const androidApp = isAndroidApp();
   const currentMode = connectionMode(connection);
 
   // Default to Grafana direct mode for mobile / standalone clients; keep self-hosted
@@ -189,7 +199,7 @@ export function ConnectionSettings({
   const base =
     baseDraft ??
     (currentMode === 'server' ? connection?.base : undefined) ??
-    (androidApp
+    (nativeApp
       ? savedBase || DEFAULT_SERVER_URL
       : localService && typeof window !== 'undefined'
         ? window.location.origin
@@ -406,7 +416,9 @@ export function ConnectionSettings({
 
   const connectionTitle = !connection
     ? localService
-      ? '待连接数据源'
+      ? demoPreview
+        ? '演示预览模式'
+        : '待连接数据源'
       : '演示模式'
     : currentMode === 'grafana'
       ? 'Grafana 已连接'
@@ -415,7 +427,9 @@ export function ConnectionSettings({
         : '自建服务已连接';
 
   const connectionSubtitle = !connection
-    ? '未连接车辆'
+    ? demoPreview
+      ? '离线体验中'
+      : '未连接车辆'
     : currentMode === 'grafana'
       ? connection.grafana?.datasource?.name || connection.base
       : currentMode === 'saas'
@@ -428,9 +442,9 @@ export function ConnectionSettings({
     { id: 'display', label: '显示', icon: SlidersHorizontal },
     {
       id: 'version',
-      label: '版本',
+      label: allowUpdateCheck ? '版本' : '关于',
       icon: Smartphone,
-      badge: Boolean(updateResult?.hasUpdate),
+      badge: allowUpdateCheck && Boolean(updateResult?.hasUpdate),
     },
   ] as const;
   const activeSettingsIndex = Math.max(
@@ -494,6 +508,40 @@ export function ConnectionSettings({
                 </span>
                 <span className="settings-status-meta">{connectionSubtitle}</span>
               </div>
+
+              {localService && !connection && (onEnterDemo || onExitDemo) && (
+                <div className="settings-demo-bar">
+                  <div className="settings-demo-copy">
+                    <strong>
+                      {demoPreview ? '正在浏览离线演示数据' : '暂未部署数据源？'}
+                    </strong>
+                    <span>
+                      {demoPreview
+                        ? '随时可连接你自己的服务，或退出演示模式'
+                        : '先用内置演示车辆完整体验概览、行程地图与电池统计'}
+                    </span>
+                  </div>
+                  {demoPreview && onExitDemo ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={onExitDemo}
+                    >
+                      退出演示
+                    </Button>
+                  ) : onEnterDemo ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={onEnterDemo}
+                    >
+                      <Eye size={14} /> 预览演示
+                    </Button>
+                  ) : null}
+                </div>
+              )}
 
               <div
                 className="mode-switcher"
@@ -826,13 +874,15 @@ export function ConnectionSettings({
                             ? '更新连接'
                             : '连接服务'}
                       </Button>
-                      {(!androidApp || DEFAULT_SERVER_URL) && (
+                      {(!nativeApp || DEFAULT_SERVER_URL) && (
                         <Button
                           type="button"
                           variant="outline"
                           onClick={() =>
                             setBase(
-                              androidApp ? DEFAULT_SERVER_URL : window.location.origin,
+                              nativeApp
+                                ? DEFAULT_SERVER_URL
+                                : window.location.origin,
                             )
                           }
                         >
@@ -1036,135 +1086,166 @@ export function ConnectionSettings({
                         : '网页预览'}
                   </p>
                 </div>
-                <span
-                  className={`update-status-pill ${
-                    updateResult?.hasUpdate ? 'has-update' : ''
-                  }`}
-                >
-                  {updateChecking
-                    ? '检查中…'
-                    : updateResult?.hasUpdate && updateResult.latest
-                      ? `新版本 v${updateResult.latest.version}`
-                      : updateResult
-                        ? '已是最新'
-                        : '未检查'}
-                </span>
-              </div>
-
-              <div className="form-actions" style={{ marginTop: 10 }}>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={updateChecking}
-                  onClick={() => onCheckUpdate?.()}
-                >
-                  <RefreshCw
-                    size={14}
-                    className={updateChecking ? 'spin' : undefined}
-                  />{' '}
-                  {updateChecking ? '检查中…' : '检查更新'}
-                </Button>
-                {updateResult?.hasUpdate && updateResult.latest && (
-                  <Button type="button" onClick={() => onOpenUpdateDialog?.()}>
-                    <Download size={14} /> 升级 v{updateResult.latest.version}
-                  </Button>
+                {allowUpdateCheck && onCheckUpdate && (
+                  <span
+                    className={`update-status-pill ${
+                      updateResult?.hasUpdate ? 'has-update' : ''
+                    }`}
+                  >
+                    {updateChecking
+                      ? '检查中…'
+                      : updateResult?.hasUpdate && updateResult.latest
+                        ? `新版本 v${updateResult.latest.version}`
+                        : updateResult
+                          ? '已是最新'
+                          : '未检查'}
+                  </span>
                 )}
               </div>
 
-              {updateError && (
-                <p role="alert" className="error-message" style={{ marginTop: 8 }}>
-                  {updateError}
-                </p>
-              )}
-
-              {onAutoCheckUpdate && (
-                <div className="settings-label">
-                  <span>启动自动检查</span>
-                  <Select
-                    value={autoCheckUpdate ? 'on' : 'off'}
-                    onValueChange={(v) => v && onAutoCheckUpdate(v === 'on')}
-                  >
-                    <SelectTrigger aria-label="启动自动检查更新">
-                      <SelectValue>
-                        {autoCheckUpdate ? '开启' : '关闭'}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="on">开启</SelectItem>
-                      <SelectItem value="off">关闭</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-
-              {onCustomUpdateServer && (
-                <details className="advanced-fields">
-                  <summary>自定义更新源（可选）</summary>
-                  <form
-                    className="connect-form"
-                    style={{ marginTop: 8, marginBottom: 4 }}
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const raw = (updateServerDraft ?? customUpdateServer).trim();
-                      try {
-                        const normalized = raw
-                          ? normalizeUpdateServerBase(raw)
-                          : '';
-                        onCustomUpdateServer(normalized);
-                        setUpdateServerDraft(normalized);
-                        setUpdateServerErr('');
-                        setUpdateServerMsg(
-                          normalized ? '已保存更新源' : '已恢复默认更新源',
-                        );
-                        onCheckUpdate?.(normalized);
-                      } catch (err) {
-                        setUpdateServerErr(
-                          err instanceof Error ? err.message : '地址格式无效',
-                        );
-                        setUpdateServerMsg('');
-                      }
-                    }}
-                  >
-                    <Input
-                      id="update-server-url"
-                      type="url"
-                      placeholder={`默认：${effectiveUpdateServer}`}
-                      value={updateServerDraft ?? customUpdateServer}
-                      onChange={(e) => {
-                        setUpdateServerDraft(e.target.value);
-                        setUpdateServerErr('');
-                        setUpdateServerMsg('');
-                      }}
-                    />
-                    <Button type="submit" variant="outline">
-                      保存并检查
+              {allowUpdateCheck && onCheckUpdate && (
+                <>
+                  <div className="form-actions" style={{ marginTop: 10 }}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={updateChecking}
+                      onClick={() => onCheckUpdate()}
+                    >
+                      <RefreshCw
+                        size={14}
+                        className={updateChecking ? 'spin' : undefined}
+                      />{' '}
+                      {updateChecking ? '检查中…' : '检查更新'}
                     </Button>
-                    {updateServerErr && (
-                      <p role="alert" className="error-message">
-                        {updateServerErr}
-                      </p>
+                    {updateResult?.hasUpdate && updateResult.latest && (
+                      <Button
+                        type="button"
+                        onClick={() => onOpenUpdateDialog?.()}
+                      >
+                        <Download size={14} /> 升级 v{updateResult.latest.version}
+                      </Button>
                     )}
-                    {updateServerMsg && (
-                      <output className="field-help">{updateServerMsg}</output>
-                    )}
-                  </form>
-                </details>
+                  </div>
+
+                  {updateError && (
+                    <p
+                      role="alert"
+                      className="error-message"
+                      style={{ marginTop: 8 }}
+                    >
+                      {updateError}
+                    </p>
+                  )}
+
+                  {onAutoCheckUpdate && (
+                    <div className="settings-label">
+                      <span>启动自动检查</span>
+                      <Select
+                        value={autoCheckUpdate ? 'on' : 'off'}
+                        onValueChange={(v) => v && onAutoCheckUpdate(v === 'on')}
+                      >
+                        <SelectTrigger aria-label="启动自动检查更新">
+                          <SelectValue>
+                            {autoCheckUpdate ? '开启' : '关闭'}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="on">开启</SelectItem>
+                          <SelectItem value="off">关闭</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
+                  {onCustomUpdateServer && (
+                    <details className="advanced-fields">
+                      <summary>自定义更新源（可选）</summary>
+                      <form
+                        className="connect-form"
+                        style={{ marginTop: 8, marginBottom: 4 }}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const raw = (
+                            updateServerDraft ?? customUpdateServer
+                          ).trim();
+                          try {
+                            const normalized = raw
+                              ? normalizeUpdateServerBase(raw)
+                              : '';
+                            onCustomUpdateServer(normalized);
+                            setUpdateServerDraft(normalized);
+                            setUpdateServerErr('');
+                            setUpdateServerMsg(
+                              normalized ? '已保存更新源' : '已恢复默认更新源',
+                            );
+                            onCheckUpdate(normalized);
+                          } catch (err) {
+                            setUpdateServerErr(
+                              err instanceof Error ? err.message : '地址格式无效',
+                            );
+                            setUpdateServerMsg('');
+                          }
+                        }}
+                      >
+                        <Input
+                          id="update-server-url"
+                          type="url"
+                          placeholder={`默认：${effectiveUpdateServer}`}
+                          value={updateServerDraft ?? customUpdateServer}
+                          onChange={(e) => {
+                            setUpdateServerDraft(e.target.value);
+                            setUpdateServerErr('');
+                            setUpdateServerMsg('');
+                          }}
+                        />
+                        <Button type="submit" variant="outline">
+                          保存并检查
+                        </Button>
+                        {updateServerErr && (
+                          <p role="alert" className="error-message">
+                            {updateServerErr}
+                          </p>
+                        )}
+                        {updateServerMsg && (
+                          <output className="field-help">{updateServerMsg}</output>
+                        )}
+                      </form>
+                    </details>
+                  )}
+                </>
               )}
 
-              <div className="settings-about-row">
-                <span>开源只读客户端</span>
+              <div className="settings-legal-links">
+                <button
+                  type="button"
+                  className="settings-legal-button"
+                  onClick={() => setPrivacyOpen(true)}
+                >
+                  <FileText size={14} />
+                  <span>隐私政策与数据说明</span>
+                </button>
                 <a
                   href="https://github.com/teslamate-org/teslamate"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  TeslaMate ↗
+                  TeslaMate 开源项目 ↗
                 </a>
               </div>
+
+              <p className="settings-disclaimer">
+                TMate 是基于开源项目 TeslaMate 的独立第三方只读数据工具，与
+                Tesla, Inc. 无任何官方关联、授权或背书。本应用不提供远程控车，也不采集车辆官方账号密码或访问令牌。
+              </p>
             </section>
           </div>
         )}
       </div>
+      <PrivacyPolicyDialog
+        open={privacyOpen}
+        onClose={() => setPrivacyOpen(false)}
+      />
     </div>
   );
 }

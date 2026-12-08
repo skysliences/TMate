@@ -95,7 +95,8 @@ export async function saasLogin(
       if (typeof data?.error === 'string' && data.error.trim())
         throw new Error(data.error.trim().slice(0, 180));
       if (response.status === 401) throw new Error('云服务账号或密码错误');
-      if (response.status === 403) throw new Error('当前订阅已到期或无权访问');
+      if (response.status === 403)
+        throw new Error('当前账号访问权限已失效或无权访问');
       if (response.status === 404)
         throw new Error('该地址未启用 TMate 云服务登录接口');
       throw new Error('云服务登录失败，请稍后重试');

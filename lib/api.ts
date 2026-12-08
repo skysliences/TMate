@@ -73,7 +73,7 @@ export function normalizeBase(
     )
   )
     throw new Error(
-      '请使用 HTTPS；局域网 HTTP 仅支持当前同源网页或安卓版明确配置的地址',
+      '请使用 HTTPS；明文 HTTP 仅支持本机、同源局域网网页或受信任局域网配置地址',
     );
   return url.toString().replace(/\/+$/, '');
 }
@@ -101,7 +101,7 @@ export function normalizeGrafanaBase(
     )
   )
     throw new Error(
-      'Grafana 地址请使用 HTTPS；明文 HTTP 仅支持本机、同源局域网网页或安卓配置中明确允许的地址',
+      'Grafana 地址请使用 HTTPS；明文 HTTP 仅支持本机、同源局域网网页或受信任局域网配置地址',
     );
   return url.toString().replace(/\/+$/, '');
 }
@@ -168,7 +168,7 @@ export async function api<T>(
             : '访问密钥无效，请到设置重新连接',
         );
       if (response.status === 403 && connection.mode === 'saas')
-        throw new Error('当前云服务订阅已失效或无权访问，请检查账号状态');
+        throw new Error('当前云服务账号权限已失效或无权访问，请检查账号状态');
       if (response.status === 429) throw new Error('请求较多，请稍后刷新');
       if (path.includes('/map?')) {
         const data = (await response.json().catch(() => null)) as {

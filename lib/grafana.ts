@@ -82,7 +82,7 @@ const wheels = ['fl', 'fr', 'rl', 'rr'] as const;
 // All timestamp columns are converted explicitly via AT TIME ZONE 'UTC' so results
 // remain identical regardless of the PostgreSQL session timezone configured in Grafana.
 export const GRAFANA_SQL = {
-  cars: `SELECT id, coalesce(nullif(name, ''), '我的特斯拉') AS name,
+  cars: `SELECT id, coalesce(nullif(name, ''), '我的车辆') AS name,
   coalesce(model, '') AS model, coalesce(marketing_name, trim_badging, '') AS trim
   FROM cars ORDER BY display_priority NULLS LAST, id`,
 
@@ -639,7 +639,7 @@ export async function readGrafanaCars(
     const row = normalizeRecord(raw);
     return {
       id: Number(row.id),
-      name: typeof row.name === 'string' && row.name ? row.name : '我的特斯拉',
+      name: typeof row.name === 'string' && row.name ? row.name : '我的车辆',
       model: typeof row.model === 'string' ? row.model : '',
       trim: typeof row.trim === 'string' ? row.trim : '',
     };
@@ -839,7 +839,7 @@ export async function queryGrafanaEndpoint<T>(
     const row = normalizeRecord(raw);
     return {
       id: Number(row.id),
-      name: typeof row.name === 'string' && row.name ? row.name : '我的特斯拉',
+      name: typeof row.name === 'string' && row.name ? row.name : '我的车辆',
       model: typeof row.model === 'string' ? row.model : '',
       trim: typeof row.trim === 'string' ? row.trim : '',
     };

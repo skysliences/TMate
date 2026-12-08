@@ -47,6 +47,7 @@ import {
   detectAppPlatform,
   getInstalledAppInfo,
   resolveUpdateServerUrl,
+  supportsInAppUpdateCheck,
   type AppUpdateCheckResult,
   type InstalledAppInfo,
 } from '@/lib/app-updater';
@@ -116,6 +117,7 @@ function Application() {
   const [cars, setCars] = useState<CarInfo[]>([]);
   const [booting, setBooting] = useState(true);
   const [localService, setLocalService] = useState(false);
+  const [demoPreview, setDemoPreview] = useState(false);
   const [pairingEnabled, setPairingEnabled] = useState(false);
   const [connectionNote, setConnectionNote] = useState('');
   const [connection, setConnection] = useState<Connection | null>(null);
@@ -176,6 +178,8 @@ function Application() {
 
   const [refreshNote, setRefreshNote] = useState('');
   const mode = connectionMode(connection);
+  const allowUpdateCheck = supportsInAppUpdateCheck(appInfo.platform);
+  const effectiveDemoAccess = !localService || demoPreview;
   const effectiveUpdateServer = resolveUpdateServerUrl({
     customUrl: customUpdateServer,
     connection,
@@ -193,11 +197,14 @@ function Application() {
 
   const runUpdateCheck = useCallback(
     async (options: { manual?: boolean; serverOverride?: string } = {}) => {
+      const info = await getInstalledAppInfo();
+      setAppInfo(info);
+      if (!supportsInAppUpdateCheck(info.platform)) {
+        return;
+      }
       setUpdateChecking(true);
       setUpdateError('');
       try {
-        const info = await getInstalledAppInfo();
-        setAppInfo(info);
         const serverBaseUrl =
           options.serverOverride !== undefined
             ? resolveUpdateServerUrl({
@@ -233,7 +240,12 @@ function Application() {
   );
 
   useEffect(() => {
-    if (booting || autoCheckUpdate !== 'on' || startupUpdateCheckedRef.current) {
+    if (
+      booting ||
+      !allowUpdateCheck ||
+      autoCheckUpdate !== 'on' ||
+      startupUpdateCheckedRef.current
+    ) {
       return;
     }
     startupUpdateCheckedRef.current = true;
@@ -241,10 +253,10 @@ function Application() {
       void runUpdateCheck({ manual: false });
     }, 1200);
     return () => window.clearTimeout(timer);
-  }, [booting, autoCheckUpdate, runUpdateCheck]);
+  }, [booting, allowUpdateCheck, autoCheckUpdate, runUpdateCheck]);
   const query = useQuery({
-    queryKey: ['dashboard', connection?.session, carId, days],
-    enabled: !booting && cars.length > 0 && (!localService || !!connection),
+    queryKey: ['dashboard', connection?.session, demoPreview, carId, days],
+    enabled: !booting && cars.length > 0 && (effectiveDemoAccess || !!connection),
     queryFn: async ({ signal }) =>
       connection
         ? api<Dashboard>(
@@ -256,10 +268,11 @@ function Application() {
     staleTime: 30000,
     refetchInterval: connection ? 60000 : false,
   });
-  // Native App and NAS pages never show example vehicles while waiting for connection.
+  // Native App and NAS pages never show example vehicles automatically while waiting
+  // for connection, unless the user explicitly enters offline demo preview.
   const data =
     query.data ??
-    (!booting && !connection && !localService ? makeDemo(carId) : null);
+    (!booting && !connection && effectiveDemoAccess ? makeDemo(carId) : null);
   const selected = cars.find((c) => c.id === carId);
   const snapshot = useRef({
     data,
@@ -317,10 +330,33 @@ function Application() {
   function connect(c: Connection, list: CarInfo[]) {
     client.clear();
     setDetail(null);
+    setDemoPreview(false);
     setConnection(c);
     setCars(list);
     setCarId(list[0]?.id ?? 1);
     setTab('overview');
+    setRefreshNote('');
+    setConnectionNote('');
+  }
+
+  function enterDemoPreview() {
+    client.clear();
+    setDetail(null);
+    setDemoPreview(true);
+    setCars(demoCars);
+    setCarId(1);
+    setTab('overview');
+    setRefreshNote('');
+    setConnectionNote('');
+  }
+
+  function exitDemoPreview() {
+    client.clear();
+    setDetail(null);
+    setDemoPreview(false);
+    setCars([]);
+    setCarId(1);
+    setTab('settings');
     setRefreshNote('');
     setConnectionNote('');
   }
@@ -339,6 +375,7 @@ function Application() {
     clearSavedConnection();
     client.clear();
     setDetail(null);
+    setDemoPreview(false);
     setConnection(null);
     setCars(localService ? [] : demoCars);
     if (localService) setTab('settings');
@@ -365,13 +402,17 @@ function Application() {
     ? '正在连接'
     : !connection
       ? localService
-        ? '待连接'
+        ? demoPreview
+          ? '演示预览'
+          : '待连接'
         : '演示数据'
       : mode === 'grafana'
         ? 'Grafana 直连'
         : mode === 'saas'
           ? '云服务'
           : '已连接';
+
+  const navLocked = booting || (!connection && !effectiveDemoAccess);
 
   const inlineSplitActive =
     layout.splitMasterDetail &&
@@ -388,17 +429,13 @@ function Application() {
     >
       <Tabs
         value={tab}
-        onValueChange={(v) =>
-          setTab(localService && !connection ? 'settings' : String(v))
-        }
+        onValueChange={(v) => setTab(navLocked ? 'settings' : String(v))}
         className="app-tabs"
       >
         <header className="app-header">
           <button
             type="button"
-            onClick={() =>
-              setTab(localService && !connection ? 'settings' : 'overview')
-            }
+            onClick={() => setTab(navLocked ? 'settings' : 'overview')}
             className="brand"
             aria-label="TMate 首页"
           >
@@ -408,7 +445,7 @@ function Application() {
           <GlassNavigation
             value={tab}
             onNavigate={setTab}
-            disabled={booting || (localService && !connection)}
+            disabled={navLocked}
             orientation={layout.useRightRail ? 'vertical' : 'horizontal'}
           />
           <div className="header-right">
@@ -436,7 +473,7 @@ function Application() {
                 <div>
                   <h1>
                     {tab === 'overview'
-                      ? '我的特斯拉'
+                      ? '车辆概览'
                       : nav.find((n) => n.id === tab)?.label}
                   </h1>
                   <div className="car-picker">
@@ -625,29 +662,51 @@ function Application() {
                     onAmapKey={setAmapKey}
                     pairingEnabled={pairingEnabled}
                     localService={localService}
+                    demoPreview={demoPreview}
+                    onEnterDemo={
+                      localService && !connection ? enterDemoPreview : undefined
+                    }
+                    onExitDemo={
+                      localService && !connection && demoPreview
+                        ? exitDemoPreview
+                        : undefined
+                    }
                     connection={connection}
                     onConnect={connect}
                     onDisconnect={disconnect}
                     currency={currency}
                     onCurrency={setCurrency}
                     appInfo={appInfo}
+                    allowUpdateCheck={allowUpdateCheck}
                     autoCheckUpdate={autoCheckUpdate === 'on'}
-                    onAutoCheckUpdate={(enabled) =>
-                      setAutoCheckUpdate(enabled ? 'on' : 'off')
+                    onAutoCheckUpdate={
+                      allowUpdateCheck
+                        ? (enabled) =>
+                            setAutoCheckUpdate(enabled ? 'on' : 'off')
+                        : undefined
                     }
                     customUpdateServer={customUpdateServer}
                     effectiveUpdateServer={effectiveUpdateServer}
-                    onCustomUpdateServer={setCustomUpdateServer}
-                    updateResult={updateResult}
-                    updateChecking={updateChecking}
-                    updateError={updateError}
-                    onCheckUpdate={(override) =>
-                      void runUpdateCheck({
-                        manual: true,
-                        serverOverride: override,
-                      })
+                    onCustomUpdateServer={
+                      allowUpdateCheck ? setCustomUpdateServer : undefined
                     }
-                    onOpenUpdateDialog={() => setUpdateDialogOpen(true)}
+                    updateResult={allowUpdateCheck ? updateResult : null}
+                    updateChecking={allowUpdateCheck ? updateChecking : false}
+                    updateError={allowUpdateCheck ? updateError : ''}
+                    onCheckUpdate={
+                      allowUpdateCheck
+                        ? (override) =>
+                            void runUpdateCheck({
+                              manual: true,
+                              serverOverride: override,
+                            })
+                        : undefined
+                    }
+                    onOpenUpdateDialog={
+                      allowUpdateCheck
+                        ? () => setUpdateDialogOpen(true)
+                        : undefined
+                    }
                   />
                 </TabsContent>
               </div>
@@ -658,7 +717,9 @@ function Application() {
                   />
                   {!connection
                     ? localService
-                      ? 'TMate · 等待连接数据源'
+                      ? demoPreview
+                        ? '离线演示预览 · 未连接车辆'
+                        : 'TMate · 等待连接数据源'
                       : '演示模式 · 未连接车辆'
                     : mode === 'grafana'
                       ? 'Grafana 直连 · 每 60 秒刷新'
@@ -702,12 +763,14 @@ function Application() {
         osmStyle={osmStyle}
         amapKey={amapKey}
       />
-      <AppUpdateDialog
-        result={updateResult}
-        open={updateDialogOpen}
-        onClose={() => setUpdateDialogOpen(false)}
-        onSkipVersion={(ver) => setIgnoredUpdateVersion(ver)}
-      />
+      {allowUpdateCheck && (
+        <AppUpdateDialog
+          result={updateResult}
+          open={updateDialogOpen}
+          onClose={() => setUpdateDialogOpen(false)}
+          onSkipVersion={(ver) => setIgnoredUpdateVersion(ver)}
+        />
+      )}
     </div>
   );
 }

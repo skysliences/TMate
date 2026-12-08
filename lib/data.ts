@@ -135,7 +135,7 @@ export function makeDemo(carId = 1): Dashboard {
       charges.push({
         id: day,
         date,
-        location: day % 3 ? '家 · 壁挂式充电桩' : '特斯拉超级充电站 · 前滩',
+        location: day % 3 ? '家 · 壁挂式充电桩' : '前滩直流快充站',
         energy: 32 + (day % 9),
         used: 36 + (day % 9),
         cost: +(

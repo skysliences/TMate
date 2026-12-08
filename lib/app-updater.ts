@@ -7,6 +7,7 @@ import type { Connection } from './api.ts';
 import {
   SAAS_API_URL,
   isAndroidApp,
+  isIosApp,
   isNativeApp,
   nativeHttpRequest,
 } from './native-transport.ts';
@@ -81,6 +82,17 @@ export function detectAppPlatform(): AppPlatform {
   if (platform === 'android') return 'android';
   if (platform === 'ios') return 'ios';
   return 'web';
+}
+
+/**
+ * App Store Review Guideline 2.4.5(iv) / 2.5.2 prohibits iOS apps from
+ * checking external update servers or directing users to out-of-store downloads.
+ * App updates on iOS are handled exclusively through the App Store.
+ */
+export function supportsInAppUpdateCheck(
+  platform: AppPlatform = detectAppPlatform(),
+): boolean {
+  return platform !== 'ios';
 }
 
 export async function getInstalledAppInfo(): Promise<InstalledAppInfo> {
@@ -208,6 +220,18 @@ export async function checkForAppUpdate(options: {
   signal?: AbortSignal;
   fetcher?: (url: string, signal: AbortSignal) => Promise<Response>;
 }): Promise<AppUpdateCheckResult> {
+  if (!supportsInAppUpdateCheck(options.platform)) {
+    return {
+      checkedAt: new Date().toISOString(),
+      serverBaseUrl: '',
+      currentVersion: options.version,
+      currentBuild: options.buildNumber,
+      platform: options.platform,
+      hasUpdate: false,
+      forceUpdate: false,
+      latest: null,
+    };
+  }
   const base = normalizeUpdateServerBase(options.serverBaseUrl);
   const queryPlatform = options.platform === 'web' ? 'android' : options.platform;
   const qs = new URLSearchParams({
@@ -288,6 +312,9 @@ export async function performAppUpdate(
   mode: 'native-apk' | 'external';
   status: 'installing' | 'permission_required' | 'opened';
 }> {
+  if (isIosApp()) {
+    throw new Error('iOS 版本请直接通过 App Store 获取更新');
+  }
   const url = (release.downloadUrl || '').trim();
   if (!url) throw new Error('该版本尚未配置下载地址，请联系管理员');
 

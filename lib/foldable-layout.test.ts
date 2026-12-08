@@ -98,12 +98,24 @@ void test('iOS native project & stylesheets satisfy iPhone Duo adaptation contra
   );
   assert.match(plist, /UIInterfaceOrientationLandscapeLeft/);
   assert.match(plist, /UIInterfaceOrientationLandscapeRight/);
+  assert.match(plist, /<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/);
+  assert.match(plist, /<key>NSAllowsLocalNetworking<\/key>\s*<true\/>/);
+  assert.match(plist, /<key>NSLocalNetworkUsageDescription<\/key>/);
+
+  const privacy = await readFile(
+    new URL('../ios/App/App/PrivacyInfo.xcprivacy', import.meta.url),
+    'utf8',
+  );
+  assert.match(privacy, /<key>NSPrivacyTracking<\/key>\s*<false\/>/);
+  assert.match(privacy, /NSPrivacyAccessedAPICategoryUserDefaults/);
+  assert.match(privacy, /<string>CA92\.1<\/string>/);
 
   const pbxproj = await readFile(
     new URL('../ios/App/App.xcodeproj/project.pbxproj', import.meta.url),
     'utf8',
   );
   assert.match(pbxproj, /TARGETED_DEVICE_FAMILY = "1,2";/);
+  assert.match(pbxproj, /PrivacyInfo\.xcprivacy in Resources/);
 
   const sceneDelegate = await readFile(
     new URL('../ios/App/App/SceneDelegate.swift', import.meta.url),

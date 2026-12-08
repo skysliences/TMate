@@ -7,6 +7,7 @@ import {
   evaluateClientUpdate,
   isDirectApkUrl,
   resolveUpdateServerUrl,
+  supportsInAppUpdateCheck,
 } from './app-updater.ts';
 
 void test('compareSemVer handles prefixes, patch differences, and malformed strings', () => {
@@ -120,4 +121,26 @@ void test('checkForAppUpdate parses SaaS update API response and evaluates force
   assert.equal(result.hasUpdate, true);
   assert.equal(result.forceUpdate, true);
   assert.equal(result.latest?.version, '1.3.0');
+});
+
+void test('iOS disables in-app external update checks for App Store Guideline 2.5.2 compliance', async () => {
+  assert.equal(supportsInAppUpdateCheck('ios'), false);
+  assert.equal(supportsInAppUpdateCheck('android'), true);
+  assert.equal(supportsInAppUpdateCheck('web'), true);
+
+  let called = false;
+  const result = await checkForAppUpdate({
+    serverBaseUrl: 'https://tmate.cloud',
+    platform: 'ios',
+    version: '1.0.0',
+    buildNumber: 1,
+    fetcher: async () => {
+      called = true;
+      throw new Error('iOS must never contact external update server');
+    },
+  });
+  assert.equal(called, false);
+  assert.equal(result.hasUpdate, false);
+  assert.equal(result.forceUpdate, false);
+  assert.equal(result.latest, null);
 });

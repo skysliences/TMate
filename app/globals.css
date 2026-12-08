@@ -1265,6 +1265,90 @@ h2 {
   font-weight: 550;
   text-decoration: none;
 }
+.settings-demo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(0, 107, 214, 0.06);
+  border: 1px solid rgba(0, 107, 214, 0.14);
+}
+.settings-demo-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.settings-demo-copy strong {
+  font-size: 0.82rem;
+  color: var(--foreground);
+}
+.settings-demo-copy span {
+  font-size: 0.74rem;
+  color: var(--muted-foreground);
+  line-height: 1.4;
+}
+.settings-demo-bar button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.settings-legal-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+.settings-legal-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  padding: 4px 0;
+  background: transparent;
+  color: var(--primary);
+  font-size: 0.82rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+.settings-legal-links a {
+  color: var(--primary);
+  font-weight: 550;
+  text-decoration: none;
+}
+.settings-disclaimer {
+  margin: 10px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+.privacy-dialog {
+  width: min(480px, 100%);
+}
+.privacy-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+.privacy-dialog-body section h3 {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--foreground);
+  margin-bottom: 4px;
+}
+.privacy-dialog-body section p {
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
 @keyframes settingsFadeIn {
   from {
     opacity: 0;
