@@ -7,7 +7,14 @@ import {
   type CSSProperties,
   type PointerEvent,
 } from 'react';
-import { Battery, Home, Route, Settings2, Zap } from 'lucide-react';
+import {
+  Battery,
+  ChevronLeft,
+  Home,
+  Route,
+  Settings2,
+  Zap,
+} from 'lucide-react';
 import { TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { createTabGesture } from '@/lib/tab-gesture';
 
@@ -23,11 +30,15 @@ export function GlassNavigation({
   onNavigate,
   disabled = false,
   orientation = 'horizontal',
+  canGoBack = false,
+  onBack,
 }: {
   value: string;
   onNavigate: (value: string) => void;
   disabled?: boolean;
   orientation?: 'horizontal' | 'vertical';
+  canGoBack?: boolean;
+  onBack?: () => void;
 }) {
   const index = Math.max(
     0,
@@ -117,9 +128,21 @@ export function GlassNavigation({
     <TabsList
       className="glass-nav"
       data-orientation={orientation}
+      data-can-go-back={orientation === 'vertical' && canGoBack ? 'true' : 'false'}
       aria-orientation={orientation}
       aria-label="主要导航"
     >
+      {orientation === 'vertical' && canGoBack && onBack && (
+        <button
+          type="button"
+          className="glass-nav-back"
+          onClick={onBack}
+          aria-label="返回主页面"
+          title="返回"
+        >
+          <ChevronLeft strokeWidth={2.2} />
+        </button>
+      )}
       <div
         className="glass-nav-capsule"
         data-dragging={dragIndex !== null}

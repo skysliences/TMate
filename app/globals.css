@@ -1664,6 +1664,8 @@ h2 {
   margin-top: 2px;
 }
 .record-sheet > [data-slot='sheet-close'] {
+  top: max(12px, calc(env(safe-area-inset-top) + 10px));
+  right: max(12px, calc(env(safe-area-inset-right) + 12px));
   border-radius: 50%;
   min-width: 36px;
   min-height: 36px;

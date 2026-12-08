@@ -125,6 +125,8 @@ void test('iOS native project & stylesheets satisfy iPhone Duo adaptation contra
   assert.match(sceneDelegate, /didUpdate previousCoordinateSpace/);
   assert.match(sceneDelegate, /class TMateTabBarController: UITabBarController/);
   assert.match(sceneDelegate, /tmateNativeNav/);
+  assert.match(sceneDelegate, /sidebarBackButton/);
+  assert.match(sceneDelegate, /tmate:native-back/);
 
   const css = await readFile(
     new URL('../app/globals.css', import.meta.url),
@@ -133,6 +135,10 @@ void test('iOS native project & stylesheets satisfy iPhone Duo adaptation contra
   assert.match(css, /env\(safe-area-inset-left\)/);
   assert.match(css, /env\(safe-area-inset-right\)/);
   assert.match(css, /\.records-split-layout/);
+  assert.match(
+    css,
+    /\.record-sheet\s*>\s*\[data-slot='sheet-close'\][\s\S]*env\(safe-area-inset-right\)/,
+  );
 
   const navCss = await readFile(
     new URL('../app/glass-navigation.css', import.meta.url),

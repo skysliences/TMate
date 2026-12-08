@@ -69,7 +69,11 @@ declare global {
     webkit?: {
       messageHandlers?: {
         tmateNativeNav?: {
-          postMessage: (body: { tab: string; locked: boolean }) => void;
+          postMessage: (body: {
+            tab: string;
+            locked: boolean;
+            canGoBack?: boolean;
+          }) => void;
         };
       };
     };
@@ -441,32 +445,41 @@ function Application() {
 
   const navLocked = booting || (!connection && !effectiveDemoAccess);
 
+  const inlineSplitActive =
+    layout.splitMasterDetail &&
+    ((tab === 'drives' && detail?.type === 'drive') ||
+      (tab === 'charges' && detail?.type === 'charge'));
+
+  const modalDetailOpen = Boolean(detail && !inlineSplitActive);
+
   useEffect(() => {
     if (!nativeTabBar || typeof window === 'undefined') return;
     window.webkit?.messageHandlers?.tmateNativeNav?.postMessage({
       tab,
       locked: navLocked,
+      canGoBack: modalDetailOpen,
     });
-  }, [nativeTabBar, tab, navLocked]);
+  }, [nativeTabBar, tab, navLocked, modalDetailOpen]);
 
   useEffect(() => {
     if (!nativeTabBar || typeof window === 'undefined') return;
     const onNativeSelect = (event: Event) => {
       const next = (event as CustomEvent<{ tab?: string }>).detail?.tab;
       if (next) {
+        setDetail(null);
         setTab(navLocked ? 'settings' : next);
       }
     };
+    const onNativeBack = () => {
+      setDetail(null);
+    };
     window.addEventListener('tmate:native-tab-select', onNativeSelect);
+    window.addEventListener('tmate:native-back', onNativeBack);
     return () => {
       window.removeEventListener('tmate:native-tab-select', onNativeSelect);
+      window.removeEventListener('tmate:native-back', onNativeBack);
     };
   }, [nativeTabBar, navLocked, setTab]);
-
-  const inlineSplitActive =
-    layout.splitMasterDetail &&
-    ((tab === 'drives' && detail?.type === 'drive') ||
-      (tab === 'charges' && detail?.type === 'charge'));
 
   return (
     <div
@@ -479,13 +492,19 @@ function Application() {
     >
       <Tabs
         value={tab}
-        onValueChange={(v) => setTab(navLocked ? 'settings' : String(v))}
+        onValueChange={(v) => {
+          setDetail(null);
+          setTab(navLocked ? 'settings' : String(v));
+        }}
         className="app-tabs"
       >
         <header className="app-header">
           <button
             type="button"
-            onClick={() => setTab(navLocked ? 'settings' : 'overview')}
+            onClick={() => {
+              setDetail(null);
+              setTab(navLocked ? 'settings' : 'overview');
+            }}
             className="brand"
             aria-label="TMate 首页"
           >
@@ -495,9 +514,14 @@ function Application() {
           {!nativeTabBar && (
             <GlassNavigation
               value={tab}
-              onNavigate={setTab}
+              onNavigate={(next) => {
+                setDetail(null);
+                setTab(next);
+              }}
               disabled={navLocked}
               orientation={layout.useRightRail ? 'vertical' : 'horizontal'}
+              canGoBack={modalDetailOpen}
+              onBack={() => setDetail(null)}
             />
           )}
           <div className="header-right">

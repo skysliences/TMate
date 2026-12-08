@@ -87,6 +87,9 @@ final class TMateTabBarController: UITabBarController, UITabBarControllerDelegat
     let bridgeVC = TMateBridgeViewController()
     private var slots: [TMateTabSlotViewController] = []
     private var navLocked = false
+    private var canGoBack = false
+    private let sidebarBackButton = UIButton(type: .system)
+    private var sidebarBackVisible = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -141,6 +144,124 @@ final class TMateTabBarController: UITabBarController, UITabBarControllerDelegat
         viewControllers = slots
         selectedIndex = 0
         attachBridge(to: slots[0])
+        configureSidebarBackButton()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updateSidebarBackButtonLayout(animated: false)
+    }
+
+    private var isVerticalSidebarLayout: Bool {
+        let frame = tabBar.frame
+        return frame.height > frame.width && frame.width > 0
+    }
+
+    private func configureSidebarBackButton() {
+        let symbolConfig = UIImage.SymbolConfiguration(pointSize: 19, weight: .semibold)
+        let backImage = UIImage(systemName: "chevron.backward", withConfiguration: symbolConfig)
+
+        if #available(iOS 26.0, *) {
+            var config = UIButton.Configuration.glass()
+            config.image = backImage
+            config.baseForegroundColor = .label
+            config.cornerStyle = .capsule
+            config.contentInsets = .zero
+            sidebarBackButton.configuration = config
+        } else {
+            var config = UIButton.Configuration.plain()
+            config.image = backImage
+            config.baseForegroundColor = .label
+            config.background.visualEffect = UIBlurEffect(style: .systemUltraThinMaterial)
+            config.background.cornerRadius = 25
+            config.background.strokeColor = UIColor.white.withAlphaComponent(0.7)
+            config.background.strokeWidth = 1
+            sidebarBackButton.configuration = config
+            sidebarBackButton.layer.shadowColor = UIColor.black.cgColor
+            sidebarBackButton.layer.shadowOpacity = 0.12
+            sidebarBackButton.layer.shadowRadius = 12
+            sidebarBackButton.layer.shadowOffset = CGSize(width: 0, height: 4)
+        }
+
+        sidebarBackButton.accessibilityLabel = "返回"
+        sidebarBackButton.accessibilityHint = "关闭详情并返回主页面"
+        sidebarBackButton.isHidden = true
+        sidebarBackButton.alpha = 0
+        sidebarBackButton.transform = CGAffineTransform(scaleX: 0.86, y: 0.86)
+        sidebarBackButton.addTarget(self, action: #selector(handleSidebarBackTap), for: .touchUpInside)
+        view.addSubview(sidebarBackButton)
+    }
+
+    private func setCanGoBack(_ next: Bool) {
+        guard next != canGoBack else { return }
+        canGoBack = next
+        updateSidebarBackButtonLayout(animated: true)
+    }
+
+    private func updateSidebarBackButtonLayout(animated: Bool) {
+        let shouldShow = canGoBack && isVerticalSidebarLayout
+
+        if shouldShow {
+            let size: CGFloat = 50.0
+            let centerX = round(view.bounds.width - 48.0)
+            let isLandscape = view.bounds.width > view.bounds.height
+            let top = round(max(view.safeAreaInsets.top + 16.0, isLandscape ? 124.0 : 176.0))
+            sidebarBackButton.bounds = CGRect(x: 0, y: 0, width: size, height: size)
+            sidebarBackButton.center = CGPoint(x: centerX, y: top + size / 2.0)
+            view.bringSubviewToFront(sidebarBackButton)
+        }
+
+        guard shouldShow != sidebarBackVisible else { return }
+        sidebarBackVisible = shouldShow
+
+        if shouldShow {
+            sidebarBackButton.isHidden = false
+            let showBlock = {
+                self.sidebarBackButton.alpha = 1.0
+                self.sidebarBackButton.transform = .identity
+            }
+            if animated {
+                UIView.animate(
+                    withDuration: 0.24,
+                    delay: 0,
+                    usingSpringWithDamping: 0.84,
+                    initialSpringVelocity: 0.4,
+                    options: [.beginFromCurrentState, .allowUserInteraction],
+                    animations: showBlock
+                )
+            } else {
+                showBlock()
+            }
+        } else {
+            let hideBlock = {
+                self.sidebarBackButton.alpha = 0.0
+                self.sidebarBackButton.transform = CGAffineTransform(scaleX: 0.86, y: 0.86)
+            }
+            let completion: (Bool) -> Void = { _ in
+                if !self.sidebarBackVisible {
+                    self.sidebarBackButton.isHidden = true
+                }
+            }
+            if animated {
+                UIView.animate(
+                    withDuration: 0.18,
+                    delay: 0,
+                    options: [.beginFromCurrentState, .curveEaseIn],
+                    animations: hideBlock,
+                    completion: completion
+                )
+            } else {
+                hideBlock()
+                completion(true)
+            }
+        }
+    }
+
+    @objc private func handleSidebarBackTap() {
+        let generator = UIImpactFeedbackGenerator(style: .light)
+        generator.impactOccurred()
+        let js = "window.dispatchEvent(new CustomEvent('tmate:native-back'));"
+        bridgeVC.webView?.evaluateJavaScript(js, completionHandler: nil)
     }
 
     private func attachBridge(to host: UIViewController) {
@@ -163,6 +284,9 @@ final class TMateTabBarController: UITabBarController, UITabBarControllerDelegat
         guard let slot = viewController as? TMateTabSlotViewController else { return true }
         if navLocked && slot.tabId != "settings" {
             return false
+        }
+        if canGoBack && viewController === selectedViewController {
+            handleSidebarBackTap()
         }
         return true
     }
@@ -199,6 +323,10 @@ final class TMateTabBarController: UITabBarController, UITabBarControllerDelegat
 
         if let locked, locked, locked != navLocked {
             updateLockedState(true)
+        }
+
+        if let nextCanGoBack = payload["canGoBack"] as? Bool {
+            setCanGoBack(nextCanGoBack)
         }
     }
 
