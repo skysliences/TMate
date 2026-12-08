@@ -157,6 +157,18 @@ strong {
 .dark .app-shell::before {
   background: var(--background);
 }
+.app-shell[data-keyboard-open] .glass-nav {
+  visibility: hidden;
+}
+@media (max-width: 760px) {
+  .app-shell[data-keyboard-open] {
+    height: var(--keyboard-viewport-height);
+  }
+  .app-shell[data-keyboard-open] .workspace {
+    padding-bottom: 20px;
+    scroll-padding-block: 12px;
+  }
+}
 .app-tabs {
   gap: 0 !important;
 }

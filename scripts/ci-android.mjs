@@ -25,7 +25,7 @@ try {
   }
   // Do not pass the base64 secret to Gradle or include it in any artifact.
   delete env.ANDROID_KEYSTORE_BASE64;
-  await run('./gradlew', ['--no-daemon', '--console=plain', '--max-workers=4', signed ? 'assembleRelease' : 'assembleDebug', signed ? 'lintRelease' : 'lintDebug'], resolve('android'));
+  await run('./gradlew', ['--no-daemon', '--console=plain', '--max-workers=4', '-PtmateDistribution=standalone', signed ? 'assembleRelease' : 'assembleDebug', signed ? 'lintRelease' : 'lintDebug'], resolve('android'));
   const variant = signed ? 'release' : 'debug';
   const apk = resolve(`android/app/build/outputs/apk/${variant}/app-${variant}.apk`);
   await run(join(env.ANDROID_HOME, 'build-tools/36.0.0/apksigner'), ['verify', '--verbose', apk], process.cwd());

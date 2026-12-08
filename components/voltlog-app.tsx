@@ -39,6 +39,7 @@ import { ConnectionSettings } from './connection-settings';
 import { RecordList } from './record-list';
 import { RecordDetail, RecordDetailPane, type Detail } from './record-detail';
 import { useFoldableLayout } from './use-foldable-layout';
+import { useKeyboardViewport } from './use-keyboard-viewport';
 import { AppUpdateDialog } from './app-update-dialog';
 import { api, connectionMode, type Connection } from '@/lib/api';
 import {
@@ -119,6 +120,7 @@ function Application() {
   const client = useQueryClient();
   const workspaceRef = useRef<HTMLElement | null>(null);
   const layout = useFoldableLayout();
+  const keyboardHeight = useKeyboardViewport();
   const [navigation, setNavigation] = useState({
     tab: 'overview',
     direction: 1,
@@ -514,6 +516,12 @@ function Application() {
       data-half-folded={layout.isHalfFolded ? 'true' : 'false'}
       data-nav-rail={nativeTabBar ? 'native-ios' : layout.navigationRail}
       data-native-tab-bar={nativeTabBar ? 'true' : 'false'}
+      data-keyboard-open={keyboardHeight !== undefined || undefined}
+      style={
+        keyboardHeight === undefined
+          ? undefined
+          : ({ '--keyboard-viewport-height': `${keyboardHeight}px` } as CSSProperties)
+      }
       data-compact-height={layout.isCompactHeight ? 'true' : 'false'}
       data-split-master-detail={layout.splitMasterDetail ? 'true' : 'false'}
     >

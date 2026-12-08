@@ -1,6 +1,7 @@
 apply plugin: 'com.android.application'
 
 def voltlogStore = System.getenv('VOLTLOG_KEYSTORE')
+def standalone = providers.gradleProperty('tmateDistribution').orNull == 'standalone'
 
 android {
     namespace = "dev.bugo.voltlog"
@@ -9,14 +10,22 @@ android {
         applicationId "dev.bugo.voltlog"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 8
+        versionCode 10
         versionName "1.2.5"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField 'boolean', 'ENABLE_APK_UPDATES', standalone.toString()
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
+    }
+    buildFeatures {
+        buildConfig = true
+    }
+    if (standalone) {
+        sourceSets.release.manifest.srcFile 'src/standalone/AndroidManifest.xml'
+        sourceSets.debug.manifest.srcFile 'src/standalone/AndroidManifest.xml'
     }
     signingConfigs {
         if (voltlogStore) {

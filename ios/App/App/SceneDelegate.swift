@@ -100,6 +100,14 @@ final class TMateTabBarController: UITabBarController, UITabBarControllerDelegat
         delegate = self
         view.backgroundColor = UIColor(red: 238.0 / 255.0, green: 243.0 / 255.0, blue: 250.0 / 255.0, alpha: 1.0)
         tabBar.tintColor = UIColor(red: 0.0, green: 107.0 / 255.0, blue: 214.0 / 255.0, alpha: 1.0)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(updateKeyboardFrame(_:)),
+            name: UIResponder.keyboardWillChangeFrameNotification, object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(showTabBar(_:)),
+            name: UIResponder.keyboardWillHideNotification, object: nil
+        )
 
         if #available(iOS 18.0, *) {
             mode = .tabBar
@@ -303,6 +311,17 @@ final class TMateTabBarController: UITabBarController, UITabBarControllerDelegat
         generator.impactOccurred()
         let js = "window.dispatchEvent(new CustomEvent('tmate:native-back'));"
         bridgeVC.webView?.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    @objc private func updateKeyboardFrame(_ notification: Notification) {
+        guard let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+              let window = view.window else { return }
+        let frameInView = window.screen.coordinateSpace.convert(frame, to: view)
+        tabBar.isHidden = frameInView.intersects(view.bounds) && frameInView.maxY >= view.bounds.maxY
+    }
+
+    @objc private func showTabBar(_ notification: Notification) {
+        tabBar.isHidden = false
     }
 
     private func attachBridge(to host: UIViewController) {
