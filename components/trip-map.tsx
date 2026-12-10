@@ -5,7 +5,12 @@ import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DetailHelp } from '@/components/detail-help';
-import { api, connectionMode, type Connection } from '@/lib/api';
+import {
+  api,
+  connectionMode,
+  isTmateCloudConnection,
+  type Connection,
+} from '@/lib/api';
 import type { TrackPoint } from '@/lib/data';
 import {
   MAP_HEIGHT,
@@ -64,24 +69,36 @@ export function TripMap({
   const [amapImageFailed, setAmapImageFailed] = useState(false);
 
   const mode = connectionMode(connection);
+  const usingTmateCloud = isTmateCloudConnection(connection);
   const hasUserAmap = isValidAmapKey(amapKey);
   const canUseServerMap = !!connection && mode !== 'grafana';
 
   // Priority:
-  // 1) If user explicitly chose AMap and provided their own key -> client-side AMap staticmap.
-  // 2) If user explicitly chose AMap without local key and connected to server/SaaS -> server /map endpoint.
-  // 3) Default -> open-source raster tile map (zero config, WGS-84, pan + zoom).
+  // 1) Connected to tmate.cloud -> always use server-amap backed by the cloud server's configured AMap key.
+  // 2) If user explicitly chose AMap and provided their own key -> client-side AMap staticmap.
+  // 3) If user explicitly chose AMap without local key and connected to server/SaaS -> server /map endpoint.
+  // 4) Default -> open-source raster tile map (zero config, WGS-84, pan + zoom).
   const activeEngine: 'osm' | 'client-amap' | 'server-amap' =
-    !fallbackToOsm && mapProvider === 'amap'
-      ? hasUserAmap
-        ? 'client-amap'
-        : canUseServerMap
-          ? 'server-amap'
-          : 'osm'
+    !fallbackToOsm && (usingTmateCloud || mapProvider === 'amap')
+      ? usingTmateCloud
+        ? 'server-amap'
+        : hasUserAmap
+          ? 'client-amap'
+          : canUseServerMap
+            ? 'server-amap'
+            : 'osm'
       : 'osm';
 
   const serverQuery = useQuery({
-    queryKey: ['trip-map', connection?.session, carId, driveId, focus, zoomDelta],
+    queryKey: [
+      'trip-map',
+      connection?.base,
+      connection?.session,
+      carId,
+      driveId,
+      focus,
+      zoomDelta,
+    ],
     enabled: activeEngine === 'server-amap' && !!connection,
     queryFn: ({ signal }) =>
       api<ServerMapFrame>(
@@ -170,7 +187,9 @@ export function TripMap({
         : '开源底图'
       : activeEngine === 'client-amap'
         ? '高德 · 自填 Key'
-        : '高德 · 服务端';
+        : usingTmateCloud
+          ? '高德 · 云托管'
+          : '高德 · 服务端';
 
   return (
     <section
@@ -379,7 +398,7 @@ export function TripMap({
         >
           查看终点
         </Button>
-        {fallbackToOsm && mapProvider === 'amap' && (
+        {fallbackToOsm && (usingTmateCloud || mapProvider === 'amap') && (
           <Button
             variant="outline"
             onClick={() => {

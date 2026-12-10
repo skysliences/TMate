@@ -41,12 +41,15 @@ import { RecordDetail, RecordDetailPane, type Detail } from './record-detail';
 import { useFoldableLayout } from './use-foldable-layout';
 import { useKeyboardViewport } from './use-keyboard-viewport';
 import { AppUpdateDialog } from './app-update-dialog';
-import { api, connectionMode, type Connection } from '@/lib/api';
 import {
-  APP_BUILD_NUMBER,
-  APP_VERSION,
+  api,
+  connectionMode,
+  isTmateCloudConnection,
+  type Connection,
+} from '@/lib/api';
+import {
   checkForAppUpdate,
-  detectAppPlatform,
+  getBundledAppInfo,
   getInstalledAppInfo,
   resolveUpdateServerUrl,
   supportsInAppUpdateCheck,
@@ -171,8 +174,12 @@ function Application() {
     'tmate-map-provider',
     'osm',
   );
-  const mapProvider: MapProvider =
-    storedMapProvider === 'amap' ? 'amap' : 'osm';
+  const usingTmateCloud = isTmateCloudConnection(connection);
+  const mapProvider: MapProvider = usingTmateCloud
+    ? 'amap'
+    : storedMapProvider === 'amap'
+      ? 'amap'
+      : 'osm';
   const [storedOsmStyle, setStoredOsmStyle] = useDevicePreference(
     'tmate-osm-style',
     'osm',
@@ -191,11 +198,7 @@ function Application() {
     'tmate-ignored-update-version',
     '',
   );
-  const [appInfo, setAppInfo] = useState<InstalledAppInfo>(() => ({
-    version: APP_VERSION,
-    buildNumber: APP_BUILD_NUMBER,
-    platform: detectAppPlatform(),
-  }));
+  const [appInfo, setAppInfo] = useState<InstalledAppInfo>(getBundledAppInfo);
   const [updateResult, setUpdateResult] = useState<AppUpdateCheckResult | null>(
     null,
   );

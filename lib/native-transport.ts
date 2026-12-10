@@ -16,7 +16,7 @@ type MobileConfigShape = {
 const typedConfig = mobileConfig as MobileConfigShape;
 export const ANDROID_NAS_ORIGIN = typedConfig.androidHttpOrigin;
 export const DEFAULT_SERVER_URL = typedConfig.defaultServerUrl;
-export const SAAS_API_URL = typedConfig.saasApiUrl || '';
+export const SAAS_API_URL = typedConfig.saasApiUrl || 'https://tmate.cloud';
 
 export const isNativeApp = () => Capacitor.isNativePlatform();
 export const isAndroidApp = () =>

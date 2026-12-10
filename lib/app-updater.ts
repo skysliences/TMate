@@ -14,6 +14,7 @@ import {
 
 export const APP_VERSION = '1.2.5';
 export const APP_BUILD_NUMBER = 10;
+const IOS_APP_BUILD_NUMBER = 9;
 export const DEFAULT_UPDATE_SERVER = 'https://tmate.cloud';
 
 export type AppPlatform = 'android' | 'ios' | 'web';
@@ -84,6 +85,15 @@ export function detectAppPlatform(): AppPlatform {
   return 'web';
 }
 
+export function getBundledAppInfo(): InstalledAppInfo {
+  const platform = detectAppPlatform();
+  return {
+    version: APP_VERSION,
+    buildNumber: platform === 'ios' ? IOS_APP_BUILD_NUMBER : APP_BUILD_NUMBER,
+    platform,
+  };
+}
+
 /**
  * App Store Review Guideline 2.4.5(iv) / 2.5.2 prohibits iOS apps from
  * checking external update servers or directing users to out-of-store downloads.
@@ -99,26 +109,22 @@ export function supportsInAppUpdateCheck(
 }
 
 export async function getInstalledAppInfo(): Promise<InstalledAppInfo> {
-  const platform = detectAppPlatform();
+  const bundledInfo = getBundledAppInfo();
   if (isAndroidApp() && Capacitor.isPluginAvailable('AppUpdater')) {
     try {
       const info = await NativeAppUpdater.getAppInfo();
       if (info?.version) {
         return {
-          version: normalizeSemVer(info.version) || APP_VERSION,
-          buildNumber: Number(info.buildNumber) || APP_BUILD_NUMBER,
-          platform,
+          version: normalizeSemVer(info.version) || bundledInfo.version,
+          buildNumber: Number(info.buildNumber) || bundledInfo.buildNumber,
+          platform: bundledInfo.platform,
         };
       }
     } catch {
       // Fallback to bundled build constants if native plugin isn't present.
     }
   }
-  return {
-    version: APP_VERSION,
-    buildNumber: APP_BUILD_NUMBER,
-    platform,
-  };
+  return bundledInfo;
 }
 
 export function normalizeSemVer(raw: string): string {

@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeBase, normalizeGrafanaBase } from './api.ts';
+import {
+  DEFAULT_SAAS_URL,
+  isTmateCloudConnection,
+  normalizeBase,
+  normalizeGrafanaBase,
+  resolveSaasBase,
+} from './api.ts';
 
 void test('browser LAN HTTP must match the current private origin; native HTTP exceptions are opt-in', () => {
   const lan = 'http://192.168.50.20:8787';
@@ -59,4 +65,83 @@ void test('normalizeGrafanaBase supports reverse-proxy subpaths while enforcing 
   assert.throws(() =>
     normalizeGrafanaBase('http://grafana.example.com', 'https://localhost'),
   );
+});
+
+void test('isTmateCloudConnection matches tmate.cloud and subdomains while excluding Grafana and lookalikes', () => {
+  assert.equal(isTmateCloudConnection(null), false);
+  assert.equal(
+    isTmateCloudConnection({
+      mode: 'saas',
+      base: 'https://tmate.cloud',
+      key: 'tok',
+      session: 1,
+    }),
+    true,
+  );
+  assert.equal(
+    isTmateCloudConnection({
+      mode: 'saas',
+      base: 'https://api.tmate.cloud',
+      key: 'tok',
+      session: 1,
+    }),
+    true,
+  );
+  assert.equal(
+    isTmateCloudConnection({
+      mode: 'server',
+      base: 'https://TMATE.CLOUD',
+      key: 'tok',
+      session: 1,
+    }),
+    true,
+  );
+  assert.equal(
+    isTmateCloudConnection({
+      mode: 'grafana',
+      base: 'https://tmate.cloud',
+      key: '',
+      session: 1,
+    }),
+    false,
+  );
+  assert.equal(
+    isTmateCloudConnection({
+      mode: 'saas',
+      base: 'https://fake-tmate.cloud',
+      key: 'tok',
+      session: 1,
+    }),
+    false,
+  );
+  assert.equal(
+    isTmateCloudConnection({
+      mode: 'server',
+      base: 'https://nas.example.com',
+      key: 'tok',
+      session: 1,
+    }),
+    false,
+  );
+  assert.equal(
+    isTmateCloudConnection({
+      mode: 'saas',
+      base: 'not-a-valid-url',
+      key: 'tok',
+      session: 1,
+    }),
+    false,
+  );
+});
+
+void test('resolveSaasBase defaults to https://tmate.cloud when omitted or blank', () => {
+  assert.equal(resolveSaasBase(''), DEFAULT_SAAS_URL);
+  assert.equal(resolveSaasBase('   '), DEFAULT_SAAS_URL);
+  assert.equal(resolveSaasBase(undefined), DEFAULT_SAAS_URL);
+  assert.equal(resolveSaasBase('', ''), DEFAULT_SAAS_URL);
+  assert.equal(
+    resolveSaasBase('https://cloud.example.com/'),
+    'https://cloud.example.com',
+  );
+  assert.throws(() => resolveSaasBase('http://insecure.example.com'));
 });
