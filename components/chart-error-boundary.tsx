@@ -18,7 +18,7 @@ export class ChartErrorBoundary extends Component<
   }
 
   render() {
-    const { t } = this.context;
+    const t = this.context?.t ?? ((message: string) => message);
     if (this.state.failed)
       return (
         <div role="alert" className="error-message">

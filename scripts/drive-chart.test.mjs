@@ -21,6 +21,8 @@ let XAxis;
 let YAxis;
 let Line;
 let ChartErrorBoundary;
+let I18nContext;
+let zhCnI18n;
 
 before(async () => {
   const root = fileURLToPath(new URL('../', import.meta.url));
@@ -33,6 +35,14 @@ before(async () => {
     optimizeDeps: { noDiscovery: true, include: [] },
     appType: 'custom',
   });
+  let createTranslator;
+  ({ I18nContext, createTranslator } = await server.ssrLoadModule('/lib/i18n.tsx'));
+  zhCnI18n = {
+    language: 'zh-CN',
+    preference: 'zh-CN',
+    setPreference: () => false,
+    t: createTranslator('zh-CN'),
+  };
   ({ BatteryChart, DriveEnergy } = await server.ssrLoadModule(
     '/components/drive-telemetry.tsx',
   ));
@@ -54,6 +64,20 @@ before(async () => {
 after(async () => {
   await server?.close();
 });
+
+function withZhCn(element) {
+  return createElement(I18nContext.Provider, { value: zhCnI18n }, element);
+}
+
+function renderElementTree(Component, props) {
+  let tree;
+  function Capture() {
+    tree = Component(props);
+    return null;
+  }
+  renderToStaticMarkup(withZhCn(createElement(Capture)));
+  return tree;
+}
 
 function findElement(tree, type) {
   if (Array.isArray(tree))
@@ -79,7 +103,7 @@ for (const [key, label] of Object.entries(labels)) {
         [{ date: new Date(time).toISOString(), value: 0 }],
       ]),
     );
-    const chart = BatteryChart({
+    const chart = renderElementTree(BatteryChart, {
       title: label,
       fields: [key],
       data: { series },
@@ -91,15 +115,17 @@ for (const [key, label] of Object.entries(labels)) {
     // test alone missed the wrapper replacing numeric labels with series names.
     const render = (active, payload) =>
       renderToStaticMarkup(
-        createElement(
-          ChartContainer,
-          { config: container.props.config },
-          createElement(content.type, {
-            ...content.props,
-            active,
-            label: time,
-            payload,
-          }),
+        withZhCn(
+          createElement(
+            ChartContainer,
+            { config: container.props.config },
+            createElement(content.type, {
+              ...content.props,
+              active,
+              label: time,
+              payload,
+            }),
+          ),
         ),
       );
     const payload = [
@@ -128,7 +154,7 @@ void test('dense and sparse curves span the trip and do not cover each other wit
       value: i < count / 2 ? 97 : 96,
     }));
   const series = { battery: makeSamples(801), usableBattery: makeSamples(17) };
-  const chart = BatteryChart({
+  const chart = renderElementTree(BatteryChart, {
     title: '电量变化',
     fields: Object.keys(series),
     data: { series },
@@ -191,7 +217,7 @@ void test('isolated samples and real missing intervals keep visible colored endp
       { date: new Date(time + 240000).toISOString(), value: 96 },
     ],
   };
-  const chart = BatteryChart({
+  const chart = renderElementTree(BatteryChart, {
     title: '电量变化',
     fields: ['battery'],
     data: { series },
@@ -211,12 +237,13 @@ void test('chart error fallback is local, readable and offers a reset', () => {
     title: '电量变化',
     children: child,
   });
+  boundary.context = zhCnI18n;
   assert.equal(boundary.render(), child);
   boundary.state = ChartErrorBoundary.getDerivedStateFromError(
     new Error('test'),
   );
   const fallback = boundary.render();
-  const html = renderToStaticMarkup(fallback);
+  const html = renderToStaticMarkup(withZhCn(fallback));
   assert.match(html, /role="alert"/);
   assert.match(html, /电量变化暂时无法显示/);
   assert.match(html, /其他行程数据不受影响/);
@@ -229,7 +256,7 @@ void test('chart error fallback is local, readable and offers a reset', () => {
 });
 
 void test('module help is a named click/tap button next to its heading, hidden by default', () => {
-  const help = DetailHelp({
+  const help = renderElementTree(DetailHelp, {
     title: '能量',
     children: '只在点击后出现的模块说明',
   });
@@ -238,7 +265,7 @@ void test('module help is a named click/tap button next to its heading, hidden b
   assert.equal(trigger.props.type, 'button');
   assert.equal(trigger.props['aria-label'], '能量说明');
   assert.equal(findElement(help, PopoverContent).props.align, 'start');
-  const html = renderToStaticMarkup(help);
+  const html = renderToStaticMarkup(withZhCn(help));
   assert.match(html, /<button[^>]*aria-label="能量说明"/);
   assert.match(html, /aria-expanded="false"/);
   assert.ok(!html.includes('只在点击后出现的模块说明'));
@@ -256,7 +283,7 @@ const estimatedEnergy = {
 };
 void test('power-derived energy shows the source, value and units without a module footer', () => {
   const html = renderToStaticMarkup(
-    createElement(DriveEnergy, { energy: estimatedEnergy }),
+    withZhCn(createElement(DriveEnergy, { energy: estimatedEnergy })),
   );
   assert.match(html, /0\.85/);
   assert.match(html, /17\.0/);
@@ -269,14 +296,16 @@ void test('power-derived energy shows the source, value and units without a modu
 
 void test('partial power data is explicitly a fragment, not a whole-trip average', () => {
   const html = renderToStaticMarkup(
-    createElement(DriveEnergy, {
-      energy: {
-        ...estimatedEnergy,
-        netScope: 'partial',
-        consumptionKwh100Km: null,
-        recoveryCoverage: 0.861,
-      },
-    }),
+    withZhCn(
+      createElement(DriveEnergy, {
+        energy: {
+          ...estimatedEnergy,
+          netScope: 'partial',
+          consumptionKwh100Km: null,
+          recoveryCoverage: 0.861,
+        },
+      }),
+    ),
   );
   assert.match(html, /有效片段净耗电/);
   assert.match(html, /86\.1%/);
@@ -287,31 +316,35 @@ void test('partial power data is explicitly a fragment, not a whole-trip average
 void test('zero and negative energy stay visible, while genuinely missing power has an explanation', () => {
   for (const value of [0, -0.5]) {
     const html = renderToStaticMarkup(
-      createElement(DriveEnergy, {
-        energy: {
-          ...estimatedEnergy,
-          netKwh: value,
-          consumptionKwh100Km: value * 10,
-        },
-      }),
+      withZhCn(
+        createElement(DriveEnergy, {
+          energy: {
+            ...estimatedEnergy,
+            netKwh: value,
+            consumptionKwh100Km: value * 10,
+          },
+        }),
+      ),
     );
     assert.match(html, new RegExp(value.toFixed(2).replace('.', '\\.')));
     assert.ok(!html.includes('缺少能耗系数'));
   }
   const missing = renderToStaticMarkup(
-    createElement(DriveEnergy, {
-      energy: {
-        ...estimatedEnergy,
-        netKwh: null,
-        netScope: null,
-        netMethod: null,
-        netUnavailable: 'no-efficiency',
-        consumptionKwh100Km: null,
-        recoveredKwh: null,
-        recoveryCoverage: 0,
-        recoveryUnavailable: 'no-power',
-      },
-    }),
+    withZhCn(
+      createElement(DriveEnergy, {
+        energy: {
+          ...estimatedEnergy,
+          netKwh: null,
+          netScope: null,
+          netMethod: null,
+          netUnavailable: 'no-efficiency',
+          consumptionKwh100Km: null,
+          recoveredKwh: null,
+          recoveryCoverage: 0,
+          recoveryUnavailable: 'no-power',
+        },
+      }),
+    ),
   );
   assert.match(missing, /缺少能耗系数和可积分功率记录/);
 });
@@ -335,15 +368,17 @@ void test('homepage puts fixed monthly counts first and explains the complete-dr
   };
   for (const days of [7, 30, 90]) {
     const html = renderToStaticMarkup(
-      createElement(Overview, {
-        data,
-        days,
-        currency: '¥',
-        electricityPrice: null,
-        onNavigate() {},
-        onDrive() {},
-        onCharge() {},
-      }),
+      withZhCn(
+        createElement(Overview, {
+          data,
+          days,
+          currency: '¥',
+          electricityPrice: null,
+          onNavigate() {},
+          onDrive() {},
+          onCharge() {},
+        }),
+      ),
     );
     assert.ok(html.indexOf('近30天驾驶统计') < html.indexOf('已记录电量'));
     assert.match(html, /近 30 天行程总数/);

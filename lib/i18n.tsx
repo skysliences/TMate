@@ -32,7 +32,8 @@ export const languages = {
 } as const;
 
 export type Language = keyof typeof languages;
-export type Translate = (message: string, ...values: unknown[]) => string;
+export type TranslateValue = string | number | boolean | null | undefined;
+export type Translate = (message: string, ...values: TranslateValue[]) => string;
 
 function resolveLanguage(tag: string): Language | undefined {
   const parts = tag.toLowerCase().split('-');
@@ -46,7 +47,7 @@ function resolveLanguage(tag: string): Language | undefined {
   );
 }
 
-function translate(language: Language): Translate {
+export function createTranslator(language: Language): Translate {
   return (message, ...values) => {
     const regional = translations[language];
     const pattern =
@@ -57,9 +58,10 @@ function translate(language: Language): Translate {
           : Object.hasOwn(english, message)
             ? english[message]
             : message;
-    return pattern.replace(/\{(\d+)\}/g, (_, index) =>
-      String(values[Number(index)] ?? ''),
-    );
+    return pattern.replace(/\{(\d+)\}/g, (_, index) => {
+      const value = values[Number(index)];
+      return value == null ? '' : String(value);
+    });
   };
 }
 
@@ -73,7 +75,7 @@ export const I18nContext = createContext<I18n>({
   language: 'en-US',
   preference: 'system',
   setPreference: (_value: string) => false,
-  t: translate('en-US'),
+  t: createTranslator('en-US'),
 });
 
 function subscribeToSystemLanguage(listener: () => void) {
@@ -106,7 +108,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   );
   const preference = resolveLanguage(storedPreference) ?? 'system';
   const language = preference === 'system' ? detected : preference;
-  const t = useMemo(() => translate(language), [language]);
+  const t = useMemo(() => createTranslator(language), [language]);
 
   useEffect(() => {
     document.documentElement.lang = language;

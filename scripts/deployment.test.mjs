@@ -47,7 +47,7 @@ void test('read-only initializer grants only the nine tables and rejects an exis
   const names = ['cars', 'drives', 'positions', 'charging_processes', 'charges', 'states', 'addresses', 'geofences', 'updates'];
   try {
     for (const name of [...names, 'tokens']) await db.exec(`CREATE TABLE ${name}(id int)`);
-    const sql = execFileSync('python3', ['-c', "import sys;sys.path.insert(0,'scripts');from importlib.machinery import SourceFileLoader;m=SourceFileLoader('reader','scripts/create-readonly-role.py').load_module();print(m.reader_sql({'DATABASE_URL':'postgresql://tmate_reader:'+'a'*64+'@localhost/postgres'})[2])"], { encoding: 'utf8' }).replace(/^\\set .*\n/m, '');
+    const sql = execFileSync('python3', ['-c', "import sys,importlib.util;sys.path.insert(0,'scripts');spec=importlib.util.spec_from_file_location('reader','scripts/create-readonly-role.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);print(m.reader_sql({'DATABASE_URL':'postgresql://tmate_reader:'+'a'*64+'@localhost/postgres'})[2])"], { encoding: 'utf8' }).replace(/^\\set .*\n/m, '');
     await db.exec(sql);
     for (const name of names) {
       const { rows: [row] } = await db.query(`SELECT has_table_privilege('tmate_reader',$1,'SELECT') AS can_read, has_table_privilege('tmate_reader',$1,'INSERT,UPDATE,DELETE,TRUNCATE') AS can_write`, [name]);
@@ -65,7 +65,7 @@ void test('read-only initializer rolls back when PUBLIC grants would expose Tesl
   try {
     for (const name of ['cars', 'drives', 'positions', 'charging_processes', 'charges', 'states', 'addresses', 'geofences', 'updates', 'tokens']) await db.exec(`CREATE TABLE ${name}(id int)`);
     await db.exec('GRANT SELECT ON tokens TO PUBLIC');
-    const sql = execFileSync('python3', ['-c', "import sys;sys.path.insert(0,'scripts');from importlib.machinery import SourceFileLoader;m=SourceFileLoader('reader','scripts/create-readonly-role.py').load_module();print(m.reader_sql({'DATABASE_URL':'postgresql://tmate_reader:'+'a'*64+'@localhost/postgres'})[2])"], { encoding: 'utf8' }).replace(/^\\set .*\n/m, '');
+    const sql = execFileSync('python3', ['-c', "import sys,importlib.util;sys.path.insert(0,'scripts');spec=importlib.util.spec_from_file_location('reader','scripts/create-readonly-role.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);print(m.reader_sql({'DATABASE_URL':'postgresql://tmate_reader:'+'a'*64+'@localhost/postgres'})[2])"], { encoding: 'utf8' }).replace(/^\\set .*\n/m, '');
     await assert.rejects(db.exec(sql), /Unexpected inherited/);
     await db.exec('ROLLBACK');
     assert.equal((await db.query("SELECT count(*)::int AS count FROM pg_roles WHERE rolname='tmate_reader'")).rows[0].count, 0);

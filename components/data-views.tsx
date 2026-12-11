@@ -114,7 +114,6 @@ export function MileageChart({
   rows: { date: string; distance: number }[];
 }) {
   const { t } = useI18n();
-  const { fmt } = useLocaleFormat();
   return (
     <ChartContainer
       config={{
