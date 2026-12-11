@@ -1,4 +1,5 @@
 'use client';
+import { useI18n } from '@/lib/i18n';
 import { useState } from 'react';
 import {
   AlertTriangle,
@@ -31,6 +32,7 @@ export function AppUpdateDialog({
   onClose: () => void;
   onSkipVersion: (version: string) => void;
 }) {
+  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<DownloadProgressEvent | null>(null);
   const [note, setNote] = useState('');
@@ -53,7 +55,9 @@ export function AppUpdateDialog({
         setProgress(evt);
       });
       if (outcome.status === 'permission_required') {
-        setNote('请在系统设置中允许 TMate 安装应用，返回后再次点击「立即更新」即可自动完成安装。');
+        setNote(
+          '请在系统设置中允许 TMate 安装应用，返回后再次点击「立即更新」即可自动完成安装。',
+        );
       } else if (outcome.status === 'installing') {
         setNote('安装包校验通过，已唤起系统安装器。');
       } else {
@@ -72,7 +76,7 @@ export function AppUpdateDialog({
         <button
           type="button"
           className="app-update-scrim"
-          aria-label="关闭更新提示"
+          aria-label={t('关闭更新提示')}
           onClick={onClose}
         />
       )}
@@ -87,11 +91,11 @@ export function AppUpdateDialog({
             <span className={`app-update-pill ${force ? 'is-force' : ''}`}>
               {force ? (
                 <>
-                  <AlertTriangle size={13} /> 强制更新
+                  <AlertTriangle size={13} /> {t('强制更新')}{' '}
                 </>
               ) : (
                 <>
-                  <Sparkles size={13} /> 发现新版本
+                  <Sparkles size={13} /> {t('发现新版本')}{' '}
                 </>
               )}
             </span>
@@ -103,7 +107,7 @@ export function AppUpdateDialog({
             <button
               type="button"
               className="app-update-close"
-              aria-label="稍后提醒"
+              aria-label={t('稍后提醒')}
               onClick={onClose}
             >
               <X size={18} />
@@ -123,21 +127,24 @@ export function AppUpdateDialog({
 
         {force && (
           <p className="app-update-force-note">
-            当前版本低于最低兼容要求（v{release.minSupportedVersion}
-            ），为确保数据采集与接口兼容，请更新后继续使用。
+            {' '}
+            {t('当前版本低于最低兼容要求（v')}
+            {release.minSupportedVersion}{' '}
+            {t('），为确保数据采集与接口兼容，请更新后继续使用。')}{' '}
           </p>
         )}
 
         {release.releaseNotes && (
           <div className="app-update-notes">
-            <div className="app-update-notes-label">更新内容</div>
+            <div className="app-update-notes-label">{t('更新内容')}</div>
             <p>{release.releaseNotes}</p>
           </div>
         )}
 
         {release.sha256 && directApk && (
           <p className="app-update-verify">
-            <ShieldCheck size={14} /> 已开启安装包 SHA-256 完整性校验
+            <ShieldCheck size={14} />{' '}
+            {t('已开启安装包 SHA-256 完整性校验')}{' '}
           </p>
         )}
 
@@ -146,8 +153,8 @@ export function AppUpdateDialog({
             <div className="app-update-progress-meta">
               <span>
                 {progress && progress.progress > 0
-                  ? `正在下载安装包… ${progress.progress}%`
-                  : '正在连接下载服务…'}
+                  ? t('正在下载安装包… {0}%', progress.progress)
+                  : t('正在连接下载服务…')}
               </span>
               {progress && progress.totalBytes > 0 && (
                 <span>
@@ -165,10 +172,10 @@ export function AppUpdateDialog({
           </div>
         )}
 
-        {note && <p className="app-update-feedback">{note}</p>}
+        {note && <p className="app-update-feedback">{t(note)}</p>}
         {error && (
           <p role="alert" className="app-update-error">
-            {error}
+            {t(error)}
           </p>
         )}
 
@@ -180,22 +187,23 @@ export function AppUpdateDialog({
           >
             {busy ? (
               <>
-                <RefreshCw size={15} className="spin" /> 正在更新…
+                <RefreshCw size={15} className="spin" /> {t('正在更新…')}{' '}
               </>
             ) : directApk ? (
               <>
-                <Download size={15} /> 立即下载并安装
+                <Download size={15} /> {t('立即下载并安装')}{' '}
               </>
             ) : (
               <>
-                <ExternalLink size={15} /> 前往更新下载
+                <ExternalLink size={15} /> {t('前往更新下载')}{' '}
               </>
             )}
           </Button>
           {!force && !busy && (
             <div className="app-update-secondary-actions">
               <Button type="button" variant="outline" onClick={onClose}>
-                稍后提醒
+                {' '}
+                {t('稍后提醒')}{' '}
               </Button>
               <Button
                 type="button"
@@ -205,7 +213,9 @@ export function AppUpdateDialog({
                   onClose();
                 }}
               >
-                跳过 v{release.version}
+                {' '}
+                {t('跳过 v')}
+                {release.version}
               </Button>
             </div>
           )}

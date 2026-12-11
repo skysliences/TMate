@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "vinext dev",
+    "dev:mobile": "vite --config vite.mobile.config.ts --host 0.0.0.0 --port 4173",
     "build": "vinext build",
     "build:web": "node scripts/configure-mobile.mjs --check && vite build --config vite.mobile.config.ts",
     "mobile:sync": "node scripts/configure-mobile.mjs && npm run build:web && cap sync",

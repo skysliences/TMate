@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n';
 import type { ReactNode } from 'react';
 import { CircleHelp } from 'lucide-react';
 import {
@@ -19,12 +20,13 @@ export function DetailHelp({
   title: string;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <Popover>
       <PopoverTrigger
         type="button"
         className="detail-help-trigger"
-        aria-label={`${title}说明`}
+        aria-label={t('{0}说明', title)}
       >
         <CircleHelp size={17} aria-hidden="true" />
       </PopoverTrigger>
@@ -33,7 +35,10 @@ export function DetailHelp({
         align="start"
         sideOffset={8}
       >
-        <PopoverTitle>{title}说明</PopoverTitle>
+        <PopoverTitle>
+          {title}
+          {t('说明')}
+        </PopoverTitle>
         <PopoverDescription className="detail-help-copy">
           {children}
         </PopoverDescription>

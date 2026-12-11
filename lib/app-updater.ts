@@ -13,7 +13,7 @@ import {
 } from './native-transport.ts';
 
 export const APP_VERSION = '1.2.5';
-export const APP_BUILD_NUMBER = 8;
+export const APP_BUILD_NUMBER = 10;
 const IOS_APP_BUILD_NUMBER = 9;
 export const DEFAULT_UPDATE_SERVER = 'https://tmate.cloud';
 
@@ -102,12 +102,15 @@ export function getBundledAppInfo(): InstalledAppInfo {
 export function supportsInAppUpdateCheck(
   platform: AppPlatform = detectAppPlatform(),
 ): boolean {
+  if (platform === 'android' && isAndroidApp()) {
+    return Capacitor.isPluginAvailable('AppUpdater');
+  }
   return platform !== 'ios';
 }
 
 export async function getInstalledAppInfo(): Promise<InstalledAppInfo> {
   const bundledInfo = getBundledAppInfo();
-  if (isAndroidApp()) {
+  if (isAndroidApp() && Capacitor.isPluginAvailable('AppUpdater')) {
     try {
       const info = await NativeAppUpdater.getAppInfo();
       if (info?.version) {
@@ -320,6 +323,9 @@ export async function performAppUpdate(
 }> {
   if (isIosApp()) {
     throw new Error('iOS 版本请直接通过 App Store 获取更新');
+  }
+  if (!supportsInAppUpdateCheck()) {
+    throw new Error('此版本请直接通过 Google Play 获取更新');
   }
   const url = (release.downloadUrl || '').trim();
   if (!url) throw new Error('该版本尚未配置下载地址，请联系管理员');

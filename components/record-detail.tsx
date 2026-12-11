@@ -1,4 +1,5 @@
 'use client';
+import { useI18n, useLocaleFormat } from '@/lib/i18n';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -31,17 +32,8 @@ import { DetailHelp } from './detail-help';
 import { ChartErrorBoundary } from './chart-error-boundary';
 import { chargeCost } from '@/lib/electricity';
 import { api, connectionMode, type Connection } from '@/lib/api';
-import {
-  dateLabel,
-  fmt,
-  type Drive,
-  type Charge,
-  type TrackPoint,
-} from '@/lib/data';
-import {
-  demoDriveDetail,
-  type DriveDetailData,
-} from '@/lib/drive-detail';
+import { type Drive, type Charge, type TrackPoint } from '@/lib/data';
+import { demoDriveDetail, type DriveDetailData } from '@/lib/drive-detail';
 import {
   isValidAmapKey,
   reverseGeocodeAmap,
@@ -90,17 +82,24 @@ function demoCurve(record: Charge): CurvePoint[] {
   }));
 }
 
-function timeRangeLabel(startIso: string, durationMin: number): string {
+function timeRangeLabel(
+  startIso: string,
+  durationMin: number,
+  dateLabel: (date: string, time?: boolean) => string,
+  timeLabel: (date: string) => string,
+): string {
   const startLabel = dateLabel(startIso, true);
   const startMs = Date.parse(startIso);
-  if (!Number.isFinite(startMs) || !Number.isFinite(durationMin) || durationMin <= 0) {
+  if (
+    !Number.isFinite(startMs) ||
+    !Number.isFinite(durationMin) ||
+    durationMin <= 0
+  ) {
     return startLabel;
   }
-  const endLabel = dateLabel(
+  const endTime = timeLabel(
     new Date(startMs + durationMin * 60000).toISOString(),
-    true,
   );
-  const endTime = endLabel.split(' ')[1] || endLabel;
   return `${startLabel} – ${endTime}`;
 }
 
@@ -125,6 +124,8 @@ function RecordDetailBody({
   osmStyle = 'osm',
   amapKey = '',
 }: RecordDetailSharedProps & { detail: Detail }) {
+  const { t } = useI18n();
+  const { fmt, dateLabel, timeLabel } = useLocaleFormat();
   const [driveChartTab, setDriveChartTab] = useState<DriveChartTab>('speed');
   const [chargeChartTab, setChargeChartTab] = useState<ChargeChartTab>('power');
 
@@ -164,12 +165,7 @@ function RecordDetailBody({
   });
 
   const driveTelemetryQuery = useQuery({
-    queryKey: [
-      'drive-telemetry',
-      connection?.session,
-      carId,
-      driveRecord?.id,
-    ],
+    queryKey: ['drive-telemetry', connection?.session, carId, driveRecord?.id],
     enabled: !!driveRecord,
     queryFn: ({ signal }) => {
       if (!driveRecord) return Promise.resolve(null);
@@ -185,8 +181,7 @@ function RecordDetailBody({
     retry: false,
   });
 
-  const drivePoints =
-    isDrive && query.data ? (query.data as TrackPoint[]) : [];
+  const drivePoints = isDrive && query.data ? (query.data as TrackPoint[]) : [];
   const shouldEnrichEndpoints =
     isDrive &&
     connectionMode(connection) === 'grafana' &&
@@ -275,7 +270,10 @@ function RecordDetailBody({
     chargeRecord.used !== null &&
     chargeRecord.used > 0 &&
     chargeRecord.energy > 0
-      ? Math.min(100, Math.round((chargeRecord.energy / chargeRecord.used) * 100))
+      ? Math.min(
+          100,
+          Math.round((chargeRecord.energy / chargeRecord.used) * 100),
+        )
       : null;
   const chargeFast = chargeAvgPower !== null && chargeAvgPower >= 22;
   const chargeStartSoc = chargeRecord?.startBattery ?? null;
@@ -287,529 +285,539 @@ function RecordDetailBody({
 
   return (
     <div className="sheet-body">
-            {driveRecord ? (
-              <>
-                {/* 1. Compact Route Hero Strip */}
-                <div className="detail-route-card">
-                  <div className="detail-route-stops">
-                    <div className="detail-stop">
-                      <span className="detail-stop-dot is-start" />
-                      <span className="detail-stop-text">{driveRecord.start}</span>
-                    </div>
-                    <div className="detail-stop">
-                      <span className="detail-stop-dot is-end" />
-                      <span className="detail-stop-text">{driveRecord.end}</span>
-                    </div>
-                  </div>
-                  <div className="detail-route-hero-metric">
-                    <strong>
-                      {fmt(driveRecord.distance, 1)}
-                      <em>km</em>
-                    </strong>
-                    <span>{fmt(driveRecord.duration, 0)} 分钟</span>
-                  </div>
+      {driveRecord ? (
+        <>
+          {/* 1. Compact Route Hero Strip */}
+          <div className="detail-route-card">
+            <div className="detail-route-stops">
+              <div className="detail-stop">
+                <span className="detail-stop-dot is-start" />
+                <span className="detail-stop-text">
+                  {connection ? driveRecord.start : t(driveRecord.start)}
+                </span>
+              </div>
+              <div className="detail-stop">
+                <span className="detail-stop-dot is-end" />
+                <span className="detail-stop-text">
+                  {connection ? driveRecord.end : t(driveRecord.end)}
+                </span>
+              </div>
+            </div>
+            <div className="detail-route-hero-metric">
+              <strong>
+                {fmt(driveRecord.distance, 1)}
+                <em>km</em>
+              </strong>
+              <span>
+                {fmt(driveRecord.duration, 0)} {t('分钟')}
+              </span>
+            </div>
+          </div>
+
+          {amapEndpointsQuery.data &&
+            (amapEndpointsQuery.data.startLabel ||
+              amapEndpointsQuery.data.endLabel) && (
+              <p className="detail-amap-route">
+                {' '}
+                {t('高德道路：')}{' '}
+                {amapEndpointsQuery.data.startLabel || driveRecord.start}
+                <span> → </span>
+                {amapEndpointsQuery.data.endLabel || driveRecord.end}
+              </p>
+            )}
+
+          {/* 2. Hero Interactive Map Right on First Screen */}
+          {query.isPending ? (
+            <Skeleton className="h-52 w-full rounded-2xl mb-3" />
+          ) : query.isError ? (
+            <div role="alert" className="error-message detail-alert">
+              {t(query.error.message)}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => query.refetch()}
+              >
+                {' '}
+                {t('重试')}{' '}
+              </Button>
+            </div>
+          ) : drivePoints.length > 0 ? (
+            <TripMap
+              key={`${carId}-${driveRecord.id}-${mapProvider}-${osmStyle}`}
+              connection={connection}
+              carId={carId}
+              driveId={driveRecord.id}
+              points={drivePoints}
+              mapProvider={mapProvider}
+              osmStyle={osmStyle}
+              amapKey={amapKey}
+            />
+          ) : null}
+
+          {/* 3. Compact 3x2 Core Telemetry Bento Grid */}
+          <div className="detail-kpi-grid" aria-label={t('核心行程数据')}>
+            <div className="detail-kpi-cell">
+              <small>{t('平均能耗')}</small>
+              <strong>
+                {fmt(consumption, 1)}
+                <em>kWh/100</em>
+              </strong>
+              <span>
+                {whPerKm !== null ? `${fmt(whPerKm, 0)} Wh/km` : t('暂无估算')}
+              </span>
+            </div>
+            <div className="detail-kpi-cell">
+              <small>
+                {energy?.netScope === 'partial'
+                  ? t('片段净耗电')
+                  : t('净耗电量')}
+              </small>
+              <strong>
+                {fmt(netKwh, 2)}
+                <em>kWh</em>
+              </strong>
+              <span>
+                {netKwh === null
+                  ? t('缺少采样')
+                  : energy?.netMethod === 'power'
+                    ? t('功率积分{0}', coverageLabel ? ` ${coverageLabel}` : '')
+                    : t('含动能回收')}
+              </span>
+            </div>
+            <div className="detail-kpi-cell">
+              <small>{t('动能回收')}</small>
+              <strong className="is-good">
+                {energy?.recoveredKwh != null
+                  ? `+${fmt(energy.recoveredKwh, 2)}`
+                  : '—'}
+                <em>kWh</em>
+              </strong>
+              <span>
+                {energy?.recoveredKwh != null
+                  ? t('覆盖 {0}', coverageLabel || t('完整'))
+                  : t('未记录功率')}
+              </span>
+            </div>
+            <div className="detail-kpi-cell">
+              <small>{t('电量变化')}</small>
+              <strong>
+                {socStart !== null && socEnd !== null
+                  ? `${fmt(socStart, 0)}→${fmt(socEnd, 0)}%`
+                  : '—'}
+              </strong>
+              <span>
+                {socDelta !== null
+                  ? socDelta <= 0
+                    ? t('消耗 {0}%', Math.abs(socDelta))
+                    : t('增加 +{0}%', socDelta)
+                  : t('未记录 SOC')}
+              </span>
+            </div>
+            <div className="detail-kpi-cell">
+              <small>{t('续航变化')}</small>
+              <strong>
+                {rangeDelta !== null
+                  ? `${rangeDelta > 0 ? '+' : ''}${fmt(rangeDelta, 0)}`
+                  : '—'}
+                <em>km</em>
+              </strong>
+              <span>
+                {rangeStart !== null && rangeEnd !== null
+                  ? `${fmt(rangeStart, 0)} → ${fmt(rangeEnd, 0)} km`
+                  : t('未记录续航')}
+              </span>
+            </div>
+            <div className="detail-kpi-cell">
+              <small>{t('最高车速')}</small>
+              <strong>
+                {fmt(driveRecord.speedMax, 0)}
+                <em>km/h</em>
+              </strong>
+              <span>
+                {avgSpeed !== null ? t('均速 {0} km/h', fmt(avgSpeed, 0)) : '—'}
+              </span>
+            </div>
+          </div>
+
+          {/* 4. Unified Tabbed Telemetry Curves Card */}
+          <section className="detail-chart-card" aria-label={t('行程曲线分析')}>
+            <div className="detail-chart-card-head">
+              <div
+                className="detail-chart-tabs"
+                role="tablist"
+                aria-label={t('选择行程曲线')}
+              >
+                {(
+                  [
+                    ['speed', t('车速')],
+                    ['soc', t('电量')],
+                    ['range', t('续航')],
+                    ['heater', t('加热')],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={driveChartTab === id}
+                    className={driveChartTab === id ? 'is-active' : ''}
+                    onClick={() => setDriveChartTab(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <DetailHelp title={t('行程指标口径')}>
+                {' '}
+                {t(
+                  '净耗电优先按起止额定续航差 × 车辆能耗系数估算，缺失时回退原始功率时间积分；动能回收统计有效负功率片段。电池曲线按历史采样绘制，超过 3 分钟无记录区间留空。',
+                )}{' '}
+              </DetailHelp>
+            </div>
+
+            {driveChartTab === 'speed' &&
+              (query.isPending ? (
+                <Skeleton className="h-44 w-full rounded-xl" />
+              ) : drivePoints.length > 0 ? (
+                <ChartContainer
+                  className="detail-chart detail-chart-compact"
+                  config={{
+                    speed: {
+                      label: t('车速 km/h'),
+                      color: 'var(--chart-color)',
+                    },
+                  }}
+                >
+                  <AreaChart
+                    data={drivePoints}
+                    margin={{ top: 8, right: 10, bottom: 0, left: 0 }}
+                  >
+                    <CartesianGrid vertical={false} strokeDasharray="3 6" />
+                    <XAxis
+                      dataKey="date"
+                      tickFormatter={(v) => timeLabel(v)}
+                      minTickGap={40}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis axisLine={false} tickLine={false} width={34} />
+                    <ChartTooltip
+                      labelFormatter={(v) => dateLabel(String(v), true)}
+                      content={<ChartTooltipContent />}
+                    />
+                    <Area
+                      dataKey="speed"
+                      stroke="var(--chart-color)"
+                      fill="var(--chart-color)"
+                      fillOpacity={0.14}
+                      strokeWidth={2}
+                      isAnimationActive={false}
+                    />
+                  </AreaChart>
+                </ChartContainer>
+              ) : (
+                <NoData title={t('该行程没有车速采样数据')} />
+              ))}
+
+            {driveChartTab !== 'speed' &&
+              (driveTelemetryQuery.isPending ? (
+                <Skeleton className="h-44 w-full rounded-xl" />
+              ) : driveTelemetryQuery.isError ? (
+                <div role="alert" className="error-message detail-alert">
+                  {' '}
+                  {t('电池曲线加载失败：')}
+                  {t(driveTelemetryQuery.error.message)}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => driveTelemetryQuery.refetch()}
+                  >
+                    {' '}
+                    {t('重试')}{' '}
+                  </Button>
                 </div>
-
-                {amapEndpointsQuery.data &&
-                  (amapEndpointsQuery.data.startLabel ||
-                    amapEndpointsQuery.data.endLabel) && (
-                    <p className="detail-amap-route">
-                      高德道路：
-                      {amapEndpointsQuery.data.startLabel || driveRecord.start}
-                      <span> → </span>
-                      {amapEndpointsQuery.data.endLabel || driveRecord.end}
-                    </p>
-                  )}
-
-                {/* 2. Hero Interactive Map Right on First Screen */}
-                {query.isPending ? (
-                  <Skeleton className="h-52 w-full rounded-2xl mb-3" />
-                ) : query.isError ? (
-                  <div role="alert" className="error-message detail-alert">
-                    {query.error.message}
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => query.refetch()}
-                    >
-                      重试
-                    </Button>
-                  </div>
-                ) : drivePoints.length > 0 ? (
-                  <TripMap
-                    key={`${carId}-${driveRecord.id}-${mapProvider}-${osmStyle}`}
-                    connection={connection}
-                    carId={carId}
-                    driveId={driveRecord.id}
-                    points={drivePoints}
-                    mapProvider={mapProvider}
-                    osmStyle={osmStyle}
-                    amapKey={amapKey}
+              ) : battery ? (
+                <ChartErrorBoundary
+                  key={`${carId}-${driveRecord.id}-${driveChartTab}`}
+                  title={
+                    driveChartTab === 'soc'
+                      ? t('电量变化（%）')
+                      : driveChartTab === 'range'
+                        ? t('续航变化（km）')
+                        : t('电池加热状态')
+                  }
+                >
+                  <BatteryChart
+                    title={
+                      driveChartTab === 'soc'
+                        ? t('电量变化（%）')
+                        : driveChartTab === 'range'
+                          ? t('续航变化（km）')
+                          : t('电池加热状态')
+                    }
+                    fields={
+                      driveChartTab === 'soc'
+                        ? ['battery', 'usableBattery']
+                        : driveChartTab === 'range'
+                          ? ['ratedRange', 'estimatedRange']
+                          : ['heater']
+                    }
+                    data={battery}
+                    unit={
+                      driveChartTab === 'soc'
+                        ? '%'
+                        : driveChartTab === 'range'
+                          ? 'km'
+                          : 'state'
+                    }
                   />
-                ) : null}
-
-                {/* 3. Compact 3x2 Core Telemetry Bento Grid */}
-                <div className="detail-kpi-grid" aria-label="核心行程数据">
-                  <div className="detail-kpi-cell">
-                    <small>平均能耗</small>
-                    <strong>
-                      {fmt(consumption, 1)}
-                      <em>kWh/100</em>
-                    </strong>
-                    <span>
-                      {whPerKm !== null ? `${fmt(whPerKm, 0)} Wh/km` : '暂无估算'}
-                    </span>
-                  </div>
-                  <div className="detail-kpi-cell">
-                    <small>
-                      {energy?.netScope === 'partial' ? '片段净耗电' : '净耗电量'}
-                    </small>
-                    <strong>
-                      {fmt(netKwh, 2)}
-                      <em>kWh</em>
-                    </strong>
-                    <span>
-                      {netKwh === null
-                        ? '缺少采样'
-                        : energy?.netMethod === 'power'
-                          ? `功率积分${coverageLabel ? ` ${coverageLabel}` : ''}`
-                          : '含动能回收'}
-                    </span>
-                  </div>
-                  <div className="detail-kpi-cell">
-                    <small>动能回收</small>
-                    <strong className="is-good">
-                      {energy?.recoveredKwh != null
-                        ? `+${fmt(energy.recoveredKwh, 2)}`
-                        : '—'}
-                      <em>kWh</em>
-                    </strong>
-                    <span>
-                      {energy?.recoveredKwh != null
-                        ? `覆盖 ${coverageLabel || '完整'}`
-                        : '未记录功率'}
-                    </span>
-                  </div>
-                  <div className="detail-kpi-cell">
-                    <small>电量变化</small>
-                    <strong>
-                      {socStart !== null && socEnd !== null
-                        ? `${fmt(socStart, 0)}→${fmt(socEnd, 0)}%`
-                        : '—'}
-                    </strong>
-                    <span>
-                      {socDelta !== null
-                        ? socDelta <= 0
-                          ? `消耗 ${Math.abs(socDelta)}%`
-                          : `增加 +${socDelta}%`
-                        : '未记录 SOC'}
-                    </span>
-                  </div>
-                  <div className="detail-kpi-cell">
-                    <small>续航变化</small>
-                    <strong>
-                      {rangeDelta !== null
-                        ? `${rangeDelta > 0 ? '+' : ''}${fmt(rangeDelta, 0)}`
-                        : '—'}
-                      <em>km</em>
-                    </strong>
-                    <span>
-                      {rangeStart !== null && rangeEnd !== null
-                        ? `${fmt(rangeStart, 0)} → ${fmt(rangeEnd, 0)} km`
-                        : '未记录续航'}
-                    </span>
-                  </div>
-                  <div className="detail-kpi-cell">
-                    <small>最高车速</small>
-                    <strong>
-                      {fmt(driveRecord.speedMax, 0)}
-                      <em>km/h</em>
-                    </strong>
-                    <span>
-                      {avgSpeed !== null
-                        ? `均速 ${fmt(avgSpeed, 0)} km/h`
-                        : '—'}
-                    </span>
-                  </div>
+                </ChartErrorBoundary>
+              ) : (
+                <NoData title={t('该行程没有电池采样数据')} />
+              ))}
+          </section>
+        </>
+      ) : chargeRecord ? (
+        <>
+          {/* Charge Hero Card + Visual SOC Progress */}
+          <div className="detail-route-card is-charge">
+            <div className="detail-charge-head">
+              <div>
+                <strong className="detail-charge-loc">
+                  {connection
+                    ? chargeRecord.location
+                    : t(chargeRecord.location)}
+                </strong>
+                <span
+                  className={`detail-charge-type ${chargeFast ? 'is-fast' : ''}`}
+                >
+                  {chargeFast ? t('直流快充') : t('交流慢充')}
+                </span>
+              </div>
+              <div className="detail-route-hero-metric">
+                <strong className="is-good">
+                  +{fmt(chargeRecord.energy, 1)}
+                  <em>kWh</em>
+                </strong>
+                <span>
+                  {cost?.value == null
+                    ? t('费用未记录')
+                    : `${currency}${fmt(cost.value, 2)}${cost.estimated ? t(' · 估') : ''}`}
+                </span>
+              </div>
+            </div>
+            {chargeStartSoc !== null && chargeEndSoc !== null && (
+              <div className="detail-charge-soc-bar">
+                <div className="detail-charge-soc-meta">
+                  <span>{fmt(chargeStartSoc, 0)}%</span>
+                  <strong>
+                    {fmt(chargeEndSoc, 0)}%
+                    {chargeDeltaSoc !== null && chargeDeltaSoc >= 0
+                      ? ` (+${fmt(chargeDeltaSoc, 0)}%)`
+                      : ''}
+                  </strong>
                 </div>
-
-                {/* 4. Unified Tabbed Telemetry Curves Card */}
-                <section className="detail-chart-card" aria-label="行程曲线分析">
-                  <div className="detail-chart-card-head">
-                    <div
-                      className="detail-chart-tabs"
-                      role="tablist"
-                      aria-label="选择行程曲线"
-                    >
-                      {(
-                        [
-                          ['speed', '车速'],
-                          ['soc', '电量'],
-                          ['range', '续航'],
-                          ['heater', '加热'],
-                        ] as const
-                      ).map(([id, label]) => (
-                        <button
-                          key={id}
-                          type="button"
-                          role="tab"
-                          aria-selected={driveChartTab === id}
-                          className={driveChartTab === id ? 'is-active' : ''}
-                          onClick={() => setDriveChartTab(id)}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                    <DetailHelp title="行程指标口径">
-                      净耗电优先按起止额定续航差 × 车辆能耗系数估算，缺失时回退原始功率时间积分；动能回收统计有效负功率片段。电池曲线按历史采样绘制，超过 3 分钟无记录区间留空。
-                    </DetailHelp>
-                  </div>
-
-                  {driveChartTab === 'speed' && (
-                    query.isPending ? (
-                      <Skeleton className="h-44 w-full rounded-xl" />
-                    ) : drivePoints.length > 0 ? (
-                      <ChartContainer
-                        className="detail-chart detail-chart-compact"
-                        config={{
-                          speed: {
-                            label: '车速 km/h',
-                            color: 'var(--chart-color)',
-                          },
-                        }}
-                      >
-                        <AreaChart
-                          data={drivePoints}
-                          margin={{ top: 8, right: 10, bottom: 0, left: 0 }}
-                        >
-                          <CartesianGrid vertical={false} strokeDasharray="3 6" />
-                          <XAxis
-                            dataKey="date"
-                            tickFormatter={(v) =>
-                              dateLabel(v, true).split(' ')[1] || dateLabel(v, true)
-                            }
-                            minTickGap={40}
-                            axisLine={false}
-                            tickLine={false}
-                          />
-                          <YAxis axisLine={false} tickLine={false} width={34} />
-                          <ChartTooltip
-                            labelFormatter={(v) => dateLabel(String(v), true)}
-                            content={<ChartTooltipContent />}
-                          />
-                          <Area
-                            dataKey="speed"
-                            stroke="var(--chart-color)"
-                            fill="var(--chart-color)"
-                            fillOpacity={0.14}
-                            strokeWidth={2}
-                            isAnimationActive={false}
-                          />
-                        </AreaChart>
-                      </ChartContainer>
-                    ) : (
-                      <NoData title="该行程没有车速采样数据" />
-                    )
-                  )}
-
-                  {driveChartTab !== 'speed' &&
-                    (driveTelemetryQuery.isPending ? (
-                      <Skeleton className="h-44 w-full rounded-xl" />
-                    ) : driveTelemetryQuery.isError ? (
-                      <div role="alert" className="error-message detail-alert">
-                        电池曲线加载失败：{driveTelemetryQuery.error.message}
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => driveTelemetryQuery.refetch()}
-                        >
-                          重试
-                        </Button>
-                      </div>
-                    ) : battery ? (
-                      <ChartErrorBoundary
-                        key={`${carId}-${driveRecord.id}-${driveChartTab}`}
-                        title={
-                          driveChartTab === 'soc'
-                            ? '电量变化（%）'
-                            : driveChartTab === 'range'
-                              ? '续航变化（km）'
-                              : '电池加热状态'
-                        }
-                      >
-                        <BatteryChart
-                          title={
-                            driveChartTab === 'soc'
-                              ? '电量变化（%）'
-                              : driveChartTab === 'range'
-                                ? '续航变化（km）'
-                                : '电池加热状态'
-                          }
-                          fields={
-                            driveChartTab === 'soc'
-                              ? ['battery', 'usableBattery']
-                              : driveChartTab === 'range'
-                                ? ['ratedRange', 'estimatedRange']
-                                : ['heater']
-                          }
-                          data={battery}
-                          unit={
-                            driveChartTab === 'soc'
-                              ? '%'
-                              : driveChartTab === 'range'
-                                ? 'km'
-                                : 'state'
-                          }
-                        />
-                      </ChartErrorBoundary>
-                    ) : (
-                      <NoData title="该行程没有电池采样数据" />
-                    ))}
-                </section>
-              </>
-            ) : chargeRecord ? (
-              <>
-                {/* Charge Hero Card + Visual SOC Progress */}
-                <div className="detail-route-card is-charge">
-                  <div className="detail-charge-head">
-                    <div>
-                      <strong className="detail-charge-loc">
-                        {chargeRecord.location}
-                      </strong>
-                      <span
-                        className={`detail-charge-type ${chargeFast ? 'is-fast' : ''}`}
-                      >
-                        {chargeFast ? '直流快充' : '交流慢充'}
-                      </span>
-                    </div>
-                    <div className="detail-route-hero-metric">
-                      <strong className="is-good">
-                        +{fmt(chargeRecord.energy, 1)}
-                        <em>kWh</em>
-                      </strong>
-                      <span>
-                        {cost?.value == null
-                          ? '费用未记录'
-                          : `${currency}${fmt(cost.value, 2)}${cost.estimated ? ' · 估' : ''}`}
-                      </span>
-                    </div>
-                  </div>
-                  {chargeStartSoc !== null && chargeEndSoc !== null && (
-                    <div className="detail-charge-soc-bar">
-                      <div className="detail-charge-soc-meta">
-                        <span>{fmt(chargeStartSoc, 0)}%</span>
-                        <strong>
-                          {fmt(chargeEndSoc, 0)}%
-                          {chargeDeltaSoc !== null && chargeDeltaSoc >= 0
-                            ? ` (+${fmt(chargeDeltaSoc, 0)}%)`
-                            : ''}
-                        </strong>
-                      </div>
-                      <div className="detail-soc-track">
-                        <div
-                          className="detail-soc-fill"
-                          style={{
-                            left: `${Math.max(0, Math.min(100, chargeStartSoc))}%`,
-                            width: `${Math.max(3, Math.min(100 - chargeStartSoc, (chargeEndSoc ?? 0) - chargeStartSoc))}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  )}
+                <div className="detail-soc-track">
+                  <div
+                    className="detail-soc-fill"
+                    style={{
+                      left: `${Math.max(0, Math.min(100, chargeStartSoc))}%`,
+                      width: `${Math.max(3, Math.min(100 - chargeStartSoc, (chargeEndSoc ?? 0) - chargeStartSoc))}%`,
+                    }}
+                  />
                 </div>
+              </div>
+            )}
+          </div>
 
-                {/* 3x2 Charge Bento Grid */}
-                <div className="detail-kpi-grid" aria-label="核心充电数据">
-                  <div className="detail-kpi-cell">
-                    <small>充入电量</small>
-                    <strong className="is-good">
-                      +{fmt(chargeRecord.energy, 1)}
-                      <em>kWh</em>
-                    </strong>
-                    <span>电池实收</span>
-                  </div>
-                  <div className="detail-kpi-cell">
-                    <small>电网用电</small>
-                    <strong>
-                      {fmt(chargeRecord.used, 1)}
-                      <em>kWh</em>
-                    </strong>
-                    <span>
-                      {chargeEff !== null ? `效率 ${chargeEff}%` : '含损耗'}
-                    </span>
-                  </div>
-                  <div className="detail-kpi-cell">
-                    <small>平均功率</small>
-                    <strong>
-                      {fmt(chargeAvgPower, 1)}
-                      <em>kW</em>
-                    </strong>
-                    <span>{chargeFast ? '直流快充' : '交流慢充'}</span>
-                  </div>
-                  <div className="detail-kpi-cell">
-                    <small>充电时长</small>
-                    <strong>
-                      {fmt(chargeRecord.duration, 0)}
-                      <em>分钟</em>
-                    </strong>
-                    <span>{fmt(chargeRecord.duration / 60, 1)} 小时</span>
-                  </div>
-                  <div className="detail-kpi-cell">
-                    <small>充电费用</small>
-                    <strong>
-                      {cost?.value == null
-                        ? '—'
-                        : `${currency}${fmt(cost.value, 2)}`}
-                    </strong>
-                    <span>
-                      {cost?.estimated
-                        ? `估算 · ${currency}${electricityPrice}/度`
-                        : '已记录'}
-                    </span>
-                  </div>
-                  <div className="detail-kpi-cell">
-                    <small>折合单价</small>
-                    <strong>
-                      {cost?.value != null && chargeRecord.energy > 0
-                        ? `${currency}${fmt(cost.value / chargeRecord.energy, 2)}`
-                        : '—'}
-                      <em>/度</em>
-                    </strong>
-                    <span>按充入折算</span>
-                  </div>
-                </div>
+          {/* 3x2 Charge Bento Grid */}
+          <div className="detail-kpi-grid" aria-label={t('核心充电数据')}>
+            <div className="detail-kpi-cell">
+              <small>{t('充入电量')}</small>
+              <strong className="is-good">
+                +{fmt(chargeRecord.energy, 1)}
+                <em>kWh</em>
+              </strong>
+              <span>{t('电池实收')}</span>
+            </div>
+            <div className="detail-kpi-cell">
+              <small>{t('电网用电')}</small>
+              <strong>
+                {fmt(chargeRecord.used, 1)}
+                <em>kWh</em>
+              </strong>
+              <span>
+                {chargeEff !== null ? t('效率 {0}%', chargeEff) : t('含损耗')}
+              </span>
+            </div>
+            <div className="detail-kpi-cell">
+              <small>{t('平均功率')}</small>
+              <strong>
+                {fmt(chargeAvgPower, 1)}
+                <em>kW</em>
+              </strong>
+              <span>{chargeFast ? t('直流快充') : t('交流慢充')}</span>
+            </div>
+            <div className="detail-kpi-cell">
+              <small>{t('充电时长')}</small>
+              <strong>
+                {fmt(chargeRecord.duration, 0)}
+                <em>{t('分钟')}</em>
+              </strong>
+              <span>
+                {fmt(chargeRecord.duration / 60, 1)} {t('小时')}
+              </span>
+            </div>
+            <div className="detail-kpi-cell">
+              <small>{t('充电费用')}</small>
+              <strong>
+                {cost?.value == null ? '—' : `${currency}${fmt(cost.value, 2)}`}
+              </strong>
+              <span>
+                {cost?.estimated
+                  ? t('估算 · {0}{1}/度', currency, electricityPrice)
+                  : t('已记录')}
+              </span>
+            </div>
+            <div className="detail-kpi-cell">
+              <small>{t('折合单价')}</small>
+              <strong>
+                {cost?.value != null && chargeRecord.energy > 0
+                  ? `${currency}${fmt(cost.value / chargeRecord.energy, 2)}`
+                  : '—'}
+                <em>{t('/度')}</em>
+              </strong>
+              <span>{t('按充入折算')}</span>
+            </div>
+          </div>
 
-                {/* Unified Tabbed Charge Curves Card */}
-                <section className="detail-chart-card" aria-label="充电曲线">
-                  <div className="detail-chart-card-head">
-                    <div
-                      className="detail-chart-tabs"
-                      role="tablist"
-                      aria-label="选择充电曲线"
-                    >
-                      {(
-                        [
-                          ['power', '充电功率'],
-                          ['battery', '电量变化'],
-                        ] as const
-                      ).map(([id, label]) => (
-                        <button
-                          key={id}
-                          type="button"
-                          role="tab"
-                          aria-selected={chargeChartTab === id}
-                          className={chargeChartTab === id ? 'is-active' : ''}
-                          onClick={() => setChargeChartTab(id)}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  {query.isPending ? (
-                    <Skeleton className="h-44 w-full rounded-xl" />
-                  ) : query.isError ? (
-                    <div role="alert" className="error-message detail-alert">
-                      {query.error.message}
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => query.refetch()}
-                      >
-                        重试
-                      </Button>
-                    </div>
-                  ) : query.data?.length ? (
-                    chargeChartTab === 'power' ? (
-                      <ChartContainer
-                        className="detail-chart detail-chart-compact"
-                        config={{
-                          power: {
-                            label: '功率 kW',
-                            color: 'var(--chart-color)',
-                          },
-                        }}
-                      >
-                        <AreaChart
-                          data={query.data}
-                          margin={{ top: 8, right: 10, bottom: 0, left: 0 }}
-                        >
-                          <CartesianGrid vertical={false} strokeDasharray="3 6" />
-                          <XAxis
-                            dataKey="date"
-                            tickFormatter={(v) =>
-                              dateLabel(v, true).split(' ')[1] || dateLabel(v, true)
-                            }
-                            minTickGap={40}
-                            axisLine={false}
-                            tickLine={false}
-                          />
-                          <YAxis axisLine={false} tickLine={false} width={34} />
-                          <ChartTooltip
-                            labelFormatter={(v) => dateLabel(String(v), true)}
-                            content={<ChartTooltipContent />}
-                          />
-                          <Area
-                            dataKey="power"
-                            stroke="var(--chart-color)"
-                            fill="var(--chart-color)"
-                            fillOpacity={0.14}
-                            strokeWidth={2}
-                            isAnimationActive={false}
-                          />
-                        </AreaChart>
-                      </ChartContainer>
-                    ) : (
-                      <ChartContainer
-                        className="detail-chart detail-chart-compact"
-                        config={{
-                          battery: {
-                            label: '电量 %',
-                            color: 'var(--battery-color)',
-                          },
-                        }}
-                      >
-                        <LineChart
-                          data={query.data}
-                          margin={{ top: 8, right: 10, bottom: 0, left: 0 }}
-                        >
-                          <CartesianGrid vertical={false} strokeDasharray="3 6" />
-                          <XAxis
-                            dataKey="date"
-                            tickFormatter={(v) =>
-                              dateLabel(v, true).split(' ')[1] || dateLabel(v, true)
-                            }
-                            minTickGap={40}
-                            axisLine={false}
-                            tickLine={false}
-                          />
-                          <YAxis
-                            domain={[0, 100]}
-                            axisLine={false}
-                            tickLine={false}
-                            width={34}
-                          />
-                          <ChartTooltip
-                            labelFormatter={(v) => dateLabel(String(v), true)}
-                            content={<ChartTooltipContent />}
-                          />
-                          <Line
-                            dataKey="battery"
-                            stroke="var(--battery-color)"
-                            dot={false}
-                            strokeWidth={2.5}
-                            isAnimationActive={false}
-                          />
-                        </LineChart>
-                      </ChartContainer>
-                    )
-                  ) : (
-                    <NoData title="该记录没有详细采样数据" />
-                  )}
-                </section>
-              </>
-            ) : null}
+          {/* Unified Tabbed Charge Curves Card */}
+          <section className="detail-chart-card" aria-label={t('充电曲线')}>
+            <div className="detail-chart-card-head">
+              <div
+                className="detail-chart-tabs"
+                role="tablist"
+                aria-label={t('选择充电曲线')}
+              >
+                {(
+                  [
+                    ['power', t('充电功率')],
+                    ['battery', t('电量变化')],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={chargeChartTab === id}
+                    className={chargeChartTab === id ? 'is-active' : ''}
+                    onClick={() => setChargeChartTab(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {query.isPending ? (
+              <Skeleton className="h-44 w-full rounded-xl" />
+            ) : query.isError ? (
+              <div role="alert" className="error-message detail-alert">
+                {t(query.error.message)}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => query.refetch()}
+                >
+                  {' '}
+                  {t('重试')}{' '}
+                </Button>
+              </div>
+            ) : query.data?.length ? (
+              chargeChartTab === 'power' ? (
+                <ChartContainer
+                  className="detail-chart detail-chart-compact"
+                  config={{
+                    power: {
+                      label: t('功率 kW'),
+                      color: 'var(--chart-color)',
+                    },
+                  }}
+                >
+                  <AreaChart
+                    data={query.data}
+                    margin={{ top: 8, right: 10, bottom: 0, left: 0 }}
+                  >
+                    <CartesianGrid vertical={false} strokeDasharray="3 6" />
+                    <XAxis
+                      dataKey="date"
+                      tickFormatter={(v) => timeLabel(v)}
+                      minTickGap={40}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis axisLine={false} tickLine={false} width={34} />
+                    <ChartTooltip
+                      labelFormatter={(v) => dateLabel(String(v), true)}
+                      content={<ChartTooltipContent />}
+                    />
+                    <Area
+                      dataKey="power"
+                      stroke="var(--chart-color)"
+                      fill="var(--chart-color)"
+                      fillOpacity={0.14}
+                      strokeWidth={2}
+                      isAnimationActive={false}
+                    />
+                  </AreaChart>
+                </ChartContainer>
+              ) : (
+                <ChartContainer
+                  className="detail-chart detail-chart-compact"
+                  config={{
+                    battery: {
+                      label: t('电量 %'),
+                      color: 'var(--battery-color)',
+                    },
+                  }}
+                >
+                  <LineChart
+                    data={query.data}
+                    margin={{ top: 8, right: 10, bottom: 0, left: 0 }}
+                  >
+                    <CartesianGrid vertical={false} strokeDasharray="3 6" />
+                    <XAxis
+                      dataKey="date"
+                      tickFormatter={(v) => timeLabel(v)}
+                      minTickGap={40}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      domain={[0, 100]}
+                      axisLine={false}
+                      tickLine={false}
+                      width={34}
+                    />
+                    <ChartTooltip
+                      labelFormatter={(v) => dateLabel(String(v), true)}
+                      content={<ChartTooltipContent />}
+                    />
+                    <Line
+                      dataKey="battery"
+                      stroke="var(--battery-color)"
+                      dot={false}
+                      strokeWidth={2.5}
+                      isAnimationActive={false}
+                    />
+                  </LineChart>
+                </ChartContainer>
+              )
+            ) : (
+              <NoData title={t('该记录没有详细采样数据')} />
+            )}
+          </section>
+        </>
+      ) : null}
     </div>
   );
 }
@@ -821,6 +829,8 @@ export function RecordDetail({
 }: RecordDetailSharedProps & {
   onClose: () => void;
 }) {
+  const { t } = useI18n();
+  const { dateLabel, timeLabel } = useLocaleFormat();
   const isDrive = detail?.type === 'drive';
   const r = detail?.record;
 
@@ -829,13 +839,13 @@ export function RecordDetail({
       <SheetContent className="record-sheet">
         <SheetHeader>
           <SheetTitle>
-            {isDrive ? '行程详情' : '充电详情'}
+            {isDrive ? t('行程详情') : t('充电详情')}
             {!rest.connection && (
-              <span className="demo-pill detail-demo">演示</span>
+              <span className="demo-pill detail-demo">{t('演示')}</span>
             )}
           </SheetTitle>
           <SheetDescription>
-            {r ? timeRangeLabel(r.date, r.duration) : ''}
+            {r ? timeRangeLabel(r.date, r.duration, dateLabel, timeLabel) : ''}
           </SheetDescription>
         </SheetHeader>
 
@@ -858,15 +868,23 @@ export function RecordDetailPane({
 }: RecordDetailSharedProps & {
   kind: 'drives' | 'charges';
 }) {
+  const { t } = useI18n();
+  const { dateLabel, timeLabel } = useLocaleFormat();
   if (!detail) {
     return (
       <div className="split-detail-empty">
         <NoData
-          title={kind === 'drives' ? '选择一段行程查看详情' : '选择一次充电查看详情'}
+          title={
+            kind === 'drives'
+              ? t('选择一段行程查看详情')
+              : t('选择一次充电查看详情')
+          }
           note={
             kind === 'drives'
-              ? '点击左侧行程卡片，在此处并排展示轨迹地图、能耗卡片与实时曲线。'
-              : '点击左侧充电卡片，在此处并排展示功率与电量变化曲线。'
+              ? t(
+                  '点击左侧行程卡片，在此处并排展示轨迹地图、能耗卡片与实时曲线。',
+                )
+              : t('点击左侧充电卡片，在此处并排展示功率与电量变化曲线。')
           }
         />
       </div>
@@ -880,13 +898,13 @@ export function RecordDetailPane({
     <div className="split-detail-pane">
       <header className="split-detail-header">
         <div className="split-detail-title-row">
-          <h2>{isDrive ? '行程详情' : '充电详情'}</h2>
+          <h2>{isDrive ? t('行程详情') : t('充电详情')}</h2>
           {!rest.connection && (
-            <span className="demo-pill detail-demo">演示</span>
+            <span className="demo-pill detail-demo">{t('演示')}</span>
           )}
         </div>
         <p className="split-detail-time">
-          {timeRangeLabel(r.date, r.duration)}
+          {timeRangeLabel(r.date, r.duration, dateLabel, timeLabel)}
         </p>
       </header>
       <RecordDetailBody

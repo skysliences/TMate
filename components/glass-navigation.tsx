@@ -1,4 +1,5 @@
 'use client';
+import { useI18n } from '@/lib/i18n';
 import {
   useCallback,
   useEffect,
@@ -40,6 +41,7 @@ export function GlassNavigation({
   canGoBack?: boolean;
   onBack?: () => void;
 }) {
+  const { t } = useI18n();
   const index = Math.max(
     0,
     items.findIndex((item) => item.id === value),
@@ -128,17 +130,19 @@ export function GlassNavigation({
     <TabsList
       className="glass-nav"
       data-orientation={orientation}
-      data-can-go-back={orientation === 'vertical' && canGoBack ? 'true' : 'false'}
+      data-can-go-back={
+        orientation === 'vertical' && canGoBack ? 'true' : 'false'
+      }
       aria-orientation={orientation}
-      aria-label="主要导航"
+      aria-label={t('主要导航')}
     >
       {orientation === 'vertical' && canGoBack && onBack && (
         <button
           type="button"
           className="glass-nav-back"
           onClick={onBack}
-          aria-label="返回主页面"
-          title="返回"
+          aria-label={t('返回主页面')}
+          title={t('返回')}
         >
           <ChevronLeft strokeWidth={2.2} />
         </button>
@@ -178,7 +182,9 @@ export function GlassNavigation({
         />
         <span
           className="glass-nav-lens"
-          data-visible={!disabled && (dragIndex !== null || value !== 'settings')}
+          data-visible={
+            !disabled && (dragIndex !== null || value !== 'settings')
+          }
           data-moving={lensFlowing}
           aria-hidden="true"
         >
@@ -197,8 +203,8 @@ export function GlassNavigation({
             key={item.id}
             value={item.id}
             className="glass-nav-tab"
-            aria-label={item.label}
-            title={item.label}
+            aria-label={t(item.label)}
+            title={t(item.label)}
             data-drag-over={dragIndex !== null && Math.round(dragIndex) === i}
             disabled={disabled}
             ref={(element) => {
@@ -206,15 +212,15 @@ export function GlassNavigation({
             }}
           >
             <item.icon strokeWidth={1.85} />
-            <span>{item.label}</span>
+            <span>{t(item.label)}</span>
           </TabsTrigger>
         ))}
       </div>
       <TabsTrigger
         value="settings"
         className="glass-nav-utility"
-        aria-label="设置"
-        title="设置"
+        aria-label={t('设置')}
+        title={t('设置')}
       >
         <Settings2 strokeWidth={1.85} />
       </TabsTrigger>

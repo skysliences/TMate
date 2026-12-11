@@ -43,7 +43,7 @@ final class TMateBridgeViewController: CAPBridgeViewController {
 
 private final class TMateTabSlotViewController: UIViewController {
     let tabId: String
-    private let tabTitle: String
+    private var tabTitle: String
     private let symbol: String
     private let selectedSymbol: String
     private let fallbackSymbol: String
@@ -64,6 +64,12 @@ private final class TMateTabSlotViewController: UIViewController {
 
     func applyEnabled(_ enabled: Bool) {
         self.tabBarItem = makeTabBarItem(isEnabled: enabled)
+    }
+
+    func applyTitle(_ title: String) {
+        guard title != tabTitle else { return }
+        tabTitle = title
+        applyEnabled(tabBarItem.isEnabled)
     }
 
     private func makeTabBarItem(isEnabled: Bool) -> UITabBarItem {
@@ -100,6 +106,14 @@ final class TMateTabBarController: UITabBarController, UITabBarControllerDelegat
         delegate = self
         view.backgroundColor = UIColor(red: 238.0 / 255.0, green: 243.0 / 255.0, blue: 250.0 / 255.0, alpha: 1.0)
         tabBar.tintColor = UIColor(red: 0.0, green: 107.0 / 255.0, blue: 214.0 / 255.0, alpha: 1.0)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(updateKeyboardFrame(_:)),
+            name: UIResponder.keyboardWillChangeFrameNotification, object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(showTabBar(_:)),
+            name: UIResponder.keyboardWillHideNotification, object: nil
+        )
 
         if #available(iOS 18.0, *) {
             mode = .tabBar
@@ -305,6 +319,17 @@ final class TMateTabBarController: UITabBarController, UITabBarControllerDelegat
         bridgeVC.webView?.evaluateJavaScript(js, completionHandler: nil)
     }
 
+    @objc private func updateKeyboardFrame(_ notification: Notification) {
+        guard let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+              let window = view.window else { return }
+        let frameInView = window.screen.coordinateSpace.convert(frame, to: view)
+        tabBar.isHidden = frameInView.intersects(view.bounds) && frameInView.maxY >= view.bounds.maxY
+    }
+
+    @objc private func showTabBar(_ notification: Notification) {
+        tabBar.isHidden = false
+    }
+
     private func attachBridge(to host: UIViewController) {
         if bridgeVC.parent === host {
             return
@@ -346,6 +371,13 @@ final class TMateTabBarController: UITabBarController, UITabBarControllerDelegat
         }
 
         let locked = payload["locked"] as? Bool
+        if let labels = payload["labels"] as? [String: String] {
+            for slot in slots {
+                if let title = labels[slot.tabId] { slot.applyTitle(title) }
+            }
+            sidebarBackButton.accessibilityLabel = labels["back"]
+            sidebarBackButton.accessibilityHint = labels["backHint"]
+        }
         let targetIdx: Int? = (payload["tab"] as? String)
             .flatMap { Self.tabOrder.firstIndex(of: $0) }
             .flatMap { $0 < slots.count ? $0 : nil }
