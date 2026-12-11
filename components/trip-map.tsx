@@ -1,4 +1,5 @@
 'use client';
+import { useI18n } from '@/lib/i18n';
 import { useId, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
@@ -50,6 +51,7 @@ export function TripMap({
   osmStyle?: OsmStyle;
   amapKey?: string;
 }) {
+  const { t } = useI18n();
   const clipId = useId();
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{
@@ -184,25 +186,30 @@ export function TripMap({
     activeEngine === 'osm'
       ? osmStyle === 'osm'
         ? 'OpenStreetMap'
-        : '开源底图'
+        : t('开源底图')
       : activeEngine === 'client-amap'
-        ? '高德 · 自填 Key'
+        ? t('高德 · 自填 Key')
         : usingTmateCloud
-          ? '高德 · 云托管'
-          : '高德 · 服务端';
+          ? t('高德 · 云托管')
+          : t('高德 · 服务端');
 
   return (
     <section
       className="trip-map"
-      aria-label={isAmap ? '高德行程地图' : '开源底图行程地图'}
+      aria-label={isAmap ? t('高德行程地图') : t('开源底图行程地图')}
     >
       <div className="trip-map-toolbar">
         <h3 className="detail-module-title">
-          行程地图
-          <DetailHelp title="行程地图">
+          {' '}
+          {t('行程地图')}{' '}
+          <DetailHelp title={t('行程地图')}>
             {isAmap
-              ? '高德地图底图，蓝点为起点、深色点为终点，北向上。轨迹在本地从 WGS-84 转换到高德 GCJ-02 坐标系后叠加，不修改原始坐标，也不是导航规划路线。'
-              : '开源街道底图（WGS-84 原始坐标直接对齐，免 Key），蓝点为起点、深色点为终点，北向上。支持拖动平移、缩放以及起终点定位；你也可在设置中填写高德 Web Key 切换高德中文底图。'}
+              ? t(
+                  '高德地图底图，蓝点为起点、深色点为终点，北向上。轨迹在本地从 WGS-84 转换到高德 GCJ-02 坐标系后叠加，不修改原始坐标，也不是导航规划路线。',
+                )
+              : t(
+                  '开源街道底图（WGS-84 原始坐标直接对齐，免 Key），蓝点为起点、深色点为终点，北向上。支持拖动平移、缩放以及起终点定位；你也可在设置中填写高德 Web Key 切换高德中文底图。',
+                )}
           </DetailHelp>
           <span className="detail-module-badge">{badgeText}</span>
         </h3>
@@ -210,7 +217,7 @@ export function TripMap({
           <Button
             variant="outline"
             size="icon"
-            aria-label="缩小地图"
+            aria-label={t('缩小地图')}
             disabled={busy || zoomDelta <= minDelta || currentZoom <= 3}
             onClick={() => {
               setZoomDelta((z) => z - 1);
@@ -222,7 +229,7 @@ export function TripMap({
           <Button
             variant="outline"
             size="icon"
-            aria-label="放大地图"
+            aria-label={t('放大地图')}
             disabled={busy || zoomDelta >= maxDelta || currentZoom >= maxZoom}
             onClick={() => {
               setZoomDelta((z) => z + 1);
@@ -234,7 +241,7 @@ export function TripMap({
           <Button
             variant="outline"
             size="icon"
-            aria-label="显示完整行程"
+            aria-label={t('显示完整行程')}
             disabled={busy}
             onClick={() => resetView('route')}
           >
@@ -257,16 +264,18 @@ export function TripMap({
             <Skeleton className="h-full w-full" />
           ) : serverQuery.isError ? (
             <div className="trip-map-error" role="alert">
-              <p>{serverQuery.error.message}</p>
+              <p>{t(serverQuery.error.message)}</p>
               <div className="trip-map-error-actions">
                 <Button variant="outline" onClick={() => serverQuery.refetch()}>
-                  重试高德
+                  {' '}
+                  {t('重试高德')}{' '}
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => setFallbackToOsm(true)}
                 >
-                  使用开源底图
+                  {' '}
+                  {t('使用开源底图')}{' '}
                 </Button>
               </div>
             </div>
@@ -276,7 +285,7 @@ export function TripMap({
                 {/* oxlint-disable-next-line next/no-img-element -- Private data URL; no public image optimizer or Next server exists in the native build. */}
                 <img
                   src={serverQuery.data.image}
-                  alt="高德街道地图底图"
+                  alt={t('高德街道地图底图')}
                   width={serverQuery.data.width}
                   height={serverQuery.data.height}
                   draggable={false}
@@ -296,23 +305,27 @@ export function TripMap({
         ) : activeEngine === 'client-amap' ? (
           !clientAmapFrame ? (
             <div className="trip-map-error">
-              <p>这段行程没有有效的定位记录</p>
+              <p>{t('这段行程没有有效的定位记录')}</p>
             </div>
           ) : amapImageFailed ? (
             <div className="trip-map-error" role="alert">
-              <p>高德底图加载失败，请检查设置中的高德 Web Key 权限或配额。</p>
+              <p>
+                {t('高德底图加载失败，请检查设置中的高德 Web Key 权限或配额。')}
+              </p>
               <div className="trip-map-error-actions">
                 <Button
                   variant="outline"
                   onClick={() => setAmapImageFailed(false)}
                 >
-                  重试
+                  {' '}
+                  {t('重试')}{' '}
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => setFallbackToOsm(true)}
                 >
-                  改用开源底图
+                  {' '}
+                  {t('改用开源底图')}{' '}
                 </Button>
               </div>
             </div>
@@ -321,7 +334,7 @@ export function TripMap({
               {/* oxlint-disable-next-line next/no-img-element -- Direct AMap staticmap image with user's local key. */}
               <img
                 src={clientAmapFrame.imageUrl}
-                alt="高德街道地图底图"
+                alt={t('高德街道地图底图')}
                 width={clientAmapFrame.width}
                 height={clientAmapFrame.height}
                 draggable={false}
@@ -341,7 +354,7 @@ export function TripMap({
           )
         ) : !osmFrame ? (
           <div className="trip-map-error">
-            <p>这段行程没有有效的定位记录</p>
+            <p>{t('这段行程没有有效的定位记录')}</p>
           </div>
         ) : (
           <>
@@ -389,14 +402,16 @@ export function TripMap({
           disabled={busy}
           onClick={() => resetView('start')}
         >
-          查看起点
+          {' '}
+          {t('查看起点')}{' '}
         </Button>
         <Button
           variant="outline"
           disabled={busy}
           onClick={() => resetView('end')}
         >
-          查看终点
+          {' '}
+          {t('查看终点')}{' '}
         </Button>
         {fallbackToOsm && (usingTmateCloud || mapProvider === 'amap') && (
           <Button
@@ -406,7 +421,8 @@ export function TripMap({
               setAmapImageFailed(false);
             }}
           >
-            切回高德
+            {' '}
+            {t('切回高德')}{' '}
           </Button>
         )}
       </div>
@@ -431,10 +447,11 @@ function RouteSvgOverlay({
   start: [number, number];
   end: [number, number];
 }) {
+  const { t } = useI18n();
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      aria-label="实际行程轨迹，蓝色为起点，深色为终点"
+      aria-label={t('实际行程轨迹，蓝色为起点，深色为终点')}
     >
       <defs>
         <clipPath id={clipId}>

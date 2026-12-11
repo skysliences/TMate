@@ -1,4 +1,5 @@
 'use client';
+import { useI18n, useLocaleFormat } from '@/lib/i18n';
 import type { ReactNode } from 'react';
 import { DetailHelp } from '@/components/detail-help';
 import { chargeCost, chargingCostSummary } from '@/lib/electricity';
@@ -33,10 +34,8 @@ import {
 import { Progress } from '@/components/ui/progress';
 import { Empty, EmptyDescription, EmptyTitle } from '@/components/ui/empty';
 import {
-  fmt,
   summarize,
   recentDrivingSummary,
-  dateLabel,
   stateLabels,
   type Dashboard,
   type Drive,
@@ -97,18 +96,15 @@ export function Metric({
     </section>
   );
 }
-export function NoData({
-  title = '暂无记录',
-  note = '这个时间范围内还没有数据。',
-}: {
-  title?: string;
-  note?: string;
-}) {
+export function NoData({ title, note }: { title?: string; note?: string }) {
+  const { t } = useI18n();
   return (
     <Empty className="empty-state">
       <Route className="faint" />
-      <EmptyTitle>{title}</EmptyTitle>
-      <EmptyDescription>{note}</EmptyDescription>
+      <EmptyTitle>{title ?? t('暂无记录')}</EmptyTitle>
+      <EmptyDescription>
+        {note ?? t('这个时间范围内还没有数据。')}
+      </EmptyDescription>
     </Empty>
   );
 }
@@ -117,9 +113,13 @@ export function MileageChart({
 }: {
   rows: { date: string; distance: number }[];
 }) {
+  const { t } = useI18n();
+  const { fmt } = useLocaleFormat();
   return (
     <ChartContainer
-      config={{ distance: { label: '里程 km', color: 'var(--chart-color)' } }}
+      config={{
+        distance: { label: t('里程 km'), color: 'var(--chart-color)' },
+      }}
       className="mileage-chart"
     >
       <BarChart
@@ -157,10 +157,14 @@ export function MileageChart({
 export function DriveRow({
   drive: d,
   onClick,
+  demo = false,
 }: {
   drive: Drive;
   onClick: () => void;
+  demo?: boolean;
 }) {
+  const { t } = useI18n();
+  const { fmt, dateLabel } = useLocaleFormat();
   return (
     <button className="drive-row interactive-row" onClick={onClick}>
       <span className="record-icon">
@@ -168,12 +172,12 @@ export function DriveRow({
       </span>
       <div className="record-main">
         <strong>
-          {d.start}
+          {demo ? t(d.start) : d.start}
           <span className="route-arrow">→</span>
-          {d.end}
+          {demo ? t(d.end) : d.end}
         </strong>
         <small>
-          {dateLabel(d.date, true)} · {fmt(d.duration, 0)} 分钟
+          {dateLabel(d.date, true)} · {fmt(d.duration, 0)} {t('分钟')}{' '}
         </small>
       </div>
       <div className="record-number">
@@ -189,12 +193,16 @@ export function ChargeRow({
   onClick,
   currency,
   electricityPrice,
+  demo = false,
 }: {
   charge: Charge;
   onClick: () => void;
   currency: string;
   electricityPrice: number | null;
+  demo?: boolean;
 }) {
+  const { t } = useI18n();
+  const { fmt, dateLabel } = useLocaleFormat();
   const cost = chargeCost(c, electricityPrice);
   return (
     <button className="drive-row interactive-row" onClick={onClick}>
@@ -202,10 +210,10 @@ export function ChargeRow({
         <Zap size={18} />
       </span>
       <div className="record-main">
-        <strong>{c.location}</strong>
+        <strong>{demo ? t(c.location) : c.location}</strong>
         <small>
           {dateLabel(c.date)} · {fmt(c.startBattery, 0)}% →{' '}
-          {fmt(c.endBattery, 0)}% · {fmt(c.duration, 0)} 分钟
+          {fmt(c.endBattery, 0)}% · {fmt(c.duration, 0)} {t('分钟')}{' '}
         </small>
       </div>
       <div className="record-number">
@@ -213,8 +221,8 @@ export function ChargeRow({
         <small>
           kWh ·{' '}
           {cost.value == null
-            ? '费用未记录'
-            : `${cost.estimated ? '估算 ' : ''}${currency} ${fmt(cost.value, 2)}`}
+            ? t('费用未记录')
+            : `${cost.estimated ? t('估算 ') : ''}${currency} ${fmt(cost.value, 2)}`}
         </small>
       </div>
       <ChevronRight className="faint" size={16} />
@@ -238,16 +246,26 @@ export function Overview({
   onDrive: (d: Drive) => void;
   onCharge: (c: Charge) => void;
 }) {
+  const { t, language } = useI18n();
+  const { fmt, dateLabel } = useLocaleFormat();
   const stats = summarize(data, days);
+  const demo = data.status.locationSource === 'demo';
   const recent = recentDrivingSummary(data, days);
   const consumptionNote =
     stats.consumption === null
       ? stats.driveCount
-        ? '暂无完整能耗记录'
-        : '所选时段无已完成行程'
+        ? t('暂无完整能耗记录')
+        : t('所选时段无已完成行程')
       : stats.consumptionDriveCount === undefined
-        ? '按可用记录加权估算'
-        : `按 ${stats.consumptionDriveCount} 条完整记录计算${stats.consumptionExcludedDriveCount ? ` · ${stats.consumptionExcludedDriveCount} 条暂未计入` : ''}${stats.powerEstimatedDriveCount ? ' · 含功率估算' : ''}`;
+        ? t('按可用记录加权估算')
+        : t(
+            '按 {0} 条完整记录计算{1}{2}',
+            stats.consumptionDriveCount,
+            stats.consumptionExcludedDriveCount
+              ? t(' · {0} 条暂未计入', stats.consumptionExcludedDriveCount)
+              : '',
+            stats.powerEstimatedDriveCount ? t(' · 含功率估算') : '',
+          );
   const s = data.status;
   const last = data.charges[0];
   const costs = chargingCostSummary(data, days, electricityPrice);
@@ -260,33 +278,35 @@ export function Overview({
       {/* 1. Compact fixed 30-day summary glass strip */}
       <section
         className="overview-monthly-strip panel"
-        aria-label="近30天驾驶统计"
+        aria-label={t('近30天驾驶统计')}
       >
         <div className="monthly-strip-cell">
           <span className="monthly-strip-label">
-            <Route size={14} />
-            近 30 天行程总数
+            <Route size={14} /> {t('近 30 天行程总数')}{' '}
           </span>
           <strong className="monthly-strip-value">
             {fmt(recent?.driveCount, 0)}
-            <span>次</span>
+            <span>{t('次')}</span>
           </strong>
           {!recent && (
-            <small className="monthly-strip-warn">服务需升级以读取合计</small>
+            <small className="monthly-strip-warn">
+              {t('服务需升级以读取合计')}
+            </small>
           )}
         </div>
         <span className="monthly-strip-divider" aria-hidden="true" />
         <div className="monthly-strip-cell">
           <span className="monthly-strip-label">
-            <Gauge size={14} />
-            近 30 天总里程
+            <Gauge size={14} /> {t('近 30 天总里程')}{' '}
           </span>
           <strong className="monthly-strip-value">
             {fmt(recent?.distance)}
             <span>km</span>
           </strong>
           {!recent && (
-            <small className="monthly-strip-warn">服务需升级以读取合计</small>
+            <small className="monthly-strip-warn">
+              {t('服务需升级以读取合计')}
+            </small>
           )}
         </div>
       </section>
@@ -296,7 +316,7 @@ export function Overview({
         <section className="vehicle-panel vehicle-panel-compact">
           <div className="vehicle-hero-row">
             <div>
-              <span className="section-kicker">已记录电量</span>
+              <span className="section-kicker">{t('已记录电量')}</span>
               <div className="vehicle-power-line">
                 <div className="battery-number">
                   {fmt(s.battery, 0)}
@@ -304,25 +324,29 @@ export function Overview({
                 </div>
                 <div className="vehicle-range-inline">
                   <strong>{fmt(s.range, 0)}</strong>
-                  <span>km 续航</span>
+                  <span>{t('km 续航')}</span>
                 </div>
               </div>
             </div>
             <div className="vehicle-badges">
               <span className="status-pill">
                 <StatusIcon size={13} />
-                {stateLabels[s.state] ?? s.state}
+                {t(stateLabels[s.state] ?? s.state)}
               </span>
               <span className="status-pill is-subtle">
                 <ShieldCheck size={13} />
-                {s.locked == null ? '锁车 —' : s.locked ? '已锁车' : '未锁车'}
+                {s.locked == null
+                  ? t('锁车 —')
+                  : s.locked
+                    ? t('已锁车')
+                    : t('未锁车')}
               </span>
             </div>
           </div>
 
           <Progress
             value={s.battery ?? 0}
-            aria-label="车辆电量"
+            aria-label={t('车辆电量')}
             className="battery-progress"
           />
 
@@ -331,13 +355,18 @@ export function Overview({
               <MapPin size={14} />
               <span className="vehicle-fact-text">
                 <strong>
-                  {s.location ||
+                  {(s.location && (demo ? t(s.location) : s.location)) ||
                     (s.coordinates
                       ? `${s.coordinates.latitude.toFixed(4)}°, ${s.coordinates.longitude.toFixed(4)}°`
-                      : '暂无位置')}
+                      : t('暂无位置'))}
                 </strong>
                 <small>
-                  {telemetryLabel(s.locationSource, s.locationRecordedAt)}
+                  {telemetryLabel(
+                    s.locationSource,
+                    s.locationRecordedAt,
+                    t,
+                    language,
+                  )}
                 </small>
               </span>
             </div>
@@ -345,23 +374,25 @@ export function Overview({
               <Thermometer size={14} />
               <span className="vehicle-fact-text">
                 <strong>
-                  内 {fmt(s.insideTemp, 0)}° · 外 {fmt(s.outsideTemp, 0)}°
+                  {' '}
+                  {t('内')} {fmt(s.insideTemp, 0)}
+                  {t('° · 外')} {fmt(s.outsideTemp, 0)}°
                 </strong>
-                <small>车内外温度</small>
+                <small>{t('车内外温度')}</small>
               </span>
             </div>
             <div className="vehicle-fact-item">
               <Battery size={14} />
               <span className="vehicle-fact-text">
-                <strong>{s.version || '版本 —'}</strong>
+                <strong>{s.version || t('版本 —')}</strong>
                 <small>
                   {hasTires
-                    ? `胎压 ${s.tires.map((v) => fmt(v, 1)).join('/')}`
+                    ? t('胎压 {0}', s.tires.map((v) => fmt(v, 1)).join('/'))
                     : s.sentry == null
-                      ? '哨兵 未上报'
+                      ? t('哨兵 未上报')
                       : s.sentry
-                        ? '哨兵 开启'
-                        : '哨兵 关闭'}
+                        ? t('哨兵 开启')
+                        : t('哨兵 关闭')}
                 </small>
               </span>
             </div>
@@ -372,39 +403,38 @@ export function Overview({
         <div className="metrics-grid metrics-grid-compact">
           <Metric
             icon={Gauge}
-            label={`近 ${days} 天平均能耗`}
+            label={t('近 {0} 天平均能耗', days)}
             value={fmt(stats.consumption)}
             unit="kWh/100km"
             note={consumptionNote}
             help={
               <>
-                按能耗估算完整的行程计算：净耗电合计 ÷ 对应行程里程合计 ×
-                100，不是各次能耗的简单平均。 优先使用 TeslaMate
-                的额定续航与能耗系数；缺少时采用与行程详情相同的功率积分。存在功率缺口的片段不参与全程平均，0
-                和负净耗电保留。 顶部行程数和总里程始终统计近 30
-                天的全部已完成行程，不受这里的时间筛选或列表分页影响。
+                {' '}
+                {t(
+                  '按能耗估算完整的行程计算：净耗电合计 ÷ 对应行程里程合计 × 100，不是各次能耗的简单平均。 优先使用 TeslaMate 的额定续航与能耗系数；缺少时采用与行程详情相同的功率积分。存在功率缺口的片段不参与全程平均，0 和负净耗电保留。 顶部行程数和总里程始终统计近 30 天的全部已完成行程，不受这里的时间筛选或列表分页影响。',
+                )}{' '}
               </>
             }
           />
           <Metric
             icon={Zap}
-            label="充入电量"
+            label={t('充入电量')}
             value={fmt(stats.energy)}
             unit="kWh"
-            note={`${stats.chargeCount} 次充电`}
+            note={t('{0} 次充电', stats.chargeCount)}
           />
           <Metric
             icon={ChartNoAxesCombined}
-            label="充电费用"
+            label={t('充电费用')}
             value={`${currency}${fmt(costs.value, 2)}`}
             note={
               costs.needsServerUpdate
-                ? '需升级服务以合计估算'
+                ? t('需升级服务以合计估算')
                 : [
                     costs.estimated
-                      ? `含 ${costs.estimated} 次估算`
-                      : '已记录合计',
-                    costs.missing ? `${costs.missing} 次缺失` : '',
+                      ? t('含 {0} 次估算', costs.estimated)
+                      : t('已记录合计'),
+                    costs.missing ? t('{0} 次缺失', costs.missing) : '',
                   ]
                     .filter(Boolean)
                     .join(' · ')
@@ -412,10 +442,10 @@ export function Overview({
           />
           <Metric
             icon={Route}
-            label="累计里程"
+            label={t('累计里程')}
             value={fmt(s.odometer, 0)}
             unit="km"
-            note="里程表读数"
+            note={t('里程表读数')}
           />
         </div>
       </div>
@@ -424,14 +454,14 @@ export function Overview({
       <section className="journey-panel journey-panel-compact panel">
         <div className="panel-top">
           <div className="journey-head-inline">
-            <span className="section-kicker">驾驶里程</span>
+            <span className="section-kicker">{t('驾驶里程')}</span>
             <div className="chart-headline">
               {fmt(stats.distance)}
               <span>km</span>
             </div>
           </div>
           <span className="muted-badge">
-            {stats.driveCount} 次 · 近 {days} 天
+            {t('{0} 次 · 近 {1} 天', stats.driveCount, days)}{' '}
           </span>
         </div>
         {stats.driveCount ? <MileageChart rows={stats.daily} /> : <NoData />}
@@ -441,15 +471,20 @@ export function Overview({
       <div className="lower-grid">
         <section className="panel">
           <SectionTitle
-            title="最近行程"
-            action="全部行程"
+            title={t('最近行程')}
+            action={t('全部行程')}
             onClick={() => onNavigate('drives')}
           />
           {data.drives.length ? (
             data.drives
               .slice(0, 3)
               .map((d) => (
-                <DriveRow key={d.id} drive={d} onClick={() => onDrive(d)} />
+                <DriveRow
+                  key={d.id}
+                  drive={d}
+                  demo={demo}
+                  onClick={() => onDrive(d)}
+                />
               ))
           ) : (
             <NoData />
@@ -457,8 +492,8 @@ export function Overview({
         </section>
         <section className="panel last-charge">
           <SectionTitle
-            title="最近充电"
-            action={last ? '查看详情' : undefined}
+            title={t('最近充电')}
+            action={last ? t('查看详情') : undefined}
             onClick={() => last && onCharge(last)}
           />
           {last ? (
@@ -468,9 +503,9 @@ export function Overview({
                   <Zap size={23} />
                 </span>
                 <div>
-                  <strong>{last.location}</strong>
+                  <strong>{demo ? t(last.location) : last.location}</strong>
                   <p className="subtle">
-                    {fmt(last.duration, 0)} 分钟 · {dateLabel(last.date)}
+                    {fmt(last.duration, 0)} {t('分钟 ·')} {dateLabel(last.date)}
                   </p>
                 </div>
               </div>
@@ -478,23 +513,26 @@ export function Overview({
                 <span>{fmt(last.startBattery, 0)}%</span>
                 <Progress
                   value={last.endBattery ?? 0}
-                  aria-label="充电结束电量"
+                  aria-label={t('充电结束电量')}
                   className="charge-meter"
                 />
                 <strong>{fmt(last.endBattery, 0)}%</strong>
               </div>
               <div className="charge-bottom">
                 <div>
-                  <small>充入电量</small>
+                  <small>{t('充入电量')}</small>
                   <strong>
                     {fmt(last.energy)} <span>kWh</span>
                   </strong>
                 </div>
                 <div>
-                  <small>本次费用{lastCost?.estimated ? ' · 估算' : ''}</small>
+                  <small>
+                    {t('本次费用')}
+                    {lastCost?.estimated ? t(' · 估算') : ''}
+                  </small>
                   <strong>
                     {lastCost?.value == null
-                      ? '未记录'
+                      ? t('未记录')
                       : `${currency} ${fmt(lastCost.value, 2)}`}
                   </strong>
                 </div>
@@ -509,6 +547,8 @@ export function Overview({
   );
 }
 export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
+  const { t, language } = useI18n();
+  const { fmt } = useLocaleFormat();
   const stats = summarize(data, days);
   const history = data.battery.filter(
     (b) => new Date(b.date + 'T23:59:59+08:00') >= stats.since,
@@ -516,7 +556,8 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
   const allFullRanges = data.battery
     .map((b) => b.range)
     .filter((n) => Number.isFinite(n) && n > 0);
-  const latestFull = history.at(-1)?.range ?? data.battery.at(-1)?.range ?? null;
+  const latestFull =
+    history.at(-1)?.range ?? data.battery.at(-1)?.range ?? null;
   const peakFull = allFullRanges.length ? Math.max(...allFullRanges) : null;
   const retentionPct =
     latestFull !== null && peakFull !== null && peakFull > 0
@@ -540,7 +581,8 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
   let startSocSum = 0;
   let endSocSum = 0;
   for (const c of windowCharges) {
-    const avgKw = c.duration > 0 && c.energy > 0 ? c.energy / (c.duration / 60) : 0;
+    const avgKw =
+      c.duration > 0 && c.energy > 0 ? c.energy / (c.duration / 60) : 0;
     if (avgKw >= 22) {
       dcCount += 1;
       dcEnergy += c.energy;
@@ -571,15 +613,17 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
     usedSum > 0 && addedSum > 0
       ? Math.min(100, Math.round((addedSum / usedSum) * 100))
       : null;
-  const avgStartSoc = socPairCount ? Math.round(startSocSum / socPairCount) : null;
+  const avgStartSoc = socPairCount
+    ? Math.round(startSocSum / socPairCount)
+    : null;
   const avgEndSoc = socPairCount ? Math.round(endSocSum / socPairCount) : null;
 
   const socVal = Math.max(0, Math.min(100, data.status.battery ?? 0));
   const tireLabels = [
-    { pos: '左前', code: 'FL' },
-    { pos: '右前', code: 'FR' },
-    { pos: '左后', code: 'RL' },
-    { pos: '右后', code: 'RR' },
+    { pos: t('左前'), code: 'FL' },
+    { pos: t('右前'), code: 'FR' },
+    { pos: t('左后'), code: 'RL' },
+    { pos: t('右后'), code: 'RR' },
   ];
 
   return (
@@ -589,7 +633,7 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
         <div className="battery-hero-top">
           <div className="battery-hero-soc">
             <span className="section-kicker">
-              <Battery size={14} /> 电池状态
+              <Battery size={14} /> {t('电池状态')}{' '}
             </span>
             <div className="battery-hero-readout">
               <strong>
@@ -597,23 +641,26 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
                 <em>%</em>
               </strong>
               <span className="battery-hero-range">
-                {fmt(data.status.range, 0)} km 额定
+                {fmt(data.status.range, 0)} {t('km 额定')}{' '}
               </span>
             </div>
           </div>
           <div className="battery-hero-full">
-            <span className="state-pill">
+            <span className="status-pill">
               <Moon size={12} />
-              {stateLabels[data.status.state] ?? '已休眠'}
+              <span>
+                {t(stateLabels[data.status.state] ?? data.status.state)}
+              </span>
             </span>
             <div className="battery-full-meta">
-              <small>满电估算</small>
+              <small>{t('满电估算')}</small>
               <strong>
                 {fmt(latestFull, 0)} <em>km</em>
               </strong>
               {retentionPct !== null && (
                 <span className="battery-retention-pill">
-                  峰值比 {fmt(retentionPct, 1)}%
+                  {' '}
+                  {t('峰值比')} {fmt(retentionPct, 1)}%
                 </span>
               )}
             </div>
@@ -621,7 +668,10 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
         </div>
 
         <div className="battery-gauge-wrap">
-          <div className="battery-gauge-track" aria-label={`当前电量 ${fmt(data.status.battery, 0)}%`}>
+          <div
+            className="battery-gauge-track"
+            aria-label={t('当前电量 {0}%', fmt(data.status.battery, 0))}
+          >
             <div
               className="battery-gauge-fill"
               style={{ width: `${socVal}%` }}
@@ -632,32 +682,32 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
           <div className="battery-gauge-scale">
             <span>0%</span>
             <span>20%</span>
-            <span>80% 推荐</span>
+            <span>{t('80% 推荐')}</span>
             <span>100%</span>
           </div>
         </div>
 
         <div className="battery-hero-strip">
           <div>
-            <small>历史峰值</small>
+            <small>{t('历史峰值')}</small>
             <strong>
               {fmt(peakFull, 0)} <em>km</em>
             </strong>
           </div>
           <div>
-            <small>充电效率</small>
+            <small>{t('充电效率')}</small>
             <strong>
               {chargeEfficiency !== null ? `${chargeEfficiency}%` : '—'}
             </strong>
           </div>
           <div>
-            <small>近 {days} 天充电</small>
+            <small>{t('近 {0} 天充电', days)}</small>
             <strong>
-              {totalChargeCount} <em>次</em>
+              {totalChargeCount} <em>{t('次')}</em>
             </strong>
           </div>
           <div>
-            <small>累计里程</small>
+            <small>{t('累计里程')}</small>
             <strong>
               {fmt(data.status.odometer, 0)} <em>km</em>
             </strong>
@@ -670,13 +720,18 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
         <section className="panel battery-insight-card">
           <div className="battery-card-head">
             <span className="section-kicker">
-              <Zap size={13} /> 快慢充结构
+              <Zap size={13} /> {t('快慢充结构')}{' '}
             </span>
-            <span className="muted-badge">近 {days} 天 · {totalChargeCount} 次</span>
+            <span className="muted-badge">
+              {t('近 {0} 天 · {1} 次', days, totalChargeCount)}
+            </span>
           </div>
           {totalChargeCount > 0 ? (
             <>
-              <div className="battery-ratio-bar" aria-label="交流慢充与直流快充比例">
+              <div
+                className="battery-ratio-bar"
+                aria-label={t('交流慢充与直流快充比例')}
+              >
                 {acPct > 0 && (
                   <span
                     className="battery-ratio-ac"
@@ -693,25 +748,29 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
               <div className="battery-ratio-legend">
                 <div>
                   <span className="legend-dot is-ac" />
-                  <span>交流慢充</span>
+                  <span>{t('交流慢充')}</span>
                   <strong>{acPct}%</strong>
                   <small>
-                    {acCount} 次 · {fmt(acEnergy, 0)} kWh
+                    {acCount} {t('次 ·')} {fmt(acEnergy, 0)} kWh
                   </small>
                 </div>
                 <div>
                   <span className="legend-dot is-dc" />
-                  <span>直流快充</span>
+                  <span>{t('直流快充')}</span>
                   <strong>{dcPct}%</strong>
                   <small>
-                    {dcCount} 次 · {fmt(dcEnergy, 0)} kWh
+                    {dcCount} {t('次 ·')} {fmt(dcEnergy, 0)} kWh
                   </small>
                 </div>
               </div>
             </>
           ) : (
-            <p className="subtle" style={{ margin: '10px 0 0', fontSize: '0.82rem' }}>
-              近 {days} 天暂无充电记录
+            <p
+              className="subtle"
+              style={{ margin: '10px 0 0', fontSize: '0.82rem' }}
+            >
+              {' '}
+              {t('近 {0} 天暂无充电记录', days)}{' '}
             </p>
           )}
         </section>
@@ -719,13 +778,13 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
         <section className="panel battery-insight-card">
           <div className="battery-card-head">
             <span className="section-kicker">
-              <Gauge size={13} /> 充放电能效
+              <Gauge size={13} /> {t('充放电能效')}{' '}
             </span>
-            <span className="muted-badge">近 {days} 天</span>
+            <span className="muted-badge">{t('近 {0} 天', days)}</span>
           </div>
           <div className="battery-eff-list">
             <div className="battery-eff-row">
-              <span>常用充电区间</span>
+              <span>{t('常用充电区间')}</span>
               <strong>
                 {avgStartSoc !== null && avgEndSoc !== null
                   ? `${avgStartSoc}% → ${avgEndSoc}%`
@@ -733,7 +792,7 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
               </strong>
             </div>
             <div className="battery-eff-row">
-              <span>充入 / 电网用电</span>
+              <span>{t('充入 / 电网用电')}</span>
               <strong>
                 {addedSum > 0
                   ? `${fmt(addedSum, 0)} / ${fmt(usedSum, 0)} kWh`
@@ -741,7 +800,7 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
               </strong>
             </div>
             <div className="battery-eff-row">
-              <span>平均驾驶能耗</span>
+              <span>{t('平均驾驶能耗')}</span>
               <strong>
                 {stats.consumption !== null
                   ? `${fmt(stats.consumption, 1)} kWh/100`
@@ -757,10 +816,14 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
         <div className="battery-card-head">
           <div className="detail-module-title">
             <span className="section-kicker" style={{ margin: 0 }}>
-              满电额定续航趋势
+              {' '}
+              {t('满电额定续航趋势')}{' '}
             </span>
-            <DetailHelp title="满电额定续航估算">
-              使用充电结束电量 ≥ 50% 的记录按比例换算。这不是电池健康检测结果，温度、BMS 校准和充电结束电量都会影响估算，短期波动不能直接判断衰减。
+            <DetailHelp title={t('满电额定续航估算')}>
+              {' '}
+              {t(
+                '使用充电结束电量 ≥ 50% 的记录按比例换算。这不是电池健康检测结果，温度、BMS 校准和充电结束电量都会影响估算，短期波动不能直接判断衰减。',
+              )}{' '}
             </DetailHelp>
           </div>
           {periodMin !== null && periodMax !== null && (
@@ -772,7 +835,10 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
         {history.length ? (
           <ChartContainer
             config={{
-              range: { label: '满电额定续航 km', color: 'var(--chart-color)' },
+              range: {
+                label: t('满电额定续航 km'),
+                color: 'var(--chart-color)',
+              },
             }}
             className="battery-chart battery-chart-compact"
           >
@@ -806,7 +872,7 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
             </AreaChart>
           </ChartContainer>
         ) : (
-          <NoData title="还没有足够的充电记录" />
+          <NoData title={t('还没有足够的充电记录')} />
         )}
       </section>
 
@@ -814,10 +880,10 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
       <section className="panel battery-vehicle-card">
         <div className="battery-card-head">
           <span className="section-kicker">
-            <Car size={14} /> 四轮胎压与车辆硬件
+            <Car size={14} /> {t('四轮胎压与车辆硬件')}{' '}
           </span>
           <span className="muted-badge">
-            {data.status.version || '版本未记录'}
+            {data.status.version || t('版本未记录')}
           </span>
         </div>
 
@@ -841,6 +907,8 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
                   {telemetryLabel(
                     data.status.tireSources?.[i],
                     data.status.tiresRecordedAt?.[i],
+                    t,
+                    language,
                   )}
                 </span>
               </div>
@@ -851,28 +919,29 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
         <div className="battery-hw-strip">
           <div className="battery-hw-item">
             <small>
-              <ShieldCheck size={12} /> 哨兵 / 锁车
+              <ShieldCheck size={12} /> {t('哨兵 / 锁车')}{' '}
             </small>
             <strong>
               {data.status.sentry == null
-                ? '哨兵未知'
+                ? t('哨兵未知')
                 : data.status.sentry
-                  ? '哨兵已开'
-                  : '哨兵关闭'}
+                  ? t('哨兵已开')
+                  : t('哨兵关闭')}
               {' · '}
               {data.status.locked == null
-                ? '锁车未知'
+                ? t('锁车未知')
                 : data.status.locked
-                  ? '已锁车'
-                  : '未锁车'}
+                  ? t('已锁车')
+                  : t('未锁车')}
             </strong>
           </div>
           <div className="battery-hw-item">
             <small>
-              <Thermometer size={12} /> 车内 / 车外温度
+              <Thermometer size={12} /> {t('车内 / 车外温度')}{' '}
             </small>
             <strong>
-              {fmt(data.status.insideTemp, 0)}°C / {fmt(data.status.outsideTemp, 0)}°C
+              {fmt(data.status.insideTemp, 0)}°C /{' '}
+              {fmt(data.status.outsideTemp, 0)}°C
             </strong>
           </div>
         </div>

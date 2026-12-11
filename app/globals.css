@@ -250,7 +250,50 @@ strong {
   display: none;
 }
 .header-right {
+  --header-control-size: 44px;
   justify-self: end;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.header-language {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--header-control-size);
+  height: var(--header-control-size);
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
+  color: var(--muted-foreground);
+}
+.header-language:hover,
+.header-language[aria-expanded='true'] {
+  color: var(--primary);
+  background: var(--popover);
+}
+.header-language:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.header-language-menu [role='menuitemradio'] {
+  min-height: 36px;
+}
+.header-language-error {
+  position: absolute;
+  z-index: 49;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max-content;
+  max-width: min(250px, 70vw);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--popover);
+  color: var(--destructive);
+  font-size: 0.8125rem;
 }
 .demo-pill,
 .connected-pill {
@@ -276,6 +319,10 @@ strong {
 button.demo-pill,
 button.connected-pill {
   min-height: 44px;
+}
+.header-right > :is(.demo-pill, .connected-pill) {
+  height: var(--header-control-size);
+  min-height: 0;
 }
 .connected-pill {
   color: var(--battery-color);
@@ -439,7 +486,11 @@ h1 {
   gap: 5px;
   font-size: 0.75rem;
   color: var(--muted-foreground);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+.monthly-strip-label svg,
+.records-summary-label svg {
+  flex-shrink: 0;
 }
 .monthly-strip-value {
   font-size: 1.45rem;
@@ -549,27 +600,23 @@ h1 {
   margin-top: 2px;
   color: var(--primary);
   opacity: 0.85;
+  flex-shrink: 0;
 }
 .vehicle-fact-text {
   display: flex;
   flex-direction: column;
   min-width: 0;
   line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 .vehicle-fact-text strong {
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--foreground);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .vehicle-fact-text small {
   font-size: 0.72rem;
   color: var(--muted-foreground);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   margin-top: 2px;
 }
 .metrics-grid-compact {
@@ -1138,7 +1185,9 @@ h2 {
   font-weight: 550;
   color: var(--muted-foreground);
   cursor: pointer;
-  white-space: nowrap;
+  min-width: 0;
+  line-height: 1.2;
+  white-space: normal;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition: color 0.18s ease;
@@ -1150,6 +1199,13 @@ h2 {
 .settings-top-tab:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: -2px;
+}
+.settings-top-tab > span:first-of-type {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.settings-top-tab > svg {
+  flex-shrink: 0;
 }
 .settings-tab-dot {
   width: 6px;
@@ -1182,7 +1238,8 @@ h2 {
   align-items: center;
   gap: 8px;
   font-size: 0.92rem;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .settings-status-dot {
   width: 8px;
@@ -1198,9 +1255,8 @@ h2 {
 .settings-status-meta {
   font-size: 0.8rem;
   color: var(--muted-foreground);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-align: end;
   max-width: 58%;
 }
 .settings-panel .mode-switcher {
@@ -1210,10 +1266,12 @@ h2 {
 }
 .settings-panel .mode-switcher button {
   min-height: 36px;
-  padding: 0 6px;
+  min-width: 0;
+  padding: 4px 6px;
   font-size: 0.83rem;
   gap: 5px;
-  white-space: nowrap;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
   border-radius: 10px;
 }
 .settings-panel .connect-form {
@@ -1245,6 +1303,10 @@ h2 {
   margin-top: 8px;
 }
 .settings-panel .form-actions button {
+  height: auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   min-height: 40px;
   padding-inline: 16px;
 }
@@ -1819,9 +1881,7 @@ h2 {
   letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
   color: var(--foreground);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .detail-kpi-cell strong.is-good {
   color: var(--battery-color);
@@ -1837,9 +1897,7 @@ h2 {
   display: block;
   font-size: 0.7rem;
   color: var(--muted-foreground);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .detail-chart-card {
   padding: 12px 14px 14px;
@@ -1853,12 +1911,14 @@ h2 {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
   margin-bottom: 10px;
 }
 .detail-chart-tabs {
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  flex-wrap: wrap;
   padding: 3px;
   border-radius: 999px;
   background: var(--secondary);
@@ -1873,7 +1933,7 @@ h2 {
   font-weight: 550;
   color: var(--muted-foreground);
   cursor: pointer;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   transition: background 0.16s ease, color 0.16s ease;
 }
 .detail-chart-tabs button.is-active {
@@ -2310,7 +2370,7 @@ h2 {
 .records-summary-strip {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr) 1px minmax(0, 1fr);
-  align-items: center;
+  align-items: stretch;
   padding: 13px 16px;
   border-radius: 22px;
 }
@@ -2333,7 +2393,8 @@ h2 {
   gap: 4px;
   font-size: 0.75rem;
   color: var(--muted-foreground);
-  white-space: nowrap;
+  flex: 1;
+  overflow-wrap: anywhere;
 }
 .records-summary-cell strong {
   font-size: 1.32rem;
@@ -2341,11 +2402,10 @@ h2 {
   line-height: 1.2;
   letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .records-summary-cell strong span {
+  display: inline-block;
   font-size: 0.72rem;
   font-weight: 450;
   color: var(--muted-foreground);
@@ -2355,11 +2415,10 @@ h2 {
 .records-summary-cell small {
   font-size: 0.72rem;
   color: var(--muted-foreground);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .records-summary-divider {
+  align-self: center;
   width: 1px;
   height: 36px;
   background: var(--border);
@@ -2737,6 +2796,9 @@ h2 {
   button.connected-pill {
     min-height: 34px;
     padding: 5px 10px;
+  }
+  .header-right {
+    --header-control-size: 34px;
   }
   .workspace {
     padding: 8px 0 calc(112px + env(safe-area-inset-bottom));
@@ -3298,9 +3360,9 @@ h2 {
   gap: 12px;
 }
 .battery-hero-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 12px;
 }
 .battery-hero-soc .section-kicker {
@@ -3333,6 +3395,7 @@ h2 {
   font-size: 0.88rem;
   font-weight: 600;
   color: var(--muted-foreground);
+  overflow-wrap: anywhere;
 }
 .battery-hero-full {
   display: flex;
@@ -3340,8 +3403,16 @@ h2 {
   align-items: flex-end;
   gap: 6px;
 }
+.battery-hero-full .status-pill {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.battery-hero-full .status-pill svg {
+  flex-shrink: 0;
+}
 .battery-full-meta {
   text-align: right;
+  overflow-wrap: anywhere;
 }
 .battery-full-meta small {
   display: block;
@@ -3416,9 +3487,7 @@ h2 {
   margin-top: 2px;
   font-size: 0.92rem;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .battery-hero-strip em {
   font-style: normal;
@@ -3576,9 +3645,7 @@ h2 {
   display: block;
   font-size: 0.68rem;
   color: var(--muted-foreground);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .battery-hw-strip {
   display: grid;
@@ -3878,6 +3945,9 @@ h2 {
     padding: 4px 10px;
     font-size: 0.78rem;
   }
+  .header-right {
+    --header-control-size: 32px;
+  }
   .workspace {
     width: 100%;
     max-width: 1200px;
@@ -4125,9 +4195,6 @@ h2 {
   .records-filter-pills button {
     padding: 5px 9px;
     font-size: 0.76rem;
-  }
-  .battery-hero-top {
-    flex-wrap: wrap;
   }
 }
 

@@ -1,4 +1,5 @@
 'use client';
+import { LanguageProvider, useI18n, useLocaleFormat } from '@/lib/i18n';
 import {
   useCallback,
   useEffect,
@@ -25,6 +26,7 @@ import {
 } from 'lucide-react';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { GlassNavigation } from './glass-navigation';
+import { LanguageMenu } from './language-menu';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -56,7 +58,7 @@ import {
   type AppUpdateCheckResult,
   type InstalledAppInfo,
 } from '@/lib/app-updater';
-import { makeDemo, dateLabel, type Dashboard, type CarInfo } from '@/lib/data';
+import { makeDemo, type Dashboard, type CarInfo } from '@/lib/data';
 import { registerSummaryTool } from '@/lib/webmcp';
 import { useDevicePreference } from '@/lib/preferences';
 import { restoreDevice, deviceSession } from '@/lib/device-session';
@@ -77,6 +79,7 @@ declare global {
             tab: string;
             locked: boolean;
             canGoBack?: boolean;
+            labels: Record<string, string>;
           }) => void;
         };
       };
@@ -114,12 +117,16 @@ export default function VoltLogApp() {
   );
   return (
     <QueryClientProvider client={client}>
-      <Application />
+      <LanguageProvider>
+        <Application />
+      </LanguageProvider>
     </QueryClientProvider>
   );
 }
 
 function Application() {
+  const { t } = useI18n();
+  const { dateLabel } = useLocaleFormat();
   const client = useQueryClient();
   const workspaceRef = useRef<HTMLElement | null>(null);
   const layout = useFoldableLayout();
@@ -260,14 +267,14 @@ function Application() {
       } catch (err) {
         if (options.manual) {
           setUpdateError(
-            err instanceof Error ? err.message : '检查更新失败，请稍后重试',
+            err instanceof Error ? err.message : t('检查更新失败，请稍后重试'),
           );
         }
       } finally {
         setUpdateChecking(false);
       }
     },
-    [connection, effectiveUpdateServer, ignoredUpdateVersion],
+    [connection, effectiveUpdateServer, ignoredUpdateVersion, t],
   );
 
   useEffect(() => {
@@ -287,7 +294,8 @@ function Application() {
   }, [booting, allowUpdateCheck, autoCheckUpdate, runUpdateCheck]);
   const query = useQuery({
     queryKey: ['dashboard', connection?.session, demoPreview, carId, days],
-    enabled: !booting && cars.length > 0 && (effectiveDemoAccess || !!connection),
+    enabled:
+      !booting && cars.length > 0 && (effectiveDemoAccess || !!connection),
     queryFn: async ({ signal }) =>
       connection
         ? api<Dashboard>(
@@ -435,18 +443,18 @@ function Application() {
   }
 
   const statusPillLabel = booting
-    ? '正在连接'
+    ? t('正在连接')
     : !connection
       ? localService
         ? demoPreview
-          ? '演示预览'
-          : '待连接'
-        : '演示数据'
+          ? t('演示预览')
+          : t('待连接')
+        : t('演示数据')
       : mode === 'grafana'
-        ? 'Grafana 直连'
+        ? t('Grafana 直连')
         : mode === 'saas'
-          ? '云服务'
-          : '已连接';
+          ? t('云服务')
+          : t('已连接');
 
   const nativeTabBar = useSyncExternalStore(
     subscribeNoop,
@@ -480,8 +488,13 @@ function Application() {
       tab,
       locked: navLocked,
       canGoBack: modalDetailOpen,
+      labels: Object.fromEntries([
+        ...nav.map(({ id, label }) => [id, t(label)]),
+        ['back', t('返回')],
+        ['backHint', t('关闭详情并返回主页面')],
+      ]),
     });
-  }, [nativeTabBar, tab, navLocked, modalDetailOpen]);
+  }, [nativeTabBar, tab, navLocked, modalDetailOpen, t]);
 
   useEffect(() => {
     if (!nativeTabBar || typeof window === 'undefined') return;
@@ -523,7 +536,9 @@ function Application() {
       style={
         keyboardHeight === undefined
           ? undefined
-          : ({ '--keyboard-viewport-height': `${keyboardHeight}px` } as CSSProperties)
+          : ({
+              '--keyboard-viewport-height': `${keyboardHeight}px`,
+            } as CSSProperties)
       }
       data-compact-height={layout.isCompactHeight ? 'true' : 'false'}
       data-split-master-detail={layout.splitMasterDetail ? 'true' : 'false'}
@@ -544,7 +559,7 @@ function Application() {
               setTab(navLocked ? 'settings' : 'overview');
             }}
             className="brand"
-            aria-label="TMate 首页"
+            aria-label={t('TMate 首页')}
           >
             <span className="brand-mark" aria-hidden="true" />
             TMate
@@ -563,6 +578,7 @@ function Application() {
             />
           )}
           <div className="header-right">
+            <LanguageMenu />
             <button
               className={connection ? 'connected-pill' : 'demo-pill'}
               onClick={() => setTab('settings')}
@@ -576,8 +592,8 @@ function Application() {
           {booting ? (
             <div className="connection-intro panel" aria-live="polite">
               <RefreshCw className="refresh-spin" size={24} />
-              <h2>正在连接数据源</h2>
-              <p className="subtle">检查此设备的连接状态…</p>
+              <h2>{t('正在连接数据源')}</h2>
+              <p className="subtle">{t('检查此设备的连接状态…')}</p>
             </div>
           ) : (
             <>
@@ -587,8 +603,8 @@ function Application() {
                 <div>
                   <h1>
                     {tab === 'overview'
-                      ? '车辆概览'
-                      : nav.find((n) => n.id === tab)?.label}
+                      ? t('车辆概览')
+                      : t(nav.find((n) => n.id === tab)?.label ?? '')}
                   </h1>
                   <div className="car-picker">
                     {cars.length > 0 && (
@@ -596,21 +612,29 @@ function Application() {
                         value={String(carId)}
                         onValueChange={(v) => v && chooseCar(Number(v))}
                       >
-                        <SelectTrigger aria-label="切换车辆">
+                        <SelectTrigger aria-label={t('切换车辆')}>
                           <SelectValue>
-                            {selected?.name} · Model {selected?.model}
+                            {selected &&
+                              (connection
+                                ? selected.name
+                                : t(selected.name))}{' '}
+                            · Model {selected?.model}
                           </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                           {cars.map((c) => (
                             <SelectItem key={c.id} value={String(c.id)}>
-                              {c.name} · Model {c.model}
+                              {connection ? c.name : t(c.name)} · Model{' '}
+                              {c.model}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     )}
-                    <span className="car-trim">{selected?.trim}</span>
+                    <span className="car-trim">
+                      {selected &&
+                        (connection ? selected.trim : t(selected.trim))}
+                    </span>
                   </div>
                 </div>
                 <div
@@ -619,15 +643,15 @@ function Application() {
                 >
                   <Select value={days} onValueChange={(v) => v && setDays(v)}>
                     <SelectTrigger
-                      aria-label="统计时间范围"
+                      aria-label={t('统计时间范围')}
                       tabIndex={tab === 'settings' ? -1 : undefined}
                     >
-                      <SelectValue>最近 {days} 天</SelectValue>
+                      <SelectValue>{t('最近 {0} 天', days)}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {['7', '30', '90'].map((d) => (
                         <SelectItem key={d} value={d}>
-                          最近 {d} 天
+                          {t('最近 {0} 天', d)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -638,7 +662,7 @@ function Application() {
                     onClick={refresh}
                     disabled={query.isFetching || !cars.length}
                     tabIndex={tab === 'settings' ? -1 : undefined}
-                    aria-label="刷新数据"
+                    aria-label={t('刷新数据')}
                   >
                     <RefreshCw
                       size={17}
@@ -647,21 +671,24 @@ function Application() {
                   </Button>
                 </div>
               </div>
-              <output className="refresh-status">{refreshNote}</output>
+              <output className="refresh-status">{t(refreshNote)}</output>
               {connectionNote && (
                 <p className="error-message" role="alert">
-                  {connectionNote}
+                  {t(connectionNote)}
                 </p>
               )}
               {query.isError && tab !== 'settings' && (
                 <div className="error-banner" role="alert">
                   <AlertCircle size={18} />
                   <div>
-                    {query.error.message}
-                    {data && <p>当前展示上次成功读取的数据，请稍后刷新。</p>}
+                    {t(query.error.message)}
+                    {data && (
+                      <p>{t('当前展示上次成功读取的数据，请稍后刷新。')}</p>
+                    )}
                   </div>
                   <Button variant="outline" onClick={() => setTab('settings')}>
-                    检查连接
+                    {' '}
+                    {t('检查连接')}{' '}
                   </Button>
                 </div>
               )}
@@ -669,15 +696,20 @@ function Application() {
                 cars.length > 0 &&
                 tab !== 'settings' &&
                 query.isPending && (
-                  <div className="loading-grid" aria-label="正在读取车辆数据">
+                  <div
+                    className="loading-grid"
+                    aria-label={t('正在读取车辆数据')}
+                  >
                     <Skeleton className="h-80" />
                     <Skeleton className="h-80" />
                   </div>
                 )}
               {!cars.length && tab !== 'settings' && (
                 <NoData
-                  title="还没有车辆"
-                  note="数据源已连接，但尚未读取到车辆记录。完成车辆采集后，请在设置重新连接。"
+                  title={t('还没有车辆')}
+                  note={t(
+                    '数据源已连接，但尚未读取到车辆记录。完成车辆采集后，请在设置重新连接。',
+                  )}
                 />
               )}
               <div
@@ -835,21 +867,21 @@ function Application() {
                   {!connection
                     ? localService
                       ? demoPreview
-                        ? '离线演示预览 · 未连接车辆'
-                        : 'TMate · 等待连接数据源'
-                      : '演示模式 · 未连接车辆'
+                        ? t('离线演示预览 · 未连接车辆')
+                        : t('TMate · 等待连接数据源')
+                      : t('演示模式 · 未连接车辆')
                     : mode === 'grafana'
-                      ? 'Grafana 直连 · 每 60 秒刷新'
+                      ? t('Grafana 直连 · 每 60 秒刷新')
                       : mode === 'saas'
                         ? data?.status.live
-                          ? 'TMate 云服务实时 · 每 60 秒刷新'
-                          : 'TMate 云服务 · 每 60 秒刷新'
+                          ? t('TMate 云服务实时 · 每 60 秒刷新')
+                          : t('TMate 云服务 · 每 60 秒刷新')
                         : data?.status.live
-                          ? 'MQTT 已连接 · 每 60 秒刷新'
-                          : '历史记录 · 每 60 秒刷新'}
+                          ? t('MQTT 已连接 · 每 60 秒刷新')
+                          : t('历史记录 · 每 60 秒刷新')}
                   {connection &&
                     data?.asOf &&
-                    ` · 读取于 ${dateLabel(data.asOf, true)}`}
+                    t(' · 读取于 {0}', dateLabel(data.asOf, true))}
                 </span>
                 <span>
                   TMate <span className="footer-divider">/</span> Powered by
@@ -859,10 +891,22 @@ function Application() {
               {connection && data && tab === 'overview' && (
                 <p className="freshness-note">
                   {data.status.live
-                    ? '实时状态可能包含保留消息；车辆休眠时数据不会持续更新。'
+                    ? t(
+                        '实时状态可能包含保留消息；车辆休眠时数据不会持续更新。',
+                      )
                     : mode === 'grafana'
-                      ? `电量记录时间：${data.status.updatedAt ? dateLabel(data.status.updatedAt, true) : '未提供'}。当前直接读取你的 Grafana / TeslaMate 历史记录。`
-                      : `电量记录时间：${data.status.updatedAt ? dateLabel(data.status.updatedAt, true) : '未提供'}。连接实时通道可补充锁车、胎压与哨兵状态。`}
+                      ? t(
+                          '电量记录时间：{0}。当前直接读取你的 Grafana / TeslaMate 历史记录。',
+                          data.status.updatedAt
+                            ? dateLabel(data.status.updatedAt, true)
+                            : t('未提供'),
+                        )
+                      : t(
+                          '电量记录时间：{0}。连接实时通道可补充锁车、胎压与哨兵状态。',
+                          data.status.updatedAt
+                            ? dateLabel(data.status.updatedAt, true)
+                            : t('未提供'),
+                        )}
                 </p>
               )}
             </>

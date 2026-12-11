@@ -82,6 +82,13 @@
   background: transparent;
   box-shadow: none;
 }
+.glass-nav .glass-nav-tab > span {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.1;
+}
 .glass-nav-capsule[data-dragging='true'] .glass-nav-tab {
   color: #30455e;
 }

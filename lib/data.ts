@@ -80,18 +80,29 @@ export type TrackPoint = {
   battery: number | null;
   date: string;
 };
-export const fmt = (n: number | null | undefined, digits = 1) =>
+export const fmt = (
+  n: number | null | undefined,
+  digits = 1,
+  locale = 'zh-CN',
+) =>
   n == null || !Number.isFinite(n)
     ? '—'
-    : n.toLocaleString('zh-CN', {
+    : n.toLocaleString(locale, {
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
       });
-export const dateLabel = (date: string, time = false) =>
-  new Date(date).toLocaleString('zh-CN', {
+export const dateLabel = (date: string, time = false, locale = 'zh-CN') =>
+  new Date(date).toLocaleString(locale, {
     month: '2-digit',
     day: '2-digit',
     ...(time ? { hour: '2-digit', minute: '2-digit' } : {}),
+    timeZone: 'Asia/Shanghai',
+  });
+export const timeLabel = (date: string, locale = 'zh-CN') =>
+  new Date(date).toLocaleTimeString(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
     timeZone: 'Asia/Shanghai',
   });
 export const stateLabels: Record<string, string> = {

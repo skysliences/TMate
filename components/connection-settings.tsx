@@ -1,4 +1,5 @@
 'use client';
+import { useI18n } from '@/lib/i18n';
 import { useState, type CSSProperties, type SubmitEvent } from 'react';
 import {
   Cable,
@@ -37,10 +38,7 @@ import {
   type ConnectionMode,
 } from '@/lib/api';
 import type { CarInfo } from '@/lib/data';
-import {
-  discoverGrafanaDatasource,
-  type GrafanaAuth,
-} from '@/lib/grafana';
+import { discoverGrafanaDatasource, type GrafanaAuth } from '@/lib/grafana';
 import { useDevicePreference } from '@/lib/preferences';
 import { cookieConnection, deviceSession } from '@/lib/device-session';
 import {
@@ -132,11 +130,14 @@ export function ConnectionSettings({
   onCheckUpdate?: (serverOverride?: string) => void;
   onOpenUpdateDialog?: () => void;
 }) {
+  const { t } = useI18n();
   const [settingsTab, setSettingsTab] = useState<
     'source' | 'map' | 'display' | 'version'
   >('source');
   const [privacyOpen, setPrivacyOpen] = useState(false);
-  const [updateServerDraft, setUpdateServerDraft] = useState<string | null>(null);
+  const [updateServerDraft, setUpdateServerDraft] = useState<string | null>(
+    null,
+  );
   const [updateServerMsg, setUpdateServerMsg] = useState('');
   const [updateServerErr, setUpdateServerErr] = useState('');
   const nativeApp = isNativeApp();
@@ -146,8 +147,7 @@ export function ConnectionSettings({
   // Default to Grafana direct mode for mobile / standalone clients; keep self-hosted
   // server mode selected first only when opened directly on a local TMate NAS web page.
   const defaultTab: ConnectionMode =
-    currentMode ??
-    (localService && !nativeApp ? 'server' : 'grafana');
+    currentMode ?? (localService && !nativeApp ? 'server' : 'grafana');
   const [selectedMode, setSelectedMode] = useState<ConnectionMode | null>(null);
   const mode = selectedMode ?? defaultTab;
 
@@ -238,7 +238,9 @@ export function ConnectionSettings({
         throw new Error('当前设备禁止保存本地设置，请允许站点存储后重试');
       setPriceDraft(null);
       setPriceNote(
-        value == null ? '已关闭费用估算' : `已保存：${currency} ${value} / kWh`,
+        value == null
+          ? '已关闭费用估算'
+          : t('已保存：{0} {1} / kWh', currency, value),
       );
     } catch (err) {
       setPriceError(err instanceof Error ? err.message : '单价格式无效');
@@ -422,19 +424,19 @@ export function ConnectionSettings({
   const connectionTitle = !connection
     ? localService
       ? demoPreview
-        ? '演示预览模式'
-        : '待连接数据源'
-      : '演示模式'
+        ? t('演示预览模式')
+        : t('待连接数据源')
+      : t('演示模式')
     : currentMode === 'grafana'
-      ? 'Grafana 已连接'
+      ? t('Grafana 已连接')
       : currentMode === 'saas'
-        ? '云服务已登录'
-        : '自建服务已连接';
+        ? t('云服务已登录')
+        : t('自建服务已连接');
 
   const connectionSubtitle = !connection
     ? demoPreview
-      ? '离线体验中'
-      : '未连接车辆'
+      ? t('离线体验中')
+      : t('未连接车辆')
     : currentMode === 'grafana'
       ? connection.grafana?.datasource?.name || connection.base
       : currentMode === 'saas'
@@ -442,12 +444,12 @@ export function ConnectionSettings({
         : connection.base;
 
   const settingsTabs = [
-    { id: 'source', label: '数据源', icon: Cable },
-    { id: 'map', label: '地图', icon: MapPin },
-    { id: 'display', label: '显示', icon: SlidersHorizontal },
+    { id: 'source', label: t('数据源'), icon: Cable },
+    { id: 'map', label: t('地图'), icon: MapPin },
+    { id: 'display', label: t('显示'), icon: SlidersHorizontal },
     {
       id: 'version',
-      label: allowUpdateCheck ? '版本' : '关于',
+      label: allowUpdateCheck ? t('版本') : t('关于'),
       icon: Smartphone,
       badge: allowUpdateCheck && Boolean(updateResult?.hasUpdate),
     },
@@ -462,7 +464,7 @@ export function ConnectionSettings({
       <div
         className="settings-top-tabs"
         role="tablist"
-        aria-label="设置分类"
+        aria-label={t('设置分类')}
         style={
           {
             '--settings-tab-index': activeSettingsIndex,
@@ -487,7 +489,10 @@ export function ConnectionSettings({
               <Icon size={15} />
               <span>{item.label}</span>
               {'badge' in item && item.badge && (
-                <span className="settings-tab-dot" aria-label="有可用更新" />
+                <span
+                  className="settings-tab-dot"
+                  aria-label={t('有可用更新')}
+                />
               )}
             </button>
           );
@@ -511,19 +516,23 @@ export function ConnectionSettings({
                   />
                   <strong>{connectionTitle}</strong>
                 </span>
-                <span className="settings-status-meta">{connectionSubtitle}</span>
+                <span className="settings-status-meta">
+                  {connectionSubtitle}
+                </span>
               </div>
 
               {localService && !connection && (onEnterDemo || onExitDemo) && (
                 <div className="settings-demo-bar">
                   <div className="settings-demo-copy">
                     <strong>
-                      {demoPreview ? '正在浏览离线演示数据' : '暂未部署数据源？'}
+                      {demoPreview
+                        ? t('正在浏览离线演示数据')
+                        : t('暂未部署数据源？')}
                     </strong>
                     <span>
                       {demoPreview
-                        ? '随时可连接你自己的服务，或退出演示模式'
-                        : '先用内置演示车辆完整体验概览、行程地图与电池统计'}
+                        ? t('随时可连接你自己的服务，或退出演示模式')
+                        : t('先用内置演示车辆完整体验概览、行程地图与电池统计')}
                     </span>
                   </div>
                   {demoPreview && onExitDemo ? (
@@ -533,7 +542,8 @@ export function ConnectionSettings({
                       size="sm"
                       onClick={onExitDemo}
                     >
-                      退出演示
+                      {' '}
+                      {t('退出演示')}{' '}
                     </Button>
                   ) : onEnterDemo ? (
                     <Button
@@ -542,7 +552,7 @@ export function ConnectionSettings({
                       size="sm"
                       onClick={onEnterDemo}
                     >
-                      <Eye size={14} /> 预览演示
+                      <Eye size={14} /> {t('预览演示')}{' '}
                     </Button>
                   ) : null}
                 </div>
@@ -551,7 +561,7 @@ export function ConnectionSettings({
               <div
                 className="mode-switcher"
                 role="tablist"
-                aria-label="选择数据源连接方式"
+                aria-label={t('选择数据源连接方式')}
               >
                 <button
                   type="button"
@@ -571,7 +581,7 @@ export function ConnectionSettings({
                   onClick={() => switchMode('saas')}
                 >
                   <Cloud size={14} />
-                  <span>云服务</span>
+                  <span>{t('云服务')}</span>
                 </button>
                 <button
                   type="button"
@@ -581,13 +591,13 @@ export function ConnectionSettings({
                   onClick={() => switchMode('server')}
                 >
                   <Server size={14} />
-                  <span>自建</span>
+                  <span>{t('自建')}</span>
                 </button>
               </div>
 
               {mode === 'grafana' && (
                 <form className="connect-form" onSubmit={connectGrafana}>
-                  <label htmlFor="grafana-url">Grafana 地址</label>
+                  <label htmlFor="grafana-url">{t('Grafana 地址')}</label>
                   <Input
                     id="grafana-url"
                     type="url"
@@ -598,26 +608,34 @@ export function ConnectionSettings({
                     autoComplete="url"
                   />
                   {grafanaUrl.startsWith('http://') ? (
-                    <p className="field-help">明文 HTTP 仅建议局域网使用</p>
+                    <p className="field-help">
+                      {t('明文 HTTP 仅建议局域网使用')}
+                    </p>
                   ) : !nativeApp ? (
-                    <p className="field-help">支持 /grafana 子路径 · 网页受 CORS 限制，建议 App 直连</p>
+                    <p className="field-help">
+                      {t(
+                        '支持 /grafana 子路径 · 网页受 CORS 限制，建议 App 直连',
+                      )}
+                    </p>
                   ) : null}
 
                   <fieldset className="auth-fieldset">
-                    <legend>认证方式</legend>
+                    <legend>{t('认证方式')}</legend>
                     <div className="auth-pills">
                       {(
                         [
-                          ['basic', '账号密码'],
+                          ['basic', t('账号密码')],
                           ['token', 'API Token'],
-                          ['none', '免认证'],
+                          ['none', t('免认证')],
                         ] as const
                       ).map(([value, label]) => (
                         <button
                           key={value}
                           type="button"
                           aria-pressed={grafanaAuthType === value}
-                          className={grafanaAuthType === value ? 'is-active' : ''}
+                          className={
+                            grafanaAuthType === value ? 'is-active' : ''
+                          }
                           onClick={() => {
                             setGrafanaAuthType(value);
                             setError('');
@@ -631,7 +649,7 @@ export function ConnectionSettings({
 
                   {grafanaAuthType === 'basic' && (
                     <>
-                      <label htmlFor="grafana-user">用户名</label>
+                      <label htmlFor="grafana-user">{t('用户名')}</label>
                       <Input
                         id="grafana-user"
                         type="text"
@@ -641,14 +659,14 @@ export function ConnectionSettings({
                         placeholder="admin"
                         autoComplete="username"
                       />
-                      <label htmlFor="grafana-pass">密码</label>
+                      <label htmlFor="grafana-pass">{t('密码')}</label>
                       <Input
                         id="grafana-pass"
                         type="password"
                         required
                         value={grafanaPass}
                         onChange={(e) => setGrafanaPass(e.target.value)}
-                        placeholder="Grafana 密码"
+                        placeholder={t('Grafana 密码')}
                         autoComplete="current-password"
                       />
                     </>
@@ -656,7 +674,9 @@ export function ConnectionSettings({
 
                   {grafanaAuthType === 'token' && (
                     <>
-                      <label htmlFor="grafana-token">Service Account Token</label>
+                      <label htmlFor="grafana-token">
+                        Service Account Token
+                      </label>
                       <Input
                         id="grafana-token"
                         type="password"
@@ -666,23 +686,29 @@ export function ConnectionSettings({
                         placeholder="glsa_..."
                         autoComplete="off"
                       />
-                      <p className="field-help">推荐只读 Viewer 角色 Token</p>
+                      <p className="field-help">
+                        {t('推荐只读 Viewer 角色 Token')}
+                      </p>
                     </>
                   )}
 
                   {grafanaAuthType === 'none' && (
-                    <p className="field-help">适用于开启匿名访问的内网 Grafana</p>
+                    <p className="field-help">
+                      {t('适用于开启匿名访问的内网 Grafana')}
+                    </p>
                   )}
 
                   <details className="advanced-fields">
-                    <summary>数据源 UID（可选）</summary>
-                    <label htmlFor="grafana-ds-uid">PostgreSQL 数据源 UID</label>
+                    <summary>{t('数据源 UID（可选）')}</summary>
+                    <label htmlFor="grafana-ds-uid">
+                      {t('PostgreSQL 数据源 UID')}
+                    </label>
                     <Input
                       id="grafana-ds-uid"
                       type="text"
                       value={grafanaDsUid}
                       onChange={(e) => setGrafanaDsUid(e.target.value)}
-                      placeholder="留空自动探测"
+                      placeholder={t('留空自动探测')}
                       autoComplete="off"
                     />
                   </details>
@@ -693,26 +719,30 @@ export function ConnectionSettings({
                       checked={rememberGrafana}
                       onChange={(e) => setRememberGrafana(e.target.checked)}
                     />
-                    <span>记住此连接</span>
+                    <span>{t('记住此连接')}</span>
                   </label>
 
                   {error && (
                     <p role="alert" className="error-message">
-                      {error}
+                      {t(error)}
                     </p>
                   )}
                   <div className="form-actions">
                     <Button type="submit" disabled={busy}>
                       <Link size={16} />
                       {busy
-                        ? '正在连接…'
+                        ? t('正在连接…')
                         : currentMode === 'grafana'
-                          ? '更新连接'
-                          : '连接 Grafana'}
+                          ? t('更新连接')
+                          : t('连接 Grafana')}
                     </Button>
                     {connection && (
-                      <Button type="button" variant="outline" onClick={onDisconnect}>
-                        {localService ? '断开' : '断开演示'}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={onDisconnect}
+                      >
+                        {localService ? t('断开') : t('断开演示')}
                       </Button>
                     )}
                   </div>
@@ -722,7 +752,7 @@ export function ConnectionSettings({
               {mode === 'saas' && (
                 <form className="connect-form" onSubmit={connectSaas}>
                   <label htmlFor="saas-url">
-                    云服务地址（留空默认 {defaultSaasUrl}）
+                    {t('云服务地址（留空默认 {0}）', defaultSaasUrl)}
                   </label>
                   <Input
                     id="saas-url"
@@ -734,18 +764,21 @@ export function ConnectionSettings({
                   />
 
                   <fieldset className="auth-fieldset">
-                    <legend>登录方式</legend>
+                    <legend>{t('登录方式')}</legend>
                     <div className="auth-pills">
                       <button
                         type="button"
                         aria-pressed={saasAuthMode === 'password'}
-                        className={saasAuthMode === 'password' ? 'is-active' : ''}
+                        className={
+                          saasAuthMode === 'password' ? 'is-active' : ''
+                        }
                         onClick={() => {
                           setSaasAuthMode('password');
                           setError('');
                         }}
                       >
-                        账号密码
+                        {' '}
+                        {t('账号密码')}{' '}
                       </button>
                       <button
                         type="button"
@@ -756,44 +789,45 @@ export function ConnectionSettings({
                           setError('');
                         }}
                       >
-                        访问令牌
+                        {' '}
+                        {t('访问令牌')}{' '}
                       </button>
                     </div>
                   </fieldset>
 
                   {saasAuthMode === 'password' ? (
                     <>
-                      <label htmlFor="saas-account">账号</label>
+                      <label htmlFor="saas-account">{t('账号')}</label>
                       <Input
                         id="saas-account"
                         type="text"
                         required
                         value={saasAccount}
                         onChange={(e) => setSaasAccount(e.target.value)}
-                        placeholder="邮箱或手机号"
+                        placeholder={t('邮箱或手机号')}
                         autoComplete="username"
                       />
-                      <label htmlFor="saas-password">密码</label>
+                      <label htmlFor="saas-password">{t('密码')}</label>
                       <Input
                         id="saas-password"
                         type="password"
                         required
                         value={saasPassword}
                         onChange={(e) => setSaasPassword(e.target.value)}
-                        placeholder="登录密码"
+                        placeholder={t('登录密码')}
                         autoComplete="current-password"
                       />
                     </>
                   ) : (
                     <>
-                      <label htmlFor="saas-token">访问令牌</label>
+                      <label htmlFor="saas-token">{t('访问令牌')}</label>
                       <Input
                         id="saas-token"
                         type="password"
                         required
                         value={saasToken}
                         onChange={(e) => setSaasToken(e.target.value)}
-                        placeholder="粘贴控制台令牌"
+                        placeholder={t('粘贴控制台令牌')}
                         autoComplete="off"
                       />
                     </>
@@ -805,26 +839,31 @@ export function ConnectionSettings({
                       checked={rememberSaas}
                       onChange={(e) => setRememberSaas(e.target.checked)}
                     />
-                    <span>保持登录状态</span>
+                    <span>{t('保持登录状态')}</span>
                   </label>
 
                   {error && (
                     <p role="alert" className="error-message">
-                      {error}
+                      {t(error)}
                     </p>
                   )}
                   <div className="form-actions">
                     <Button type="submit" disabled={busy}>
                       <Cloud size={16} />
                       {busy
-                        ? '正在登录…'
+                        ? t('正在登录…')
                         : currentMode === 'saas'
-                          ? '重新登录'
-                          : '登录云服务'}
+                          ? t('重新登录')
+                          : t('登录云服务')}
                     </Button>
                     {connection && (
-                      <Button type="button" variant="outline" onClick={onDisconnect}>
-                        退出登录
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={onDisconnect}
+                      >
+                        {' '}
+                        {t('退出登录')}{' '}
                       </Button>
                     )}
                   </div>
@@ -834,14 +873,21 @@ export function ConnectionSettings({
               {mode === 'server' &&
                 (connection?.auth === 'cookie' ? (
                   <div className="device-connected">
-                    <p className="field-help">已通过局域网配对连接（30 天有效）</p>
-                    <Button type="button" variant="outline" onClick={onDisconnect}>
-                      退出此设备
+                    <p className="field-help">
+                      {t('已通过局域网配对连接（30 天有效）')}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={onDisconnect}
+                    >
+                      {' '}
+                      {t('退出此设备')}{' '}
                     </Button>
                   </div>
                 ) : (
                   <form className="connect-form" onSubmit={connectServer}>
-                    <label htmlFor="service-url">服务地址</label>
+                    <label htmlFor="service-url">{t('服务地址')}</label>
                     <Input
                       id="service-url"
                       type="url"
@@ -853,9 +899,13 @@ export function ConnectionSettings({
                       autoComplete="url"
                     />
                     {base.startsWith('http://') && (
-                      <p className="field-help">明文 HTTP 仅限局域网，外网请用 HTTPS</p>
+                      <p className="field-help">
+                        {t('明文 HTTP 仅限局域网，外网请用 HTTPS')}
+                      </p>
                     )}
-                    <label htmlFor="service-key">访问密钥（API_KEY）</label>
+                    <label htmlFor="service-key">
+                      {t('访问密钥（API_KEY）')}
+                    </label>
                     <Input
                       id="service-key"
                       type="password"
@@ -863,22 +913,22 @@ export function ConnectionSettings({
                       minLength={32}
                       value={key}
                       onChange={(e) => setKey(e.target.value)}
-                      placeholder="服务器 .env 中的 API_KEY"
+                      placeholder={t('服务器 .env 中的 API_KEY')}
                       autoComplete="off"
                     />
                     {error && (
                       <p role="alert" className="error-message">
-                        {error}
+                        {t(error)}
                       </p>
                     )}
                     <div className="form-actions">
                       <Button type="submit" disabled={busy}>
                         <Link size={16} />
                         {busy
-                          ? '验证中…'
+                          ? t('验证中…')
                           : currentMode === 'server'
-                            ? '更新连接'
-                            : '连接服务'}
+                            ? t('更新连接')
+                            : t('连接服务')}
                       </Button>
                       {(!nativeApp || DEFAULT_SERVER_URL) && (
                         <Button
@@ -892,7 +942,8 @@ export function ConnectionSettings({
                             )
                           }
                         >
-                          填入当前地址
+                          {' '}
+                          {t('填入当前地址')}{' '}
                         </Button>
                       )}
                       {connection && (
@@ -901,7 +952,8 @@ export function ConnectionSettings({
                           variant="outline"
                           onClick={onDisconnect}
                         >
-                          断开
+                          {' '}
+                          {t('断开')}{' '}
                         </Button>
                       )}
                     </div>
@@ -910,7 +962,7 @@ export function ConnectionSettings({
 
               <p className="settings-micro-note">
                 <ShieldCheck size={14} />
-                <span>只读查询 · 不控车、不读取 Tesla 令牌</span>
+                <span>{t('只读查询 · 不控车、不读取 Tesla 令牌')}</span>
               </p>
             </section>
           </div>
@@ -927,77 +979,87 @@ export function ConnectionSettings({
               {usingTmateCloud ? (
                 <>
                   <div className="settings-label">
-                    <span>行程底图</span>
+                    <span>{t('行程底图')}</span>
                     <span className="settings-inline-value">
-                      高德地图（TMate 云托管）
+                      {t('高德地图（TMate 云托管）')}
                     </span>
                   </div>
                   <div className="settings-label">
-                    <span>密钥来源</span>
+                    <span>{t('密钥来源')}</span>
                     <span className="settings-inline-value">
-                      云端后台统一配置
+                      {t('云端后台统一配置')}
                     </span>
                   </div>
                   <p className="field-help">
-                    当前已连接 tmate.cloud 云服务，已自动使用高德地图模型及云端后台配置的高德 Key，无需在本机手动填写。
+                    {t(
+                      '当前已连接 tmate.cloud 云服务，已自动使用高德地图模型及云端后台配置的高德 Key，无需在本机手动填写。',
+                    )}
                   </p>
                 </>
               ) : (
                 <>
                   <div className="settings-label">
-                    <span>行程底图</span>
+                    <span>{t('行程底图')}</span>
                     <Select
                       value={mapProvider}
                       onValueChange={(v) =>
                         v && onMapProvider(v === 'amap' ? 'amap' : 'osm')
                       }
                     >
-                      <SelectTrigger aria-label="行程底图来源">
+                      <SelectTrigger aria-label={t('行程底图来源')}>
                         <SelectValue>
-                          {mapProvider === 'amap' ? '高德地图' : '开源底图'}
+                          {mapProvider === 'amap'
+                            ? t('高德地图')
+                            : t('开源底图')}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="osm">开源底图（免 Key）</SelectItem>
-                        <SelectItem value="amap">高德地图（中文）</SelectItem>
+                        <SelectItem value="osm">
+                          {t('开源底图（免 Key）')}
+                        </SelectItem>
+                        <SelectItem value="amap">
+                          {t('高德地图（中文）')}
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   {mapProvider === 'osm' && (
                     <div className="settings-label">
-                      <span>底图风格</span>
+                      <span>{t('底图风格')}</span>
                       <Select
                         value={osmStyle}
                         onValueChange={(v) =>
                           v && onOsmStyle(v === 'osm' ? 'osm' : 'voyager')
                         }
                       >
-                        <SelectTrigger aria-label="开源底图风格">
+                        <SelectTrigger aria-label={t('开源底图风格')}>
                           <SelectValue>
-                            {osmStyle === 'osm' ? 'OSM 标准' : 'CARTO 浅色'}
+                            {osmStyle === 'osm'
+                              ? t('OSM 标准')
+                              : t('CARTO 浅色')}
                           </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="voyager">
-                            CARTO 浅色（高清）
+                            {t('CARTO 浅色（高清）')}
                           </SelectItem>
-                          <SelectItem value="osm">OSM 标准</SelectItem>
+                          <SelectItem value="osm">{t('OSM 标准')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                   )}
-
                   <form className="connect-form" onSubmit={saveAmap}>
                     <label htmlFor="amap-web-key">
-                      <MapPin size={14} className="inline-icon" /> 高德 Web 服务 Key（选填）
+                      <MapPin size={14} className="inline-icon" />{' '}
+                      {t('高德 Web 服务 Key（选填）')}{' '}
                     </label>
                     <Input
                       id="amap-web-key"
                       type="password"
                       placeholder={
                         isValidAmapKey(amapKey)
-                          ? '已配置 32 位 Key（留空保存可清除）'
-                          : '填写 32 位高德 Web 服务 Key'
+                          ? t('已配置 32 位 Key（留空保存可清除）')
+                          : t('填写 32 位高德 Web 服务 Key')
                       }
                       value={amapDraft ?? amapKey}
                       onChange={(e) => {
@@ -1008,10 +1070,10 @@ export function ConnectionSettings({
                       autoComplete="off"
                     />
                     <p className="field-help">
-                      仅存本机 · 需高德「Web 服务」类型 Key
+                      {t('仅存本机 · 需高德「Web 服务」类型 Key')}
                     </p>
                     <div className="form-actions">
-                      <Button type="submit">保存 Key</Button>
+                      <Button type="submit">{t('保存 Key')}</Button>
                       {isValidAmapKey(amapKey) && (
                         <Button
                           type="button"
@@ -1021,20 +1083,21 @@ export function ConnectionSettings({
                             setAmapDraft('');
                             if (currentMode === 'grafana') onMapProvider('osm');
                             setAmapError('');
-                            setAmapNote('已清除并切回开源底图');
+                            setAmapNote(t('已清除并切回开源底图'));
                           }}
                         >
-                          清除
+                          {' '}
+                          {t('清除')}{' '}
                         </Button>
                       )}
                     </div>
                     {amapError && (
                       <p role="alert" className="error-message">
-                        {amapError}
+                        {t(amapError)}
                       </p>
                     )}
                     {amapNote && (
-                      <output className="field-help">{amapNote}</output>
+                      <output className="field-help">{t(amapNote)}</output>
                     )}
                   </form>
                 </>
@@ -1052,9 +1115,12 @@ export function ConnectionSettings({
           >
             <section className="panel settings-panel">
               <div className="settings-label">
-                <span>费用货币</span>
-                <Select value={currency} onValueChange={(v) => v && onCurrency(v)}>
-                  <SelectTrigger aria-label="费用货币">
+                <span>{t('费用货币')}</span>
+                <Select
+                  value={currency}
+                  onValueChange={(v) => v && onCurrency(v)}
+                >
+                  <SelectTrigger aria-label={t('费用货币')}>
                     <SelectValue>{currency}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
@@ -1067,19 +1133,23 @@ export function ConnectionSettings({
                 </Select>
               </div>
               <div className="settings-label">
-                <span>单位与时区</span>
-                <span className="settings-inline-value">km · kWh · °C · 北京时间</span>
+                <span>{t('单位与时区')}</span>
+                <span className="settings-inline-value">
+                  {t('km · kWh · °C · 北京时间')}
+                </span>
               </div>
 
               <form className="connect-form" onSubmit={savePrice}>
                 <label htmlFor="electricity-price">
-                  电费单价（{currency} / kWh）
+                  {' '}
+                  {t('电费单价（')}
+                  {currency} / kWh）
                 </label>
                 <Input
                   id="electricity-price"
                   inputMode="decimal"
                   type="text"
-                  placeholder="如 0.56，留空关闭补算"
+                  placeholder={t('如 0.56，留空关闭补算')}
                   value={priceDraft ?? electricityPrice}
                   onChange={(event) => {
                     setPriceDraft(event.target.value);
@@ -1087,14 +1157,18 @@ export function ConnectionSettings({
                     setPriceError('');
                   }}
                 />
-                <p className="field-help">仅补算未记录费用的充电，不修改原数据</p>
-                <Button type="submit">保存单价</Button>
+                <p className="field-help">
+                  {t('仅补算未记录费用的充电，不修改原数据')}
+                </p>
+                <Button type="submit">{t('保存单价')}</Button>
                 {priceError && (
                   <p role="alert" className="error-message">
-                    {priceError}
+                    {t(priceError)}
                   </p>
                 )}
-                {priceNote && <output className="field-help">{priceNote}</output>}
+                {priceNote && (
+                  <output className="field-help">{t(priceNote)}</output>
+                )}
               </form>
             </section>
           </div>
@@ -1117,7 +1191,7 @@ export function ConnectionSettings({
                       ? 'Android'
                       : appInfo?.platform === 'ios'
                         ? 'iOS'
-                        : '网页预览'}
+                        : t('网页预览')}
                   </p>
                 </div>
                 {allowUpdateCheck && onCheckUpdate && (
@@ -1127,12 +1201,12 @@ export function ConnectionSettings({
                     }`}
                   >
                     {updateChecking
-                      ? '检查中…'
+                      ? t('检查中…')
                       : updateResult?.hasUpdate && updateResult.latest
-                        ? `新版本 v${updateResult.latest.version}`
+                        ? t('新版本 v{0}', updateResult.latest.version)
                         : updateResult
-                          ? '已是最新'
-                          : '未检查'}
+                          ? t('已是最新')
+                          : t('未检查')}
                   </span>
                 )}
               </div>
@@ -1150,14 +1224,15 @@ export function ConnectionSettings({
                         size={14}
                         className={updateChecking ? 'spin' : undefined}
                       />{' '}
-                      {updateChecking ? '检查中…' : '检查更新'}
+                      {updateChecking ? t('检查中…') : t('检查更新')}
                     </Button>
                     {updateResult?.hasUpdate && updateResult.latest && (
                       <Button
                         type="button"
                         onClick={() => onOpenUpdateDialog?.()}
                       >
-                        <Download size={14} /> 升级 v{updateResult.latest.version}
+                        <Download size={14} /> {t('升级 v')}
+                        {updateResult.latest.version}
                       </Button>
                     )}
                   </div>
@@ -1168,25 +1243,27 @@ export function ConnectionSettings({
                       className="error-message"
                       style={{ marginTop: 8 }}
                     >
-                      {updateError}
+                      {t(updateError)}
                     </p>
                   )}
 
                   {onAutoCheckUpdate && (
                     <div className="settings-label">
-                      <span>启动自动检查</span>
+                      <span>{t('启动自动检查')}</span>
                       <Select
                         value={autoCheckUpdate ? 'on' : 'off'}
-                        onValueChange={(v) => v && onAutoCheckUpdate(v === 'on')}
+                        onValueChange={(v) =>
+                          v && onAutoCheckUpdate(v === 'on')
+                        }
                       >
-                        <SelectTrigger aria-label="启动自动检查更新">
+                        <SelectTrigger aria-label={t('启动自动检查更新')}>
                           <SelectValue>
-                            {autoCheckUpdate ? '开启' : '关闭'}
+                            {autoCheckUpdate ? t('开启') : t('关闭')}
                           </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="on">开启</SelectItem>
-                          <SelectItem value="off">关闭</SelectItem>
+                          <SelectItem value="on">{t('开启')}</SelectItem>
+                          <SelectItem value="off">{t('关闭')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -1194,7 +1271,7 @@ export function ConnectionSettings({
 
                   {onCustomUpdateServer && (
                     <details className="advanced-fields">
-                      <summary>自定义更新源（可选）</summary>
+                      <summary>{t('自定义更新源（可选）')}</summary>
                       <form
                         className="connect-form"
                         style={{ marginTop: 8, marginBottom: 4 }}
@@ -1211,12 +1288,16 @@ export function ConnectionSettings({
                             setUpdateServerDraft(normalized);
                             setUpdateServerErr('');
                             setUpdateServerMsg(
-                              normalized ? '已保存更新源' : '已恢复默认更新源',
+                              normalized
+                                ? t('已保存更新源')
+                                : t('已恢复默认更新源'),
                             );
                             onCheckUpdate(normalized);
                           } catch (err) {
                             setUpdateServerErr(
-                              err instanceof Error ? err.message : '地址格式无效',
+                              err instanceof Error
+                                ? err.message
+                                : t('地址格式无效'),
                             );
                             setUpdateServerMsg('');
                           }
@@ -1225,7 +1306,7 @@ export function ConnectionSettings({
                         <Input
                           id="update-server-url"
                           type="url"
-                          placeholder={`默认：${effectiveUpdateServer}`}
+                          placeholder={t('默认：{0}', effectiveUpdateServer)}
                           value={updateServerDraft ?? customUpdateServer}
                           onChange={(e) => {
                             setUpdateServerDraft(e.target.value);
@@ -1234,15 +1315,18 @@ export function ConnectionSettings({
                           }}
                         />
                         <Button type="submit" variant="outline">
-                          保存并检查
+                          {' '}
+                          {t('保存并检查')}{' '}
                         </Button>
                         {updateServerErr && (
                           <p role="alert" className="error-message">
-                            {updateServerErr}
+                            {t(updateServerErr)}
                           </p>
                         )}
                         {updateServerMsg && (
-                          <output className="field-help">{updateServerMsg}</output>
+                          <output className="field-help">
+                            {t(updateServerMsg)}
+                          </output>
                         )}
                       </form>
                     </details>
@@ -1257,20 +1341,23 @@ export function ConnectionSettings({
                   onClick={() => setPrivacyOpen(true)}
                 >
                   <FileText size={14} />
-                  <span>隐私政策与数据说明</span>
+                  <span>{t('隐私政策与数据说明')}</span>
                 </button>
                 <a
                   href="https://github.com/teslamate-org/teslamate"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  TeslaMate 开源项目 ↗
+                  {' '}
+                  {t('TeslaMate 开源项目 ↗')}{' '}
                 </a>
               </div>
 
               <p className="settings-disclaimer">
-                TMate 是基于开源项目 TeslaMate 的独立第三方只读数据工具，与
-                Tesla, Inc. 无任何官方关联、授权或背书。本应用不提供远程控车，也不采集车辆官方账号密码或访问令牌。
+                {' '}
+                {t(
+                  'TMate 是基于开源项目 TeslaMate 的独立第三方只读数据工具，与 Tesla, Inc. 无任何官方关联、授权或背书。本应用不提供远程控车，也不采集车辆官方账号密码或访问令牌。',
+                )}{' '}
               </p>
             </section>
           </div>

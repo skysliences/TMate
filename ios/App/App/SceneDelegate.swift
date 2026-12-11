@@ -43,7 +43,7 @@ final class TMateBridgeViewController: CAPBridgeViewController {
 
 private final class TMateTabSlotViewController: UIViewController {
     let tabId: String
-    private let tabTitle: String
+    private var tabTitle: String
     private let symbol: String
     private let selectedSymbol: String
     private let fallbackSymbol: String
@@ -64,6 +64,12 @@ private final class TMateTabSlotViewController: UIViewController {
 
     func applyEnabled(_ enabled: Bool) {
         self.tabBarItem = makeTabBarItem(isEnabled: enabled)
+    }
+
+    func applyTitle(_ title: String) {
+        guard title != tabTitle else { return }
+        tabTitle = title
+        applyEnabled(tabBarItem.isEnabled)
     }
 
     private func makeTabBarItem(isEnabled: Bool) -> UITabBarItem {
@@ -365,6 +371,13 @@ final class TMateTabBarController: UITabBarController, UITabBarControllerDelegat
         }
 
         let locked = payload["locked"] as? Bool
+        if let labels = payload["labels"] as? [String: String] {
+            for slot in slots {
+                if let title = labels[slot.tabId] { slot.applyTitle(title) }
+            }
+            sidebarBackButton.accessibilityLabel = labels["back"]
+            sidebarBackButton.accessibilityHint = labels["backHint"]
+        }
         let targetIdx: Int? = (payload["tab"] as? String)
             .flatMap { Self.tabOrder.firstIndex(of: $0) }
             .flatMap { $0 < slots.count ? $0 : nil }

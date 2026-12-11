@@ -53,5 +53,5 @@ void test('tab panels switch without horizontal translateX shift and keep the gl
     new URL('../components/glass-navigation.tsx', import.meta.url),
     'utf8',
   );
-  assert.match(source, /data-visible=\{!disabled && \(dragIndex !== null \|\| value !== 'settings'\)\}/);
+  assert.match(source, /data-visible=\{\s*!disabled && \(dragIndex !== null \|\| value !== 'settings'\)\s*\}/);
 });
