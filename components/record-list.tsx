@@ -425,9 +425,7 @@ export function RecordList({
                 {fmt(stats.energy)}
                 <span>kWh</span>
               </strong>
-              <small>
-                {fmt(stats.chargeCount, 0)} {t('次充电')}
-              </small>
+              <small>{t('{0} 次充电', fmt(stats.chargeCount, 0))}</small>
             </div>
             <span className="records-summary-divider" aria-hidden="true" />
             <div className="records-summary-cell">
@@ -587,7 +585,7 @@ export function RecordList({
               <header className="record-day-header">
                 <h3>{chinaDayHeading(group.day, language, t('未知日期'))}</h3>
                 <span>
-                  {group.items.length} {t('次 · +')}
+                  {t('{0} 次充电', fmt(group.items.length, 0))} · +
                   {fmt(group.totalKwh)} kWh
                 </span>
               </header>

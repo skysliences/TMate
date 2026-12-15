@@ -215,7 +215,7 @@ export function ConnectionSettings({
 
   // Electricity price state
   const [priceDraft, setPriceDraft] = useState<string | null>(null);
-  const [priceNote, setPriceNote] = useState('');
+  const [savedPrice, setSavedPrice] = useState<number | null>();
   const [priceError, setPriceError] = useState('');
 
   // Optional user AMap key state
@@ -230,18 +230,14 @@ export function ConnectionSettings({
 
   function savePrice(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPriceNote('');
+    setSavedPrice(undefined);
     setPriceError('');
     try {
       const value = parseElectricityPrice(priceDraft ?? electricityPrice);
       if (!onElectricityPrice(value == null ? '' : String(value)))
         throw new Error('当前设备禁止保存本地设置，请允许站点存储后重试');
       setPriceDraft(null);
-      setPriceNote(
-        value == null
-          ? '已关闭费用估算'
-          : t('已保存：{0} {1} / kWh', currency, value),
-      );
+      setSavedPrice(value);
     } catch (err) {
       setPriceError(err instanceof Error ? err.message : '单价格式无效');
     }
@@ -998,7 +994,7 @@ export function ConnectionSettings({
                 </>
               ) : (
                 <>
-                  <div className="settings-label">
+                  <div className="settings-label map-select-row">
                     <span>{t('行程底图')}</span>
                     <Select
                       value={mapProvider}
@@ -1013,7 +1009,11 @@ export function ConnectionSettings({
                             : t('开源底图')}
                         </SelectValue>
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent
+                        className="map-select-menu"
+                        align="end"
+                        alignItemWithTrigger={false}
+                      >
                         <SelectItem value="osm">
                           {t('开源底图（免 Key）')}
                         </SelectItem>
@@ -1024,7 +1024,7 @@ export function ConnectionSettings({
                     </Select>
                   </div>
                   {mapProvider === 'osm' && (
-                    <div className="settings-label">
+                    <div className="settings-label map-select-row">
                       <span>{t('底图风格')}</span>
                       <Select
                         value={osmStyle}
@@ -1039,7 +1039,11 @@ export function ConnectionSettings({
                               : t('CARTO 浅色')}
                           </SelectValue>
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent
+                          className="map-select-menu"
+                          align="end"
+                          alignItemWithTrigger={false}
+                        >
                           <SelectItem value="voyager">
                             {t('CARTO 浅色（高清）')}
                           </SelectItem>
@@ -1083,7 +1087,7 @@ export function ConnectionSettings({
                             setAmapDraft('');
                             if (currentMode === 'grafana') onMapProvider('osm');
                             setAmapError('');
-                            setAmapNote(t('已清除并切回开源底图'));
+                            setAmapNote('已清除并切回开源底图');
                           }}
                         >
                           {' '}
@@ -1153,7 +1157,7 @@ export function ConnectionSettings({
                   value={priceDraft ?? electricityPrice}
                   onChange={(event) => {
                     setPriceDraft(event.target.value);
-                    setPriceNote('');
+                    setSavedPrice(undefined);
                     setPriceError('');
                   }}
                 />
@@ -1166,8 +1170,12 @@ export function ConnectionSettings({
                     {t(priceError)}
                   </p>
                 )}
-                {priceNote && (
-                  <output className="field-help">{t(priceNote)}</output>
+                {savedPrice !== undefined && (
+                  <output className="field-help">
+                    {savedPrice === null
+                      ? t('已关闭费用估算')
+                      : t('已保存：{0} {1} / kWh', currency, savedPrice)}
+                  </output>
                 )}
               </form>
             </section>
@@ -1356,8 +1364,11 @@ export function ConnectionSettings({
               <p className="settings-disclaimer">
                 {' '}
                 {t(
-                  'TMate 是基于开源项目 TeslaMate 的独立第三方只读数据工具，与 Tesla, Inc. 无任何官方关联、授权或背书。本应用不提供远程控车，也不采集车辆官方账号密码或访问令牌。',
+                  'TMate 是基于开源项目 TeslaMate 开发的独立第三方只读数据工具，与 Tesla, Inc. 无任何官方关联、授权或背书。',
                 )}{' '}
+                {t(
+                  '本应用不提供远程控车，也不采集车辆官方账号密码或访问令牌。',
+                )}
               </p>
             </section>
           </div>

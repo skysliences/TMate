@@ -303,6 +303,8 @@ export const english: Record<string, string> = {
   'TeslaMate 开源项目 ↗': 'TeslaMate open-source project ↗',
   'TMate 是基于开源项目 TeslaMate 的独立第三方只读数据工具，与 Tesla, Inc. 无任何官方关联、授权或背书。本应用不提供远程控车，也不采集车辆官方账号密码或访问令牌。':
     'TMate is an independent, read-only tool based on TeslaMate and is not affiliated with, authorized by, or endorsed by Tesla, Inc. It does not remotely control vehicles or collect Tesla credentials or access tokens.',
+  '本应用不提供远程控车，也不采集车辆官方账号密码或访问令牌。':
+    'TMate does not remotely control vehicles or collect Tesla credentials or access tokens.',
   暂无记录: 'No records',
   '这个时间范围内还没有数据。': 'No data for this time period.',
   '里程 km': 'Distance (km)',

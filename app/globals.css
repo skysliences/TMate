@@ -362,6 +362,15 @@ h1 {
   min-height: 36px;
   font-size: 0.875rem;
   max-width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.car-picker [data-slot='select-trigger'] [data-slot='select-value'] {
+  display: block;
+  min-width: 0;
+  overflow: visible;
+  -webkit-line-clamp: unset;
 }
 .car-trim {
   color: var(--muted-foreground);
@@ -1202,7 +1211,8 @@ h2 {
 }
 .settings-top-tab > span:first-of-type {
   min-width: 0;
-  overflow-wrap: anywhere;
+  hyphens: auto;
+  overflow-wrap: break-word;
 }
 .settings-top-tab > svg {
   flex-shrink: 0;
@@ -1271,7 +1281,8 @@ h2 {
   font-size: 0.83rem;
   gap: 5px;
   line-height: 1.2;
-  overflow-wrap: anywhere;
+  hyphens: auto;
+  overflow-wrap: break-word;
   border-radius: 10px;
 }
 .settings-panel .connect-form {
@@ -1298,6 +1309,35 @@ h2 {
 }
 .settings-panel .settings-label [data-slot='select-trigger'] {
   min-height: 38px;
+}
+.settings-panel .map-select-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.map-select-row [data-slot='select-trigger'] {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  white-space: normal;
+}
+.map-select-row [data-slot='select-trigger'] [data-slot='select-value'] {
+  display: block;
+  min-width: 0;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+[data-slot='select-content'].map-select-menu {
+  width: max(var(--anchor-width), 12rem);
+  min-width: 0;
+  max-width: var(--available-width);
+}
+[data-slot='select-content'] [data-slot='select-item-text'] {
+  min-width: 0;
+  flex-shrink: 1;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .settings-panel .form-actions {
   margin-top: 8px;
@@ -2394,7 +2434,8 @@ h2 {
   font-size: 0.75rem;
   color: var(--muted-foreground);
   flex: 1;
-  overflow-wrap: anywhere;
+  hyphens: auto;
+  overflow-wrap: break-word;
 }
 .records-summary-cell strong {
   font-size: 1.32rem;

@@ -35,10 +35,7 @@ export function DetailHelp({
         align="start"
         sideOffset={8}
       >
-        <PopoverTitle>
-          {title}
-          {t('说明')}
-        </PopoverTitle>
+        <PopoverTitle>{title}</PopoverTitle>
         <PopoverDescription className="detail-help-copy">
           {children}
         </PopoverDescription>
