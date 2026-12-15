@@ -732,7 +732,8 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
               <Zap size={13} /> {t('快慢充结构')}{' '}
             </span>
             <span className="muted-badge">
-              {t('近 {0} 天 · {1} 次', days, totalChargeCount)}
+              {t('近 {0} 天', days)} ·{' '}
+              {t('{0} 次充电', fmt(totalChargeCount, 0))}
             </span>
           </div>
           {totalChargeCount > 0 ? (
@@ -760,7 +761,7 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
                   <span>{t('交流慢充')}</span>
                   <strong>{acPct}%</strong>
                   <small>
-                    {acCount} {t('次 ·')} {fmt(acEnergy, 0)} kWh
+                    {t('{0} 次充电', fmt(acCount, 0))} · {fmt(acEnergy, 0)} kWh
                   </small>
                 </div>
                 <div>
@@ -768,7 +769,7 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
                   <span>{t('直流快充')}</span>
                   <strong>{dcPct}%</strong>
                   <small>
-                    {dcCount} {t('次 ·')} {fmt(dcEnergy, 0)} kWh
+                    {t('{0} 次充电', fmt(dcCount, 0))} · {fmt(dcEnergy, 0)} kWh
                   </small>
                 </div>
               </div>

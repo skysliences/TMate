@@ -642,7 +642,10 @@ function Application() {
                             · Model {selected?.model}
                           </SelectValue>
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent
+                          align="start"
+                          alignItemWithTrigger={false}
+                        >
                           {cars.map((c) => (
                             <SelectItem key={c.id} value={String(c.id)}>
                               {connection ? c.name : t(c.name)} · Model{' '}
