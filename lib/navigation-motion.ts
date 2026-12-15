@@ -3,6 +3,7 @@ export const tabOrder = [
   'drives',
   'charges',
   'battery',
+  'stats',
   'settings',
 ];
 

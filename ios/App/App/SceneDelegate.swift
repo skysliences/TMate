@@ -88,7 +88,7 @@ private final class TMateTabSlotViewController: UIViewController {
 }
 
 final class TMateTabBarController: UITabBarController, UITabBarControllerDelegate, WKScriptMessageHandler {
-    private static let tabOrder = ["overview", "drives", "charges", "battery", "settings"]
+    private static let tabOrder = ["overview", "drives", "charges", "battery", "stats"]
 
     let bridgeVC = TMateBridgeViewController()
     private var slots: [TMateTabSlotViewController] = []
@@ -151,11 +151,11 @@ final class TMateTabBarController: UITabBarController, UITabBarControllerDelegat
                 fallbackSymbol: "battery.100"
             ),
             TMateTabSlotViewController(
-                tabId: "settings",
-                title: "设置",
-                symbol: "slider.horizontal.3",
-                selectedSymbol: "slider.horizontal.3",
-                fallbackSymbol: "gearshape"
+                tabId: "stats",
+                title: "统计",
+                symbol: "chart.bar",
+                selectedSymbol: "chart.bar.fill",
+                fallbackSymbol: "chart.bar"
             ),
         ]
 

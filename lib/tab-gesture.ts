@@ -9,6 +9,7 @@ type Bounds = {
   top?: number;
   height?: number;
   axis?: 'horizontal' | 'vertical';
+  count?: number;
 };
 
 // Shared by React handlers and event-sequence tests, without a browser dependency.
@@ -18,9 +19,14 @@ export function createTabGesture() {
 
   function positionFor(event: Sample, state: Bounds) {
     if (state.axis === 'vertical') {
-      return lensPosition(event.clientY, state.top ?? 0, state.height ?? 1);
+      return lensPosition(
+        event.clientY,
+        state.top ?? 0,
+        state.height ?? 1,
+        state.count,
+      );
     }
-    return lensPosition(event.clientX, state.left, state.width);
+    return lensPosition(event.clientX, state.left, state.width, state.count);
   }
 
   function end(event: Sample, cancelled = false) {

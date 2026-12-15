@@ -159,6 +159,10 @@ void test('iOS native project & stylesheets satisfy iPhone Duo adaptation contra
   );
   assert.match(
     css,
+    /\.app-shell\[data-half-folded='true'\]\s+\.weekly-report-shell[\s\S]*minmax\(0, 1fr\)\s+minmax\(0, 1fr\)/,
+  );
+  assert.match(
+    css,
     /\.record-sheet\s*>\s*\[data-slot='sheet-close'\][\s\S]*env\(safe-area-inset-right\)/,
   );
 
@@ -167,7 +171,7 @@ void test('iOS native project & stylesheets satisfy iPhone Duo adaptation contra
     'utf8',
   );
   assert.match(navCss, /\.glass-nav\[data-orientation='vertical'\]/);
-  assert.match(navCss, /grid-template-rows: repeat\(4, minmax\(0, 1fr\)\)/);
+  assert.match(navCss, /grid-template-rows: repeat\(5, minmax\(0, 1fr\)\)/);
 
   const appSource = await readFile(
     new URL('../components/voltlog-app.tsx', import.meta.url),

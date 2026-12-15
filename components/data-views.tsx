@@ -459,9 +459,19 @@ export function Overview({
               <span>km</span>
             </div>
           </div>
-          <span className="muted-badge">
-            {t('{0} 次 · 近 {1} 天', stats.driveCount, days)}{' '}
-          </span>
+          <div className="journey-top-actions">
+            <span className="muted-badge">
+              {t('{0} 次 · 近 {1} 天', stats.driveCount, days)}{' '}
+            </span>
+            <button
+              type="button"
+              className="text-action"
+              onClick={() => onNavigate('stats')}
+            >
+              {t('每周报告')}
+              <ArrowUpRight size={14} />
+            </button>
+          </div>
         </div>
         {stats.driveCount ? <MileageChart rows={stats.daily} /> : <NoData />}
       </section>

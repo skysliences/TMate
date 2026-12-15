@@ -15,6 +15,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import {
+  BarChart3,
   Battery,
   Home,
   RefreshCw,
@@ -37,6 +38,7 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Overview, BatteryView, NoData } from './data-views';
+import { WeeklyReportView } from './weekly-report';
 import { ConnectionSettings } from './connection-settings';
 import { RecordList } from './record-list';
 import { RecordDetail, RecordDetailPane, type Detail } from './record-detail';
@@ -98,6 +100,7 @@ const nav = [
   { id: 'drives', label: '行程', icon: Route },
   { id: 'charges', label: '充电', icon: Zap },
   { id: 'battery', label: '电池', icon: Battery },
+  { id: 'stats', label: '统计', icon: BarChart3 },
   { id: 'settings', label: '设置', icon: Settings2 },
 ];
 const demoCars = [makeDemo(1).car, makeDemo(2).car];
@@ -439,7 +442,10 @@ function Application() {
     const result = await query.refetch();
     if (!result.isError)
       setRefreshNote(connection ? '数据已刷新' : '演示数据已刷新');
-    await client.invalidateQueries({ queryKey: ['records'] });
+    await Promise.all([
+      client.invalidateQueries({ queryKey: ['records'] }),
+      client.invalidateQueries({ queryKey: ['weekly-report'] }),
+    ]);
   }
 
   const statusPillLabel = booting
@@ -586,6 +592,21 @@ function Application() {
               <ShieldCheck size={14} />
               {statusPillLabel}
             </button>
+            {nativeTabBar && (
+              <button
+                type="button"
+                className={`header-settings-btn${tab === 'settings' ? ' is-active' : ''}`}
+                onClick={() => {
+                  setModalDetail(null);
+                  setTab('settings');
+                }}
+                aria-label={t('设置')}
+                title={t('设置')}
+                aria-pressed={tab === 'settings'}
+              >
+                <Settings2 size={16} />
+              </button>
+            )}
           </div>
         </header>
         <main ref={workspaceRef} className="workspace">
@@ -641,21 +662,23 @@ function Application() {
                   className={`heading-actions${tab === 'settings' ? ' is-hidden' : ''}`}
                   aria-hidden={tab === 'settings'}
                 >
-                  <Select value={days} onValueChange={(v) => v && setDays(v)}>
-                    <SelectTrigger
-                      aria-label={t('统计时间范围')}
-                      tabIndex={tab === 'settings' ? -1 : undefined}
-                    >
-                      <SelectValue>{t('最近 {0} 天', days)}</SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {['7', '30', '90'].map((d) => (
-                        <SelectItem key={d} value={d}>
-                          {t('最近 {0} 天', d)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  {tab !== 'stats' && (
+                    <Select value={days} onValueChange={(v) => v && setDays(v)}>
+                      <SelectTrigger
+                        aria-label={t('统计时间范围')}
+                        tabIndex={tab === 'settings' ? -1 : undefined}
+                      >
+                        <SelectValue>{t('最近 {0} 天', days)}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {['7', '30', '90'].map((d) => (
+                          <SelectItem key={d} value={d}>
+                            {t('最近 {0} 天', d)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                   <Button
                     variant="outline"
                     size="icon"
@@ -792,6 +815,17 @@ function Application() {
                     </TabsContent>
                     <TabsContent value="battery">
                       <BatteryView data={data} days={Number(days)} />
+                    </TabsContent>
+                    <TabsContent value="stats">
+                      <WeeklyReportView
+                        data={data}
+                        connection={connection}
+                        currency={currency}
+                        electricityPrice={electricityPrice}
+                        onDrive={(record) =>
+                          setModalDetail({ type: 'drive', record })
+                        }
+                      />
                     </TabsContent>
                   </>
                 )}

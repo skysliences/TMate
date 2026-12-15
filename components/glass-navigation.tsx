@@ -9,6 +9,7 @@ import {
   type PointerEvent,
 } from 'react';
 import {
+  BarChart3,
   Battery,
   ChevronLeft,
   Home,
@@ -24,6 +25,7 @@ const items = [
   { id: 'drives', label: '行程', icon: Route },
   { id: 'charges', label: '充电', icon: Zap },
   { id: 'battery', label: '电池', icon: Battery },
+  { id: 'stats', label: '统计', icon: BarChart3 },
 ];
 
 export function GlassNavigation({
@@ -88,6 +90,7 @@ export function GlassNavigation({
       top: bounds.top + 6,
       height: bounds.height - 12,
       axis: orientation,
+      count: items.length,
     });
   }
 

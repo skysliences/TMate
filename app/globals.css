@@ -4312,3 +4312,989 @@ html[data-half-folded='true'] .record-sheet {
   right: max(14px, env(safe-area-inset-right)) !important;
   border-radius: 22px;
 }
+
+/* Native iOS header settings button (pairs with 5-tab UITabBar) */
+.header-settings-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  color: var(--foreground);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.header-settings-btn.is-active {
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 42%, transparent);
+  background: color-mix(in srgb, var(--primary) 12%, var(--glass));
+}
+
+.journey-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* ============================================================
+   Weekly Driving Report (Editorial Studio Hero + Sheet Layout)
+   ============================================================ */
+.weekly-report-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.weekly-report-primary,
+.weekly-report-secondary {
+  display: contents;
+  min-width: 0;
+}
+.weekly-switcher-bar {
+  order: 1;
+}
+.weekly-hero {
+  order: 2;
+}
+.weekly-sheet {
+  order: 3;
+}
+.weekly-highlights-card {
+  order: 4;
+}
+.weekly-insights-grid {
+  order: 5;
+}
+.weekly-charge-card {
+  order: 6;
+}
+
+/* Week navigation switcher bar */
+.weekly-switcher-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.weekly-switcher-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 6px 18px rgba(24, 58, 102, 0.08);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.dark .weekly-switcher-pill {
+  background: rgba(34, 46, 64, 0.86);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+}
+.weekly-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+.weekly-nav-btn:hover:not(:disabled) {
+  background: rgba(45, 74, 114, 0.09);
+}
+.dark .weekly-nav-btn:hover:not(:disabled) {
+  background: rgba(216, 230, 255, 0.12);
+}
+.weekly-nav-btn:disabled {
+  opacity: 0.32;
+}
+.weekly-range-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+.weekly-range-label svg {
+  color: var(--muted-foreground);
+}
+.weekly-current-chip {
+  font-style: normal;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: #b45d14;
+  background: rgba(240, 164, 94, 0.2);
+}
+.dark .weekly-current-chip {
+  color: #f8be80;
+  background: rgba(240, 164, 94, 0.18);
+}
+.weekly-switcher-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.weekly-sync-note {
+  font-size: 0.76rem;
+  color: var(--muted-foreground);
+}
+.weekly-today-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.76);
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: background 0.15s ease;
+}
+.weekly-today-btn:hover {
+  background: rgba(255, 255, 255, 0.96);
+}
+.dark .weekly-today-btn {
+  background: rgba(36, 49, 68, 0.85);
+}
+
+/* Editorial Studio Hero Card */
+.weekly-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  padding: 22px 20px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  background:
+    radial-gradient(
+      ellipse 94% 52% at 76% 84%,
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(255, 255, 255, 0) 70%
+    ),
+    radial-gradient(
+      ellipse 80% 56% at 18% 12%,
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(232, 240, 250, 0.18) 68%
+    ),
+    linear-gradient(180deg, #f8fafd 0%, #eef2f8 58%, #e4ebf4 100%);
+  box-shadow:
+    0 14px 36px rgba(24, 58, 102, 0.09),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98);
+}
+.dark .weekly-hero {
+  border-color: rgba(216, 230, 255, 0.16);
+  background:
+    radial-gradient(
+      ellipse 88% 50% at 78% 85%,
+      rgba(128, 166, 214, 0.16) 0%,
+      rgba(24, 34, 48, 0) 72%
+    ),
+    linear-gradient(180deg, #212d3f 0%, #192332 62%, #141d2a 100%);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.weekly-hero-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.weekly-hero-title {
+  font-size: clamp(1.36rem, 4.4vw, 1.68rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--foreground);
+}
+.weekly-hero-car-tag {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.weekly-hero-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(158px, 54%);
+  gap: 4px;
+  align-items: end;
+}
+.weekly-hero-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  position: relative;
+  z-index: 2;
+}
+.weekly-hero-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.weekly-hero-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  line-height: 1.04;
+}
+.weekly-hero-value strong {
+  font-size: clamp(1.92rem, 6.8vw, 2.48rem);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  color: var(--foreground);
+}
+.weekly-hero-stat.is-compact .weekly-hero-value strong {
+  font-size: clamp(1.62rem, 5.6vw, 2.08rem);
+}
+.weekly-hero-value span {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.weekly-hero-caption {
+  font-size: 0.82rem;
+  color: var(--muted-foreground);
+  line-height: 1.3;
+}
+.weekly-delta-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 3px;
+  padding: 2px 9px;
+  border-radius: 7px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, 0.88);
+  color: #2f4056;
+  box-shadow: 0 2px 8px rgba(24, 52, 92, 0.06);
+}
+.dark .weekly-delta-pill {
+  background: rgba(255, 255, 255, 0.1);
+  color: #dbe6f5;
+  box-shadow: none;
+}
+.weekly-delta-pill.is-up {
+  color: #b45d14;
+}
+.dark .weekly-delta-pill.is-up {
+  color: #f8be80;
+}
+.weekly-delta-pill.is-down {
+  color: #465d78;
+}
+.dark .weekly-delta-pill.is-down {
+  color: #adc1da;
+}
+.weekly-delta-pill.is-good {
+  color: #16794a;
+}
+.dark .weekly-delta-pill.is-good {
+  color: #7bd9a8;
+}
+.weekly-delta-pill.is-warn {
+  color: #b45d14;
+}
+.dark .weekly-delta-pill.is-warn {
+  color: #f8be80;
+}
+.weekly-delta-pill.is-neutral {
+  color: var(--muted-foreground);
+}
+
+.weekly-hero-visual {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  margin-right: -12px;
+  margin-bottom: -10px;
+  pointer-events: none;
+  user-select: none;
+}
+.weekly-car-photo {
+  width: 108%;
+  max-width: 316px;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 20px rgba(15, 32, 56, 0.16));
+}
+.dark .weekly-car-photo {
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.5));
+}
+
+/* Elevated White Driving Statistics Sheet */
+.weekly-sheet {
+  border-radius: 26px;
+  padding: 22px 20px 20px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 12px 32px rgba(24, 58, 102, 0.08),
+    0 2px 6px rgba(24, 58, 102, 0.03);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+.dark .weekly-sheet {
+  background: rgba(30, 41, 56, 0.92);
+  border-color: rgba(216, 230, 255, 0.16);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
+.weekly-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.weekly-sheet-head h3 {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+.weekly-sheet-meta {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(45, 74, 114, 0.06);
+}
+.dark .weekly-sheet-meta {
+  background: rgba(216, 230, 255, 0.09);
+}
+
+/* 3-Column KPI Strip */
+.weekly-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.weekly-kpi-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  transition: background 0.15s ease;
+}
+.weekly-kpi-item.is-clickable:hover:not(:disabled) {
+  background: rgba(45, 74, 114, 0.05);
+}
+.dark .weekly-kpi-item.is-clickable:hover:not(:disabled) {
+  background: rgba(216, 230, 255, 0.08);
+}
+.weekly-kpi-num {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  line-height: 1.1;
+}
+.weekly-kpi-num strong {
+  font-size: clamp(1.32rem, 4.4vw, 1.62rem);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+}
+.weekly-kpi-num span {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.weekly-kpi-item small {
+  font-size: 0.76rem;
+  color: var(--muted-foreground);
+}
+
+/* 7-Day Warm Amber Bar Chart */
+.weekly-chart-block {
+  padding-top: 18px;
+}
+.weekly-chart-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.weekly-chart-head h4 {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.weekly-chart-sub {
+  font-size: 0.76rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.weekly-bar-chart {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+  height: 176px;
+  padding-top: 14px;
+}
+.weekly-y-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-bottom: 24px;
+  text-align: right;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+.weekly-plot-area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.weekly-grid-lines {
+  position: absolute;
+  inset: 6px 0 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.weekly-grid-line {
+  width: 100%;
+  border-top: 1px dashed rgba(45, 74, 114, 0.14);
+}
+.dark .weekly-grid-line {
+  border-top-color: rgba(216, 230, 255, 0.14);
+}
+.weekly-bars-row {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  height: 100%;
+}
+.weekly-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+.weekly-bar-track {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+.weekly-bar-tip {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--bar-pct, 0%) + 5px);
+  font-size: 0.68rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #b45d14;
+  white-space: nowrap;
+  line-height: 1;
+  pointer-events: none;
+}
+.dark .weekly-bar-tip {
+  color: #f8be80;
+}
+.weekly-bar-fill {
+  width: min(22px, 56%);
+  min-height: 0;
+  border-radius: 7px 7px 3px 3px;
+  background: linear-gradient(180deg, #f6c289 0%, #eba158 100%);
+  transition: height 0.32s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, box-shadow 0.18s ease;
+}
+.weekly-bar-col.is-peak .weekly-bar-fill,
+.weekly-bar-col.is-selected .weekly-bar-fill {
+  background: linear-gradient(180deg, #f39a46 0%, #dc741e 100%);
+  box-shadow: 0 4px 12px rgba(220, 116, 30, 0.3);
+}
+.weekly-bar-label {
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.weekly-bar-col.is-selected .weekly-bar-label {
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+/* Selected Day Inline Summary Strip */
+.weekly-day-strip {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(240, 164, 94, 0.1);
+  border: 1px solid rgba(235, 161, 88, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.dark .weekly-day-strip {
+  background: rgba(240, 164, 94, 0.12);
+  border-color: rgba(240, 164, 94, 0.22);
+}
+.weekly-day-strip-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.weekly-day-strip-info strong {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.weekly-day-strip-info span {
+  font-size: 0.78rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.weekly-day-open-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.86);
+  color: #b45d14;
+  font-size: 0.78rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.dark .weekly-day-open-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8be80;
+}
+
+/* Empty week state */
+.weekly-empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 26px 14px 16px;
+}
+.weekly-empty-icon {
+  color: #e28a39;
+}
+.weekly-empty-box strong {
+  font-size: 0.98rem;
+  color: var(--foreground);
+}
+.weekly-empty-box p {
+  font-size: 0.84rem;
+  color: var(--muted-foreground);
+  max-width: 300px;
+}
+.weekly-jump-btn {
+  margin-top: 6px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+/* Secondary insight cards (Highlights, Time-of-day, Top places, Charging) */
+.weekly-card {
+  padding: 18px;
+  border-radius: 22px;
+}
+.weekly-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.weekly-card-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+.weekly-card-head h3 svg {
+  color: #df7f28;
+}
+.weekly-charge-card .weekly-card-head h3 svg {
+  color: var(--battery-color);
+}
+.weekly-card-badge {
+  font-size: 0.74rem;
+  color: var(--muted-foreground);
+}
+.weekly-muted-note {
+  font-size: 0.84rem;
+  color: var(--muted-foreground);
+  line-height: 1.5;
+}
+
+/* Weekly charging 3-col strip */
+.weekly-charge-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.weekly-charge-cell {
+  padding: 11px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dark .weekly-charge-cell {
+  background: rgba(255, 255, 255, 0.04);
+}
+.weekly-charge-cell small {
+  font-size: 0.74rem;
+  color: var(--muted-foreground);
+}
+.weekly-charge-cell strong {
+  font-size: 1.02rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+.weekly-charge-cell strong span {
+  margin-left: 3px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+/* Weekly highlights list */
+.weekly-highlights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.weekly-highlight-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 11px;
+  border-radius: 15px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.62);
+  text-align: left;
+  color: inherit;
+}
+.dark .weekly-highlight-row {
+  background: rgba(255, 255, 255, 0.04);
+}
+.weekly-highlight-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.weekly-highlight-icon.is-amber {
+  background: rgba(240, 164, 94, 0.18);
+  color: #c76919;
+}
+.weekly-highlight-icon.is-blue {
+  background: rgba(48, 133, 223, 0.14);
+  color: #006bd6;
+}
+.weekly-highlight-icon.is-violet {
+  background: rgba(139, 92, 246, 0.14);
+  color: #7c3aed;
+}
+.weekly-highlight-icon.is-green {
+  background: rgba(32, 131, 79, 0.14);
+  color: #1d7f4b;
+}
+.dark .weekly-highlight-icon.is-amber {
+  color: #f8be80;
+}
+.dark .weekly-highlight-icon.is-blue {
+  color: #8bc0ff;
+}
+.dark .weekly-highlight-icon.is-violet {
+  color: #c4b5fd;
+}
+.dark .weekly-highlight-icon.is-green {
+  color: #7bd9a8;
+}
+.weekly-highlight-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.weekly-highlight-kicker {
+  font-size: 0.72rem;
+  color: var(--muted-foreground);
+}
+.weekly-highlight-main strong {
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.weekly-highlight-main small {
+  font-size: 0.74rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.weekly-highlight-val {
+  text-align: right;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.15;
+}
+.weekly-highlight-val strong {
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+.weekly-highlight-val small {
+  font-size: 0.7rem;
+  color: var(--muted-foreground);
+}
+
+/* Time-of-day & Frequent places responsive pair */
+.weekly-insights-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+@media (min-width: 620px) {
+  .weekly-insights-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.weekly-time-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.weekly-time-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 10px;
+}
+.weekly-time-label {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.weekly-time-label strong {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.weekly-time-label small {
+  font-size: 0.68rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.weekly-time-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(45, 74, 114, 0.08);
+  overflow: hidden;
+}
+.dark .weekly-time-track {
+  background: rgba(216, 230, 255, 0.1);
+}
+.weekly-time-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f5be82 0%, #e48330 100%);
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.weekly-time-count {
+  text-align: right;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+
+.weekly-places-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.weekly-place-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.54);
+  border: 1px solid var(--border);
+}
+.dark .weekly-place-row {
+  background: rgba(255, 255, 255, 0.04);
+}
+.weekly-place-rank {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.76rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  background: rgba(45, 74, 114, 0.1);
+  color: var(--muted-foreground);
+}
+.weekly-place-rank.is-rank-1 {
+  background: rgba(240, 164, 94, 0.24);
+  color: #b45d14;
+}
+.dark .weekly-place-rank.is-rank-1 {
+  color: #f8be80;
+}
+.weekly-place-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.weekly-place-main strong {
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.weekly-place-main small {
+  font-size: 0.72rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.weekly-place-count {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+/* Desktop wide & unfolded landscape 2-column magazine spread */
+@media (min-width: 960px) {
+  .weekly-report-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .weekly-report-primary,
+  .weekly-report-secondary {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .weekly-switcher-bar,
+  .weekly-hero,
+  .weekly-sheet,
+  .weekly-highlights-card,
+  .weekly-insights-grid,
+  .weekly-charge-card {
+    order: initial;
+  }
+}
+.app-shell[data-split-master-detail='true'] .weekly-report-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 18px;
+  align-items: start;
+}
+.app-shell[data-split-master-detail='true'] .weekly-report-primary,
+.app-shell[data-split-master-detail='true'] .weekly-report-secondary,
+.app-shell[data-half-folded='true'] .weekly-report-primary,
+.app-shell[data-half-folded='true'] .weekly-report-secondary {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.app-shell[data-split-master-detail='true'] .weekly-switcher-bar,
+.app-shell[data-split-master-detail='true'] .weekly-hero,
+.app-shell[data-split-master-detail='true'] .weekly-sheet,
+.app-shell[data-split-master-detail='true'] .weekly-highlights-card,
+.app-shell[data-split-master-detail='true'] .weekly-insights-grid,
+.app-shell[data-split-master-detail='true'] .weekly-charge-card,
+.app-shell[data-half-folded='true'] .weekly-switcher-bar,
+.app-shell[data-half-folded='true'] .weekly-hero,
+.app-shell[data-half-folded='true'] .weekly-sheet,
+.app-shell[data-half-folded='true'] .weekly-highlights-card,
+.app-shell[data-half-folded='true'] .weekly-insights-grid,
+.app-shell[data-half-folded='true'] .weekly-charge-card {
+  order: initial;
+}
+.app-shell[data-half-folded='true'] .weekly-report-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+.app-shell[data-half-folded='true'] .weekly-insights-grid {
+  grid-template-columns: minmax(0, 1fr);
+}

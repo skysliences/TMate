@@ -7,7 +7,7 @@ void test('navigation style contract: fixed equal slots, no scaling or spring ov
     new URL('../app/glass-navigation.css', import.meta.url),
     'utf8',
   );
-  assert.match(css, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+  assert.match(css, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/);
   assert.doesNotMatch(css, /\bscale\(/);
   assert.doesNotMatch(css, /(?:top|bottom): -\d/);
   assert.doesNotMatch(css, /cubic-bezier\([^)]*1\.[1-9]/);

@@ -12,9 +12,9 @@ import {
   nativeHttpRequest,
 } from './native-transport.ts';
 
-export const APP_VERSION = '1.2.5';
-export const APP_BUILD_NUMBER = 10;
-const IOS_APP_BUILD_NUMBER = 9;
+export const APP_VERSION = '1.2.8';
+export const APP_BUILD_NUMBER = 12;
+const IOS_APP_BUILD_NUMBER = 12;
 export const DEFAULT_UPDATE_SERVER = 'https://tmate.cloud';
 
 export type AppPlatform = 'android' | 'ios' | 'web';

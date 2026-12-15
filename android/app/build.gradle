@@ -10,8 +10,8 @@ android {
         applicationId "dev.bugo.voltlog"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10
-        versionName "1.2.5"
+        versionCode 12
+        versionName "1.2.8"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField 'boolean', 'ENABLE_APK_UPDATES', standalone.toString()
         aaptOptions {

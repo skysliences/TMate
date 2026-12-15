@@ -121,3 +121,23 @@ void test('vertical right-sidebar dragging tracks Y axis and rejects horizontal 
   assert.equal(gesture.move(point(400, 232)), null);
   assert.equal(gesture.end(point(380, 232)), null);
 });
+
+void test('supports five-tab capsule dragging horizontally and vertically', () => {
+  const gesture = createTabGesture();
+  const fiveBounds = { left: 100, width: 400, count: 5 };
+  assert.equal(gesture.start(point(140), fiveBounds), true);
+  assert.deepEqual(gesture.move(point(460)), { capture: true, position: 4 });
+  assert.deepEqual(gesture.end(point(460)), { index: 4 });
+
+  const fiveVertical = {
+    left: 400,
+    width: 56,
+    top: 200,
+    height: 250,
+    axis: 'vertical' as const,
+    count: 5,
+  };
+  assert.equal(gesture.start(point(428, 225), fiveVertical), true);
+  assert.deepEqual(gesture.move(point(428, 425)), { capture: true, position: 4 });
+  assert.deepEqual(gesture.end(point(428, 425)), { index: 4 });
+});
