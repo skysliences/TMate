@@ -39,7 +39,8 @@ export type TimeOfDayBucketId =
 export type TimeOfDayBucket = {
   id: TimeOfDayBucketId;
   label: string;
-  rangeLabel: string;
+  startHour: number;
+  endHour: number;
   driveCount: number;
   distance: number;
   sharePct: number;
@@ -47,6 +48,7 @@ export type TimeOfDayBucket = {
 
 export type TopDestination = {
   name: string;
+  addressInfo?: Drive['endAddressInfo'];
   count: number;
   distance: number;
 };
@@ -55,7 +57,7 @@ export type WeeklyChargeSummary = {
   count: number;
   energyAdded: number;
   gridUsed: number;
-  cost: number;
+  cost: number | null;
   estimatedCount: number;
   missingCostCount: number;
   dcCount: number;
@@ -175,9 +177,14 @@ export function weekDiffFromMonday(targetMondayKey: string, anchorMondayKey: str
   );
 }
 
-export function formatShortDay(dayKey: string): string {
-  const [, m, d] = dayKey.split('-');
-  return `${m}/${d}`;
+export function formatShortDay(dayKey: string, locale = 'zh-CN'): string {
+  const date = new Date(`${dayKey}T00:00:00Z`);
+  if (!Number.isFinite(date.getTime())) return '—';
+  return date.toLocaleDateString(locale, {
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: 'UTC',
+  });
 }
 
 export function mergeUniqueById<T extends { id: number }>(
@@ -312,13 +319,14 @@ function classifyTimeBucket(hour: number): TimeOfDayBucketId {
 const TIME_BUCKET_META: {
   id: TimeOfDayBucketId;
   label: string;
-  rangeLabel: string;
+  startHour: number;
+  endHour: number;
 }[] = [
-  { id: 'early', label: '清晨', rangeLabel: '05–09' },
-  { id: 'morning', label: '上午', rangeLabel: '09–12' },
-  { id: 'afternoon', label: '下午', rangeLabel: '12–18' },
-  { id: 'evening', label: '晚间', rangeLabel: '18–24' },
-  { id: 'night', label: '深夜', rangeLabel: '00–05' },
+  { id: 'early', label: '清晨', startHour: 5, endHour: 9 },
+  { id: 'morning', label: '上午', startHour: 9, endHour: 12 },
+  { id: 'afternoon', label: '下午', startHour: 12, endHour: 18 },
+  { id: 'evening', label: '晚间', startHour: 18, endHour: 24 },
+  { id: 'night', label: '深夜', startHour: 0, endHour: 5 },
 ];
 
 function computeTimeBuckets(drives: Drive[]): TimeOfDayBucket[] {
@@ -346,11 +354,15 @@ function computeTimeBuckets(drives: Drive[]): TimeOfDayBucket[] {
 }
 
 function computeTopDestinations(drives: Drive[]): TopDestination[] {
-  const map = new Map<string, { count: number; distance: number }>();
+  const map = new Map<string, Omit<TopDestination, 'name'>>();
   for (const d of drives) {
     const raw = (d.end ?? '').trim();
     if (!raw || UNKNOWN_PLACE_LABELS.has(raw)) continue;
-    const prev = map.get(raw) ?? { count: 0, distance: 0 };
+    const prev = map.get(raw) ?? {
+      count: 0,
+      distance: 0,
+      ...(d.endAddressInfo && { addressInfo: d.endAddressInfo }),
+    };
     prev.count += 1;
     prev.distance += Number.isFinite(d.distance) && d.distance > 0 ? d.distance : 0;
     map.set(raw, prev);
@@ -367,7 +379,7 @@ function computeWeeklyCharges(
 ): WeeklyChargeSummary {
   let energyAdded = 0;
   let gridUsed = 0;
-  let cost = 0;
+  let cost: number | null = null;
   let estimatedCount = 0;
   let missingCostCount = 0;
   let dcCount = 0;
@@ -385,7 +397,7 @@ function computeWeeklyCharges(
 
     const resolved = chargeCost(c, electricityPrice);
     if (resolved.value != null) {
-      cost += resolved.value;
+      cost = (cost ?? 0) + resolved.value;
       if (resolved.estimated) estimatedCount += 1;
     } else {
       missingCostCount += 1;

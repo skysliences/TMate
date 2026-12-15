@@ -4,6 +4,7 @@ import * as React from 'react';
 import * as RechartsPrimitive from 'recharts';
 import type { TooltipValueType } from 'recharts';
 
+import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 // Format: { THEME_NAME: CSS_SELECTOR }
@@ -146,6 +147,8 @@ function ChartTooltipContent({
   >) {
   const { config } = useChart();
 
+  const { formatLocale } = useI18n();
+
   const tooltipLabel = React.useMemo(() => {
     if (hideLabel || !payload?.length) {
       return null;
@@ -255,7 +258,7 @@ function ChartTooltipContent({
                       {item.value != null && (
                         <span className="font-mono font-medium text-foreground tabular-nums">
                           {typeof item.value === 'number'
-                            ? item.value.toLocaleString()
+                            ? item.value.toLocaleString(formatLocale)
                             : String(item.value)}
                         </span>
                       )}

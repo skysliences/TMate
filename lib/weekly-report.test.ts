@@ -5,10 +5,18 @@ import {
   buildWeeklyReport,
   chinaDayKey,
   chinaWeekStartKey,
+  formatShortDay,
   isoWeekInfo,
   mergeUniqueById,
 } from './weekly-report.ts';
 import { formatCarModel, resolveVehicleArt } from './vehicle-art.ts';
+
+void test('weekly date labels keep the calendar day while following locale order', () => {
+  assert.equal(formatShortDay('2026-08-31', 'en-US'), '08/31');
+  assert.equal(formatShortDay('2026-08-31', 'de-DE'), '31.08.');
+  assert.equal(formatShortDay('2026-08-31', 'fr-FR'), '31/08');
+  assert.equal(formatShortDay('', 'ja-JP'), '—');
+});
 
 function drive(
   id: number,
@@ -72,6 +80,7 @@ void test('computes weekly totals, WoW percentages, daily bars, highlights, dest
     }),
     drive(2, '2026-12-07T18:45:00+08:00', 22, 36, {
       end: '家',
+      endAddressInfo: { source: 'amap', precision: 'street' },
       energy: 3.3,
       speedMax: 68,
     }),
@@ -146,6 +155,10 @@ void test('computes weekly totals, WoW percentages, daily bars, highlights, dest
       ['家', 1],
     ],
   );
+  assert.deepEqual(report.topDestinations[1].addressInfo, {
+    source: 'amap',
+    precision: 'street',
+  });
 
   // Time buckets sum to total drives
   const bucketTotal = report.timeBuckets.reduce((s, b) => s + b.driveCount, 0);
@@ -159,7 +172,27 @@ void test('computes weekly totals, WoW percentages, daily bars, highlights, dest
   assert.equal(report.charges.acCount, 1);
   assert.equal(report.charges.dcCount, 1);
   assert.equal(report.charges.estimatedCount, 1);
-  assert.ok(Math.abs(report.charges.cost - 33.6) < 0.01);
+  assert.ok(report.charges.cost !== null && Math.abs(report.charges.cost - 33.6) < 0.01);
+});
+
+void test('weekly charges distinguish known zero cost from all or some missing costs', () => {
+  const date = '2026-12-08T10:00:00+08:00';
+  const recordedFree = charge(1, date, 12, { cost: 0 });
+  const unknown = charge(2, date, 12, { cost: null });
+  const summarizeCharges = (charges: Charge[], electricityPrice: number | null = null) => {
+    const summary = buildWeeklyReport({
+      drives: [],
+      charges,
+      anchorDate: date,
+      electricityPrice,
+    }).charges;
+    return [summary.cost, summary.missingCostCount, summary.estimatedCount];
+  };
+
+  assert.deepEqual(summarizeCharges([recordedFree]), [0, 0, 0]);
+  assert.deepEqual(summarizeCharges([unknown], 0), [0, 0, 1]);
+  assert.deepEqual(summarizeCharges([unknown]), [null, 1, 0]);
+  assert.deepEqual(summarizeCharges([recordedFree, unknown]), [0, 1, 0]);
 });
 
 void test('handles empty week and zero previous week without NaN/Infinity and reports latestActiveWeekOffset', () => {

@@ -11,6 +11,10 @@ import {
   type GrafanaDatasourceInfo,
 } from './grafana.ts';
 import type { SaasAccount } from './saas.ts';
+import {
+  CloudMapUnavailableError,
+  LEGACY_CLOUD_MAP_UNAVAILABLE,
+} from './map-i18n.ts';
 
 export type ConnectionMode = 'grafana' | 'saas' | 'server';
 
@@ -194,6 +198,13 @@ export async function api<T>(
         const data = (await response.json().catch(() => null)) as {
           error?: unknown;
         } | null;
+        if (
+          response.status === 503 &&
+          (connection.mode === 'saas' || isTmateCloudConnection(connection)) &&
+          data?.error === LEGACY_CLOUD_MAP_UNAVAILABLE
+        ) {
+          throw new CloudMapUnavailableError();
+        }
         throw new Error(
           typeof data?.error === 'string'
             ? data.error.slice(0, 180)

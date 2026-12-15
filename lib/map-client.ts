@@ -3,6 +3,7 @@
 // 2. Optional user-provided AMap Web Service Key (GCJ-02 static map + optional reverse geocoding)
 
 import gcoord from 'gcoord';
+import { readLegacyAmapAddress, type AmapAddress } from './map-i18n.ts';
 import { isNativeApp, nativeHttpRequest } from './native-transport.ts';
 import { coordinatesOrNull } from './teslamate-domain.ts';
 
@@ -285,8 +286,10 @@ const han = (value: unknown) => /\p{Script=Han}/u.test(text(value));
 const uniqueJoin = (values: unknown[]) =>
   [...new Set(values.map(text).filter(Boolean))].join('');
 
-export function parseAmapRegeocode(raw: Record<string, unknown> | undefined): string {
-  if (!raw) return '';
+export function parseAmapRegeocode(
+  raw: Record<string, unknown> | undefined,
+): AmapAddress | null {
+  if (!raw) return null;
   const component =
     raw.addressComponent && typeof raw.addressComponent === 'object'
       ? (raw.addressComponent as Record<string, unknown>)
@@ -305,7 +308,11 @@ export function parseAmapRegeocode(raw: Record<string, unknown> | undefined): st
       component.township,
     ]);
     const number = text(streetNumber.number);
-    return formatted.includes(street) ? formatted : `${prefix}${street}${number}`;
+    return {
+      label: formatted.includes(street)
+        ? formatted
+        : `${prefix}${street}${number}`,
+    };
   }
   const roads = Array.isArray(raw.roads) ? raw.roads : [];
   const nearest = roads
@@ -323,32 +330,49 @@ export function parseAmapRegeocode(raw: Record<string, unknown> | undefined): st
       component.district,
       component.township,
     ]);
-    return `${prefix}${text(nearest.name)}（距道路约 ${Math.round(Number(nearest.distance))} 米）`;
+    return {
+      label: `${prefix}${text(nearest.name)}`,
+      distanceMeters: Math.round(Number(nearest.distance)),
+    };
   }
-  return formatted;
+  return formatted ? { label: formatted } : null;
 }
 
 const GEO_CACHE_KEY = 'tmate-amap-regeo-v1';
-const memoryGeoCache = new Map<string, { label: string; expires: number }>();
+type StoredGeoAddress = {
+  label: string;
+  expires: number;
+  distanceMeters?: number | null;
+};
+const memoryGeoCache = new Map<
+  string,
+  { address: AmapAddress; expires: number }
+>();
 
-function loadGeoCache(key: string): string | null {
+function loadGeoCache(key: string): AmapAddress | null {
   const hit = memoryGeoCache.get(key);
-  if (hit && hit.expires > Date.now()) return hit.label;
+  if (hit && hit.expires > Date.now()) return hit.address;
   if (typeof window === 'undefined') return null;
   try {
     const raw = window.localStorage.getItem(GEO_CACHE_KEY);
     if (!raw) return null;
-    const saved = JSON.parse(raw) as Record<
-      string,
-      { label?: string; expires?: number }
-    >;
+    const saved = JSON.parse(raw) as Record<string, StoredGeoAddress>;
     const entry = saved[key];
-    if (entry && typeof entry.label === 'string' && (entry.expires ?? 0) > Date.now()) {
-      memoryGeoCache.set(key, {
-        label: entry.label,
-        expires: entry.expires ?? Date.now() + 86400000,
-      });
-      return entry.label;
+    if (
+      entry &&
+      typeof entry.label === 'string' &&
+      entry.expires > Date.now()
+    ) {
+      // Older entries include the generated distance in the Chinese label.
+      const address =
+        entry.distanceMeters === undefined
+          ? readLegacyAmapAddress(entry.label)
+          : {
+              label: entry.label,
+              distanceMeters: entry.distanceMeters ?? undefined,
+            };
+      memoryGeoCache.set(key, { address, expires: entry.expires });
+      return address;
     }
   } catch {
     // Ignore cache read failures.
@@ -356,20 +380,27 @@ function loadGeoCache(key: string): string | null {
   return null;
 }
 
-function saveGeoCache(key: string, label: string) {
+function saveGeoCache(key: string, address: AmapAddress) {
   const expires = Date.now() + 30 * 86400000;
-  memoryGeoCache.set(key, { label, expires });
+  memoryGeoCache.set(key, { address, expires });
   if (typeof window === 'undefined') return;
   try {
     const raw = window.localStorage.getItem(GEO_CACHE_KEY);
     const saved = raw
-      ? (JSON.parse(raw) as Record<string, { label: string; expires: number }>)
+      ? (JSON.parse(raw) as Record<string, StoredGeoAddress>)
       : {};
-    saved[key] = { label, expires };
+    saved[key] = {
+      label: address.label,
+      expires,
+      distanceMeters: address.distanceMeters ?? null,
+    };
     const entries = Object.entries(saved)
       .filter(([, v]) => v.expires > Date.now())
       .slice(-400);
-    window.localStorage.setItem(GEO_CACHE_KEY, JSON.stringify(Object.fromEntries(entries)));
+    window.localStorage.setItem(
+      GEO_CACHE_KEY,
+      JSON.stringify(Object.fromEntries(entries)),
+    );
   } catch {
     // Ignore storage quota errors.
   }
@@ -379,7 +410,7 @@ export async function reverseGeocodeAmap(
   point: GeoPoint,
   amapKey: string,
   signal?: AbortSignal,
-): Promise<string | null> {
+): Promise<AmapAddress | null> {
   const key = amapKey.trim();
   if (!AMAP_KEY_RE.test(key)) return null;
   const gcj = toGcj02(point);
@@ -418,9 +449,9 @@ export async function reverseGeocodeAmap(
       regeocode?: Record<string, unknown>;
     };
     if (data.status !== '1') return null;
-    const label = parseAmapRegeocode(data.regeocode);
-    if (label) saveGeoCache(cacheId, label);
-    return label || null;
+    const address = parseAmapRegeocode(data.regeocode);
+    if (address) saveGeoCache(cacheId, address);
+    return address;
   } catch {
     return null;
   } finally {

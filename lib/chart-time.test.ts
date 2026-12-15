@@ -5,8 +5,20 @@ import {
   chartTooltipLabel,
   chartTimeAxis,
 } from './chart-time.ts';
+import { dateTimeRangeLabel, timeLabel } from './data.ts';
 
 const time = Date.parse('2026-09-06T12:34:00Z');
+
+void test('time ranges and chart labels follow the selected locale across midnight', () => {
+  const start = '2026-09-06T15:45:00Z';
+  assert.match(timeLabel(start, 'en-US'), /11:45 PM/);
+  const overnight = dateTimeRangeLabel(start, 30, 'en-US');
+  assert.match(overnight, /09\/06.*11:45\s+PM/);
+  assert.match(overnight, /09\/07.*12:15\s+AM/);
+  assert.match(chartTimeAxis([time, time + 60_000], 'en-US').formatTick(time), /08:34:00\s+PM/);
+  assert.equal(chartTooltipLabel('', [{ payload: { time } }], 'de-DE'), '06.09., 20:34');
+  assert.equal(chartTooltipLabel('', [], 'de-DE', 'Zeit nicht erfasst'), 'Zeit nicht erfasst');
+});
 
 void test('short, long and subsecond trips have unique time labels and exact endpoints', () => {
   for (const span of [2, 500, 2500, 52000, 261275, 3600000, 90000000]) {

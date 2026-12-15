@@ -1,6 +1,10 @@
 import { summarize, type Charge, type Dashboard } from './data.ts';
 export function parseElectricityPrice(value: string): number | null {
-  const text = value.trim();
+  const text = value
+    .trim()
+    .replace(/[０-９．，]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
+    .replace(/[๐-๙]/g, (char) => String(char.charCodeAt(0) - 0x0e50))
+    .replace(',', '.');
   if (!text) return null;
   if (!/^(?:0|[1-9]\d{0,3})(?:\.\d{1,4})?$/.test(text) || Number(text) > 1000) throw new Error('请输入 0–1000 之间的单价，最多 4 位小数；留空关闭估算');
   return Number(text);

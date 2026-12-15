@@ -4,6 +4,7 @@ import {
   type PluginListenerHandle,
 } from '@capacitor/core';
 import type { Connection } from './api.ts';
+import { LocalizedError, nativeUpdateError } from './localized-errors.ts';
 import {
   SAAS_API_URL,
   isAndroidApp,
@@ -14,7 +15,8 @@ import {
 
 export const APP_VERSION = '1.2.8';
 export const APP_BUILD_NUMBER = 12;
-const IOS_APP_BUILD_NUMBER = 12;
+const IOS_APP_VERSION = '1.3.0';
+const IOS_APP_BUILD_NUMBER = 14;
 export const DEFAULT_UPDATE_SERVER = 'https://tmate.cloud';
 
 export type AppPlatform = 'android' | 'ios' | 'web';
@@ -88,7 +90,7 @@ export function detectAppPlatform(): AppPlatform {
 export function getBundledAppInfo(): InstalledAppInfo {
   const platform = detectAppPlatform();
   return {
-    version: APP_VERSION,
+    version: platform === 'ios' ? IOS_APP_VERSION : APP_VERSION,
     buildNumber: platform === 'ios' ? IOS_APP_BUILD_NUMBER : APP_BUILD_NUMBER,
     platform,
   };
@@ -145,6 +147,14 @@ export function compareSemVer(a: string, b: string): -1 | 0 | 1 {
   return 0;
 }
 
+export function isBelowMinimumVersion(
+  currentVersion: string,
+  minimumVersion?: string,
+): boolean {
+  const minimum = normalizeSemVer(minimumVersion ?? '');
+  return Boolean(minimum) && compareSemVer(currentVersion, minimum) < 0;
+}
+
 export function evaluateClientUpdate(
   current: { version: string; buildNumber?: number },
   latest: Pick<
@@ -157,12 +167,11 @@ export function evaluateClientUpdate(
   const hasUpdate =
     cmp > 0 || (cmp === 0 && curBuild > 0 && latest.buildNumber > curBuild);
   if (!hasUpdate) return { hasUpdate: false, forceUpdate: false };
-  const belowMin =
-    Boolean(normalizeSemVer(latest.minSupportedVersion || '')) &&
-    compareSemVer(current.version, latest.minSupportedVersion) < 0;
   return {
     hasUpdate: true,
-    forceUpdate: Boolean(latest.forceUpdate || belowMin),
+    forceUpdate:
+      Boolean(latest.forceUpdate) ||
+      isBelowMinimumVersion(current.version, latest.minSupportedVersion),
   };
 }
 
@@ -205,10 +214,15 @@ export function resolveUpdateServerUrl(options: {
   return DEFAULT_UPDATE_SERVER;
 }
 
-export function formatReleaseSize(bytes?: number): string {
+export function formatReleaseSize(bytes?: number, language = 'en-US'): string {
   if (!bytes || bytes <= 0) return '';
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  const megabytes = bytes >= 1024 * 1024;
+  const digits = megabytes ? 1 : 0;
+  const formatted = new Intl.NumberFormat(language, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(megabytes ? bytes / (1024 * 1024) : Math.max(1, bytes / 1024));
+  return `${formatted} ${megabytes ? 'MB' : 'KB'}`;
 }
 
 export function isDirectApkUrl(url: string): boolean {
@@ -218,6 +232,56 @@ export function isDirectApkUrl(url: string): boolean {
   } catch {
     return false;
   }
+}
+
+function parseUpdateResponse(payload: unknown): {
+  latest: AppReleasePayload | null;
+  forceUpdate: boolean;
+} {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload))
+    throw new LocalizedError('updateCheckInvalidResponse');
+
+  const { latest, forceUpdate, hasUpdate } = payload as {
+    latest?: unknown;
+    forceUpdate?: unknown;
+    hasUpdate?: unknown;
+  };
+  if (
+    (forceUpdate !== undefined && typeof forceUpdate !== 'boolean') ||
+    (hasUpdate !== undefined && typeof hasUpdate !== 'boolean')
+  )
+    throw new LocalizedError('updateCheckInvalidResponse');
+
+  if (latest == null) {
+    if (hasUpdate === true || (latest === undefined && hasUpdate !== false))
+      throw new LocalizedError('updateCheckInvalidResponse');
+    return { latest: null, forceUpdate: false };
+  }
+
+  if (typeof latest !== 'object' || Array.isArray(latest))
+    throw new LocalizedError('updateCheckInvalidResponse');
+
+  const release = latest as AppReleasePayload;
+  const textFields = [
+    'minSupportedVersion',
+    'title',
+    'releaseNotes',
+    'downloadUrl',
+    'sha256',
+  ] as const;
+  if (
+    typeof release.version !== 'string' ||
+    !normalizeSemVer(release.version) ||
+    (release.forceUpdate != null && typeof release.forceUpdate !== 'boolean') ||
+    (release.buildNumber != null && !Number.isSafeInteger(release.buildNumber)) ||
+    (release.fileSizeBytes != null && !Number.isFinite(release.fileSizeBytes)) ||
+    textFields.some(
+      (field) => release[field] != null && typeof release[field] !== 'string',
+    )
+  )
+    throw new LocalizedError('updateCheckInvalidResponse');
+
+  return { latest: release, forceUpdate: forceUpdate === true };
 }
 
 export async function checkForAppUpdate(options: {
@@ -265,6 +329,7 @@ export async function checkForAppUpdate(options: {
               url: endpoint,
               method: 'GET',
               headers: { Accept: 'application/json' },
+              responseType: 'text',
               connectTimeout: 8000,
               readTimeout: 10000,
             },
@@ -277,16 +342,16 @@ export async function checkForAppUpdate(options: {
           });
 
     if (!res.ok) {
-      throw new Error(`版本检测服务返回 HTTP ${res.status}`);
+      throw new LocalizedError('updateCheckHttp', res.status);
     }
 
-    const payload = (await res.json()) as {
-      hasUpdate?: boolean;
-      forceUpdate?: boolean;
-      latest?: AppReleasePayload | null;
-    };
+    const payload = await res.json().catch((error: unknown) => {
+      if (signal.aborted) throw error;
+      throw new LocalizedError('updateCheckInvalidResponse');
+    });
+    const { latest, forceUpdate: serverRequiresUpdate } =
+      parseUpdateResponse(payload);
 
-    const latest = payload.latest ?? null;
     const evaluated = latest
       ? evaluateClientUpdate(
           { version: options.version, buildNumber: options.buildNumber },
@@ -296,7 +361,7 @@ export async function checkForAppUpdate(options: {
 
     const hasUpdate = Boolean(latest && evaluated.hasUpdate);
     const forceUpdate = Boolean(
-      hasUpdate && (payload.forceUpdate || evaluated.forceUpdate),
+      hasUpdate && (serverRequiresUpdate || evaluated.forceUpdate),
     );
 
     return {
@@ -309,6 +374,11 @@ export async function checkForAppUpdate(options: {
       forceUpdate,
       latest,
     };
+  } catch (error) {
+    if (options.signal?.aborted || error instanceof LocalizedError) throw error;
+    if (controller.signal.aborted)
+      throw new Error('连接超时，请检查网络后重试');
+    throw new Error('检查更新失败，请稍后重试', { cause: error });
   } finally {
     if (timer) clearTimeout(timer);
   }
@@ -347,6 +417,8 @@ export async function performAppUpdate(
         fileName: safeName,
       });
       return { mode: 'native-apk', status: result.status };
+    } catch (error) {
+      throw nativeUpdateError(error);
     } finally {
       if (listener) {
         await listener.remove().catch(() => {});

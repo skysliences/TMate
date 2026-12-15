@@ -17,3 +17,11 @@ void test('field labels show historical record time in China time, not a fabrica
   assert.equal(telemetryLabel('database', null), '记录时间未提供');
   assert.match(telemetryLabel('demo', '2026-09-01T00:00:00Z'), /^演示记录 · /);
 });
+
+void test('telemetry timestamps use the regional clock while retaining China time', () => {
+  const timestamp = '2026-09-01T08:15:00Z';
+  const english = telemetryLabel('database', timestamp, (key) => key, 'en-US');
+  const british = telemetryLabel('database', timestamp, (key) => key, 'en-GB');
+  assert.match(english, /04:15\s+PM/);
+  assert.match(british, /01\/09\/2026, 16:15/);
+});

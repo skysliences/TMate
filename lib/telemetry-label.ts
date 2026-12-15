@@ -16,7 +16,6 @@ export function telemetryLabel(
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
     timeZone: 'Asia/Shanghai',
   });
   return `${translate(source === 'demo' ? '演示记录' : '最后记录')} · ${date}`;

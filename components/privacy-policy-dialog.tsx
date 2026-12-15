@@ -37,7 +37,7 @@ export function PrivacyPolicyDialog({
           <button
             type="button"
             className="app-update-close"
-            aria-label={t('关闭')}
+            aria-label={t('关闭弹窗')}
             onClick={onClose}
           >
             <X size={18} />

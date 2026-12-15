@@ -1,9 +1,13 @@
+import type { AddressInfo } from './map-i18n.ts';
+
 export type CarInfo = { id: number; name: string; model: string; trim: string };
 export type Drive = {
   id: number;
   date: string;
   start: string;
   end: string;
+  startAddressInfo?: AddressInfo;
+  endAddressInfo?: AddressInfo;
   distance: number;
   duration: number;
   energy: number | null;
@@ -13,6 +17,7 @@ export type Charge = {
   id: number;
   date: string;
   location: string;
+  locationAddressInfo?: AddressInfo;
   energy: number;
   used: number | null;
   cost: number | null;
@@ -91,20 +96,45 @@ export const fmt = (
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
       });
-export const dateLabel = (date: string, time = false, locale = 'zh-CN') =>
-  new Date(date).toLocaleString(locale, {
+export function dateLabel(date: string, time = false, locale = 'zh-CN'): string {
+  const timestamp = Date.parse(date);
+  if (!Number.isFinite(timestamp)) return '—';
+  return new Date(timestamp).toLocaleString(locale, {
     month: '2-digit',
     day: '2-digit',
     ...(time ? { hour: '2-digit', minute: '2-digit' } : {}),
     timeZone: 'Asia/Shanghai',
   });
-export const timeLabel = (date: string, locale = 'zh-CN') =>
-  new Date(date).toLocaleTimeString(locale, {
+}
+export function timeLabel(date: string, locale = 'zh-CN'): string {
+  const timestamp = Date.parse(date);
+  if (!Number.isFinite(timestamp)) return '—';
+  return new Date(timestamp).toLocaleTimeString(locale, {
     hour: '2-digit',
     minute: '2-digit',
-    hourCycle: 'h23',
     timeZone: 'Asia/Shanghai',
   });
+}
+export function dateTimeRangeLabel(startIso: string, durationMin: number, locale = 'zh-CN') {
+  const start = Date.parse(startIso);
+  const end = new Date(start + durationMin * 60_000);
+  if (!Number.isFinite(end.getTime()) || end.getTime() <= start)
+    return dateLabel(startIso, true, locale);
+  const formatter = new Intl.DateTimeFormat(locale, {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Shanghai',
+  });
+  if (typeof formatter.formatRange === 'function') return formatter.formatRange(start, end);
+
+  const endIso = end.toISOString();
+  const endLabel = dateLabel(startIso, false, locale) === dateLabel(endIso, false, locale)
+    ? timeLabel(endIso, locale)
+    : dateLabel(endIso, true, locale);
+  return `${dateLabel(startIso, true, locale)} – ${endLabel}`;
+}
 export const stateLabels: Record<string, string> = {
   asleep: '已休眠',
   online: '在线',

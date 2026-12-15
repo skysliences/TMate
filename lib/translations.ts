@@ -1,5 +1,5 @@
 // The original Simplified Chinese messages double as stable catalog keys.
-import { regionalTranslations } from './regional-translations';
+import { regionalTranslations } from './regional-translations.ts';
 
 export const english: Record<string, string> = {
   '云服务地址（留空默认 {0}）': 'Cloud service URL (defaults to {0} if blank)',
@@ -139,13 +139,16 @@ export const english: Record<string, string> = {
   强制更新: 'Required update',
   发现新版本: 'New version available',
   稍后提醒: 'Remind me later',
+  '构建 {0}': 'Build {0}',
+  '当前版本低于最低兼容要求（v{0}），为确保数据采集与接口兼容，请更新后继续使用。':
+    'This version is older than the minimum supported version (v{0}). Update to keep data collection and the API compatible.',
   '当前版本低于最低兼容要求（v':
     'This version is older than the minimum supported version (v',
   '），为确保数据采集与接口兼容，请更新后继续使用。':
     '). Update to keep data collection and the API compatible.',
   更新内容: "What's new",
   '已开启安装包 SHA-256 完整性校验': 'APK integrity is verified with SHA-256',
-  '正在下载安装包… {0}%': 'Downloading APK… {0}%',
+  '正在下载安装包… {0}': 'Downloading APK… {0}',
   '正在连接下载服务…': 'Contacting download server…',
   '正在更新…': 'Updating…',
   立即下载并安装: 'Download and install',
@@ -157,7 +160,7 @@ export const english: Record<string, string> = {
   '当前设备禁止保存本地设置，请允许站点存储后重试':
     'Local storage is unavailable. Enable site storage and try again.',
   已关闭费用估算: 'Cost estimates disabled',
-  '已保存：{0} {1} / kWh': 'Saved: {0} {1} / kWh',
+  '已保存：{0} / kWh': 'Saved: {0} / kWh',
   单价格式无效: 'Invalid electricity rate',
   '已保存高德 Web Key 并切换为高德地图（仅保存于当前设备）':
     'Amap key saved on this device. Amap is now selected.',
@@ -277,7 +280,7 @@ export const english: Record<string, string> = {
   费用货币: 'Cost currency',
   单位与时区: 'Units and time zone',
   'km · kWh · °C · 北京时间': 'km · kWh · °C · Beijing time',
-  '电费单价（': 'Electricity rate (',
+  '电费单价（{0} / kWh）': 'Electricity rate ({0} / kWh)',
   '如 0.56，留空关闭补算': 'e.g. 0.56; leave blank to disable estimates',
   '仅补算未记录费用的充电，不修改原数据':
     'Estimates costs for sessions without a recorded price. Original data is unchanged.',
@@ -293,6 +296,7 @@ export const english: Record<string, string> = {
   启动自动检查更新: 'Check for updates at startup',
   开启: 'On',
   关闭: 'Off',
+  关闭弹窗: 'Close',
   '自定义更新源（可选）': 'Custom update source (optional)',
   已保存更新源: 'Update source saved',
   已恢复默认更新源: 'Default update source restored',
@@ -314,7 +318,7 @@ export const english: Record<string, string> = {
   暂无完整能耗记录: 'No complete energy records',
   所选时段无已完成行程: 'No completed trips in this period',
   按可用记录加权估算: 'Weighted estimate from available records',
-  '按 {0} 条完整记录计算{1}{2}': 'Based on {0} complete records{1}{2}',
+  '按 {0} 条完整记录计算{1}{2}': 'Complete records used: {0}{1}{2}',
   ' · {0} 条暂未计入': ' · {0} excluded',
   ' · 含功率估算': ' · includes power estimates',
   近30天驾驶统计: 'Driving statistics for the last 30 days',
@@ -344,7 +348,7 @@ export const english: Record<string, string> = {
   '{0} 次充电': '{0} charging sessions',
   充电费用: 'Charging cost',
   需升级服务以合计估算: 'Update the service to calculate estimated totals',
-  '含 {0} 次估算': 'Includes {0} estimates',
+  '含 {0} 次估算': 'Estimated: {0}',
   已记录合计: 'Recorded total',
   '{0} 次缺失': '{0} missing',
   累计里程: 'Odometer',
@@ -370,8 +374,8 @@ export const english: Record<string, string> = {
   已休眠: 'Asleep',
   满电估算: 'Full-charge estimate',
   峰值比: 'Peak ratio',
-  '当前电量 {0}%': 'Current charge level {0}%',
-  '80% 推荐': '80% recommended',
+  '当前电量 {0}': 'Current charge level {0}',
+  '{0} 推荐': '{0} recommended',
   历史峰值: 'Historical peak',
   充电效率: 'Charging efficiency',
   近: 'Last',
@@ -426,8 +430,8 @@ export const english: Record<string, string> = {
   缺少起止额定续航和可积分功率记录:
     'Missing start/end rated range and usable power samples',
   覆盖率未知: 'Coverage unknown',
-  '覆盖行程不足 0.1%': 'Less than 0.1% coverage',
-  '覆盖行程 {0}%': '{0}% of trip covered',
+  '覆盖行程不足 {0}': 'Less than {0} coverage',
+  '覆盖行程 {0}': '{0} of trip covered',
   行程能量: 'Trip energy',
   能量: 'Energy',
   '优先用起止额定续航之差 × TeslaMate 车辆能耗系数估算。缺少系数或续航时，改用本次行程的原始功率（kW）与采样时间积分：相邻功率取平均 × 秒数 ÷ 3600，正值耗电、负值回收。净耗电已包含回收，不再重复扣减。功率积分不等同于电表实测或完整的电池总耗电，可能遗漏未上报的车内用电。':
@@ -503,8 +507,8 @@ export const english: Record<string, string> = {
   完整: 'complete',
   未记录功率: 'Power not recorded',
   电量变化: 'Charge change',
-  '消耗 {0}%': 'Used {0}%',
-  '增加 +{0}%': 'Added {0}%',
+  '消耗 {0}': 'Used {0}',
+  '增加 {0}': 'Added {0}',
   '未记录 SOC': 'SOC not recorded',
   续航变化: 'Range change',
   未记录续航: 'Range not recorded',
@@ -527,12 +531,12 @@ export const english: Record<string, string> = {
   核心充电数据: 'Charging metrics',
   电池实收: 'Into the battery',
   电网用电: 'Grid energy',
-  '效率 {0}%': 'Efficiency {0}%',
+  '效率 {0}': 'Efficiency {0}',
   含损耗: 'Includes losses',
   平均功率: 'Average power',
   充电时长: 'Charging time',
   小时: 'hr',
-  '估算 · {0}{1}/度': 'Estimated · {0}{1}/kWh',
+  '估算 · {0}/度': 'Estimated · {0}/kWh',
   已记录: 'Recorded',
   折合单价: 'Effective rate',
   '/度': '/kWh',
@@ -686,6 +690,21 @@ export const english: Record<string, string> = {
   'TMate · 车辆行程与能耗统计': 'TMate · Trips and energy',
   '连接失败，请检查地址和凭据':
     'Connection failed. Check the URL and credentials.',
+  '更新服务地址格式无效，请填写完整 https:// 域名':
+    'The update service address is invalid. Enter a complete HTTPS URL.',
+  '更新服务地址仅支持 http:// 或 https://':
+    'The update service address must use http:// or https://.',
+  更新服务地址不能包含凭据或锚点:
+    'The update service address cannot contain credentials or a fragment.',
+  'iOS 版本请直接通过 App Store 获取更新': 'Update the iOS app through the App Store.',
+  '此版本请直接通过 Google Play 获取更新': 'Update this version through Google Play.',
+  '该版本尚未配置下载地址，请联系管理员':
+    'This version has no download URL. Contact the administrator.',
+  '仅允许执行只读 SELECT 查询': 'Only read-only SELECT queries are allowed.',
+  '禁止执行多语句 SQL': 'SQL queries with multiple statements are not allowed.',
+  '禁止访问 Tesla 令牌表': 'Access to Tesla token tables is not allowed.',
+  'SQL 整数参数无效': 'Invalid SQL integer parameter.',
+  'SQL 参数类型不受支持': 'Unsupported SQL parameter type.',
   统计: 'Stats',
   每周报告: 'Weekly report',
   上一周: 'Previous week',

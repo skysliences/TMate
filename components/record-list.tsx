@@ -1,5 +1,6 @@
 'use client';
 import { useI18n, useLocaleFormat } from '@/lib/i18n';
+import { translateDisplayError } from '@/lib/localized-errors';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ChevronRight, Clock, Flame, Gauge, Route, Zap } from 'lucide-react';
@@ -9,15 +10,16 @@ import { NoData } from './data-views';
 import { api, type Connection } from '@/lib/api';
 import { summarize, type Charge, type Dashboard, type Drive } from '@/lib/data';
 import { chargeCost, chargingCostSummary } from '@/lib/electricity';
+import { formatCurrency, formatPercent } from '@/lib/locale-number';
+import { formatPlaceName } from '@/lib/map-i18n';
 import type { Detail } from './record-detail';
 
 type DriveSort = 'recent' | 'distance' | 'consumption';
 type ChargeFilter = 'all' | 'fast' | 'ac';
 
 function chinaDayKey(iso: string): string {
-  const date = new Date(iso);
-  if (!Number.isFinite(date.getTime())) return '';
-  return new Date(date.getTime() + 8 * 3600000).toISOString().slice(0, 10);
+  const date = new Date(Date.parse(iso) + 8 * 3600000);
+  return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : '';
 }
 
 function chinaDayHeading(
@@ -62,8 +64,9 @@ function DriveCard({
   selected?: boolean;
   onClick: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, language, formatLocale } = useI18n();
   const { fmt, timeLabel } = useLocaleFormat();
+  const translateDemo = demo ? t : undefined;
   const consumption = driveConsumption(d);
   return (
     <button
@@ -76,11 +79,23 @@ function DriveCard({
         <div className="drive-route-stack">
           <div className="drive-stop">
             <span className="stop-dot is-start" aria-hidden="true" />
-            <span className="stop-name">{demo ? t(d.start) : d.start}</span>
+            <span className="stop-name">
+              {formatPlaceName(d.start, language, {
+                info: d.startAddressInfo,
+                formatLocale,
+                translateDemo,
+              })}
+            </span>
           </div>
           <div className="drive-stop">
             <span className="stop-dot is-end" aria-hidden="true" />
-            <span className="stop-name">{demo ? t(d.end) : d.end}</span>
+            <span className="stop-name">
+              {formatPlaceName(d.end, language, {
+                info: d.endAddressInfo,
+                formatLocale,
+                translateDemo,
+              })}
+            </span>
           </div>
         </div>
         <div className="record-card-hero">
@@ -131,7 +146,7 @@ function ChargeCard({
   selected?: boolean;
   onClick: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, language, formatLocale } = useI18n();
   const { fmt, timeLabel } = useLocaleFormat();
   const cost = chargeCost(c, electricityPrice);
   const avgKw = chargeAvgPowerKw(c);
@@ -161,7 +176,13 @@ function ChargeCard({
           </span>
           <div className="charge-card-title">
             <div className="charge-title-row">
-              <strong>{demo ? t(c.location) : c.location}</strong>
+              <strong>
+                {formatPlaceName(c.location, language, {
+                  info: c.locationAddressInfo,
+                  formatLocale,
+                  translateDemo: demo ? t : undefined,
+                })}
+              </strong>
               <span className={`charge-speed-pill${fast ? ' is-fast' : ''}`}>
                 {fast ? t('直流快充') : t('交流慢充')}
               </span>
@@ -180,7 +201,7 @@ function ChargeCard({
             <small className="charge-cost-line">
               {cost.value == null
                 ? t('费用未记录')
-                : `${cost.estimated ? t('估算 ') : ''}${currency}${fmt(cost.value, 2)}`}
+                : `${cost.estimated ? t('估算 ') : ''}${formatCurrency(cost.value, currency, formatLocale)}`}
             </small>
           </div>
           <ChevronRight size={16} className="faint" />
@@ -189,7 +210,9 @@ function ChargeCard({
 
       {c.startBattery != null && c.endBattery != null && (
         <div className="charge-soc-bar-row">
-          <span className="soc-num">{fmt(c.startBattery, 0)}%</span>
+          <span className="soc-num">
+            {formatPercent(c.startBattery, formatLocale)}
+          </span>
           <div className="soc-track" aria-hidden="true">
             <div className="soc-base" style={{ width: `${startPct}%` }} />
             <div
@@ -200,9 +223,13 @@ function ChargeCard({
               }}
             />
           </div>
-          <span className="soc-num is-end">{fmt(c.endBattery, 0)}%</span>
+          <span className="soc-num is-end">
+            {formatPercent(c.endBattery, formatLocale)}
+          </span>
           {gainedPct !== null && (
-            <span className="soc-delta">+{gainedPct}%</span>
+            <span className="soc-delta">
+              {formatPercent(gainedPct, formatLocale, 0, 'always')}
+            </span>
           )}
         </div>
       )}
@@ -221,7 +248,7 @@ function ChargeCard({
         )}
         {efficiency !== null && (
           <span className="record-chip">
-            {t('效率')} {efficiency}%
+            {t('效率 {0}', formatPercent(efficiency, formatLocale))}
           </span>
         )}
       </div>
@@ -252,8 +279,8 @@ export function RecordList({
   selectedDetail?: Detail | null;
   renderDetailPane?: (detail: Detail | null) => ReactNode;
 }) {
-  const { t, language } = useI18n();
-  const { fmt } = useLocaleFormat();
+  const { t, language, formatLocale } = useI18n();
+  const { fmt, countLabel } = useLocaleFormat();
   const [driveSort, setDriveSort] = useState<DriveSort>('recent');
   const [chargeFilter, setChargeFilter] = useState<ChargeFilter>('all');
 
@@ -395,7 +422,6 @@ export function RecordList({
               </span>
               <strong>
                 {fmt(stats.driveCount, 0)}
-                <span>{t('次')}</span>
               </strong>
             </div>
             <span className="records-summary-divider" aria-hidden="true" />
@@ -425,7 +451,7 @@ export function RecordList({
                 {fmt(stats.energy)}
                 <span>kWh</span>
               </strong>
-              <small>{t('{0} 次充电', fmt(stats.chargeCount, 0))}</small>
+              <small>{countLabel('charges', stats.chargeCount)}</small>
             </div>
             <span className="records-summary-divider" aria-hidden="true" />
             <div className="records-summary-cell">
@@ -433,7 +459,7 @@ export function RecordList({
               <strong>
                 {chargeCosts.needsServerUpdate
                   ? '—'
-                  : `${currency}${fmt(chargeCosts.value, 2)}`}
+                  : formatCurrency(chargeCosts.value, currency, formatLocale)}
               </strong>
               <small>
                 {chargeCosts.needsServerUpdate
@@ -449,7 +475,7 @@ export function RecordList({
               <strong>
                 {avgChargePrice == null
                   ? '—'
-                  : `${currency}${fmt(avgChargePrice, 2)}`}
+                  : formatCurrency(avgChargePrice, currency, formatLocale)}
                 {avgChargePrice != null && <span>{t('/度')}</span>}
               </strong>
               <small>{t('按充入电量折算')}</small>
@@ -526,7 +552,7 @@ export function RecordList({
         </div>
       ) : query.isError ? (
         <p role="alert" className="error-message">
-          {t(query.error.message)}
+          {translateDisplayError(query.error, language, t)}
           <Button variant="outline" onClick={() => query.refetch()}>
             {' '}
             {t('重试')}{' '}
@@ -540,10 +566,10 @@ export function RecordList({
                 <section key={group.day} className="record-day-group">
                   <header className="record-day-header">
                     <h3>
-                      {chinaDayHeading(group.day, language, t('未知日期'))}
+                      {chinaDayHeading(group.day, formatLocale, t('未知日期'))}
                     </h3>
                     <span>
-                      {group.items.length} {t('趟 ·')} {fmt(group.totalKm)} km
+                      {countLabel('trips', group.items.length)} · {fmt(group.totalKm)} km
                     </span>
                   </header>
                   <div className="record-card-list">
@@ -583,9 +609,9 @@ export function RecordList({
           {chargeGroups.map((group) => (
             <section key={group.day} className="record-day-group">
               <header className="record-day-header">
-                <h3>{chinaDayHeading(group.day, language, t('未知日期'))}</h3>
+                <h3>{chinaDayHeading(group.day, formatLocale, t('未知日期'))}</h3>
                 <span>
-                  {t('{0} 次充电', fmt(group.items.length, 0))} · +
+                  {countLabel('charges', group.items.length)} · +
                   {fmt(group.totalKwh)} kWh
                 </span>
               </header>

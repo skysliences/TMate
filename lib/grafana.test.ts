@@ -7,9 +7,11 @@ import {
   discoverGrafanaDatasource,
   pickTeslaMateDatasource,
   queryGrafanaEndpoint,
+  runGrafanaBatch,
   type GrafanaConfig,
   type GrafanaFetch,
 } from './grafana.ts';
+import { LocalizedError, translateDisplayError } from './localized-errors.ts';
 import type { CarInfo, Dashboard, TrackPoint } from './data.ts';
 import type { DriveDetailData } from './drive-detail.ts';
 
@@ -95,6 +97,47 @@ void test('discoverGrafanaDatasource picks TeslaMate PostgreSQL from /api/fronte
   assert.deepEqual(calls, [
     'GET https://grafana.example.com/grafana/api/frontend/settings',
   ]);
+});
+
+void test('Grafana HTTP and query errors keep diagnostics when the UI changes language', async () => {
+  const config: GrafanaConfig = {
+    base: 'https://grafana.example.com',
+    auth: { type: 'none' },
+    datasource: { uid: 'tm', name: 'TeslaMate', type: 'postgres' },
+  };
+  const signal = new AbortController().signal;
+  const identity = (message: string) => message;
+  await assert.rejects(
+    discoverGrafanaDatasource(config, signal, '', async () =>
+      new Response('Service unavailable', { status: 503 }),
+    ),
+    (error) => {
+      assert.ok(error instanceof LocalizedError);
+      assert.equal(
+        translateDisplayError(error, 'en-US', identity),
+        'Grafana returned an error (HTTP 503). Check the service status.',
+      );
+      assert.match(translateDisplayError(error, 'ja-JP', identity), /エラー.*HTTP 503/);
+      return true;
+    },
+  );
+  await assert.rejects(
+    runGrafanaBatch(config, [{ refId: 'A', sql: 'SELECT 1' }], signal, async () =>
+      new Response(
+        JSON.stringify({ results: { A: { error: 'permission denied for relation drives' } } }),
+        { status: 400 },
+      ),
+    ),
+    (error) => {
+      assert.ok(error instanceof LocalizedError);
+      assert.equal(error.message, 'permission denied for relation drives');
+      assert.equal(
+        translateDisplayError(error, 'fr-FR', identity),
+        'La requête Grafana a échoué : permission denied for relation drives (HTTP 400)',
+      );
+      return true;
+    },
+  );
 });
 
 // Helper: execute Grafana /api/ds/query rawSql batches against a real PGlite database

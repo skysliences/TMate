@@ -14,12 +14,20 @@ import {
 import { Button } from '@/components/ui/button';
 import {
   formatReleaseSize,
+  isBelowMinimumVersion,
   isDirectApkUrl,
   performAppUpdate,
   type AppUpdateCheckResult,
   type DownloadProgressEvent,
 } from '@/lib/app-updater';
+import { formatPercent } from '@/lib/locale-number';
 import { isAndroidApp } from '@/lib/native-transport';
+import {
+  displayError,
+  localizedMessage,
+  translateDisplayError,
+  type DisplayError,
+} from '@/lib/localized-errors';
 
 export function AppUpdateDialog({
   result,
@@ -32,18 +40,18 @@ export function AppUpdateDialog({
   onClose: () => void;
   onSkipVersion: (version: string) => void;
 }) {
-  const { t } = useI18n();
+  const { formatLocale, language, t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<DownloadProgressEvent | null>(null);
   const [note, setNote] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<DisplayError>('');
 
   if (!open || !result || !result.hasUpdate || !result.latest) return null;
 
   const release = result.latest;
   const force = result.forceUpdate;
   const directApk = isAndroidApp() && isDirectApkUrl(release.downloadUrl);
-  const sizeLabel = formatReleaseSize(release.fileSizeBytes);
+  const sizeLabel = formatReleaseSize(release.fileSizeBytes, formatLocale);
 
   async function handleUpdate() {
     setBusy(true);
@@ -64,7 +72,7 @@ export function AppUpdateDialog({
         setNote('已打开下载页面，请按照提示完成安装。');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : '更新失败，请稍后重试');
+      setError(displayError(err, '更新失败，请稍后重试'));
     } finally {
       setBusy(false);
     }
@@ -120,17 +128,22 @@ export function AppUpdateDialog({
           <ArrowRight size={14} className="muted-arrow" />
           <span className="version-chip is-new">
             v{release.version}
-            {release.buildNumber > 0 ? ` · Build ${release.buildNumber}` : ''}
+            {release.buildNumber > 0 ? ` · ${t('构建 {0}', release.buildNumber)}` : ''}
           </span>
           {sizeLabel && <span className="version-meta">{sizeLabel}</span>}
         </div>
 
         {force && (
           <p className="app-update-force-note">
-            {' '}
-            {t('当前版本低于最低兼容要求（v')}
-            {release.minSupportedVersion}{' '}
-            {t('），为确保数据采集与接口兼容，请更新后继续使用。')}{' '}
+            {isBelowMinimumVersion(
+              result.currentVersion,
+              release.minSupportedVersion,
+            )
+              ? t(
+                  '当前版本低于最低兼容要求（v{0}），为确保数据采集与接口兼容，请更新后继续使用。',
+                  release.minSupportedVersion,
+                )
+              : localizedMessage('requiredUpdate', language)}
           </p>
         )}
 
@@ -153,13 +166,13 @@ export function AppUpdateDialog({
             <div className="app-update-progress-meta">
               <span>
                 {progress && progress.progress > 0
-                  ? t('正在下载安装包… {0}%', progress.progress)
+                  ? t('正在下载安装包… {0}', formatPercent(progress.progress, formatLocale))
                   : t('正在连接下载服务…')}
               </span>
               {progress && progress.totalBytes > 0 && (
                 <span>
-                  {formatReleaseSize(progress.downloadedBytes)} /{' '}
-                  {formatReleaseSize(progress.totalBytes)}
+                  {formatReleaseSize(progress.downloadedBytes, formatLocale)} /{' '}
+                  {formatReleaseSize(progress.totalBytes, formatLocale)}
                 </span>
               )}
             </div>
@@ -175,7 +188,7 @@ export function AppUpdateDialog({
         {note && <p className="app-update-feedback">{t(note)}</p>}
         {error && (
           <p role="alert" className="app-update-error">
-            {t(error)}
+            {translateDisplayError(error, language, t)}
           </p>
         )}
 
