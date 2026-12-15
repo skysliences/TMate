@@ -1,6 +1,11 @@
 'use client';
 import { LanguageProvider, useI18n, useLocaleFormat } from '@/lib/i18n';
 import {
+  displayError,
+  translateDisplayError,
+  type DisplayError,
+} from '@/lib/localized-errors';
+import {
   useCallback,
   useEffect,
   useRef,
@@ -128,7 +133,7 @@ export default function VoltLogApp() {
 }
 
 function Application() {
-  const { t } = useI18n();
+  const { language, t } = useI18n();
   const { dateLabel } = useLocaleFormat();
   const client = useQueryClient();
   const workspaceRef = useRef<HTMLElement | null>(null);
@@ -159,17 +164,15 @@ function Application() {
   const [localService, setLocalService] = useState(false);
   const [demoPreview, setDemoPreview] = useState(false);
   const [pairingEnabled, setPairingEnabled] = useState(false);
-  const [connectionNote, setConnectionNote] = useState('');
+  const [connectionNote, setConnectionNote] = useState<DisplayError>('');
   const [connection, setConnection] = useState<Connection | null>(null);
   const [modalDetail, setModalDetail] = useState<Detail | null>(null);
   const [splitDetail, setSplitDetail] = useState<Detail | null>(null);
   const [storedCurrency, setCurrency] = useDevicePreference(
     'voltlog-currency',
-    '¥',
+    'CNY',
   );
-  const currency = ['¥', '$', '€', '£'].includes(storedCurrency)
-    ? storedCurrency
-    : '¥';
+  const currency = storedCurrency.trim() || 'CNY';
   const [storedPrice, setPrice] = useDevicePreference(
     'tmate-electricity-price',
     '',
@@ -213,7 +216,7 @@ function Application() {
     null,
   );
   const [updateChecking, setUpdateChecking] = useState(false);
-  const [updateError, setUpdateError] = useState('');
+  const [updateError, setUpdateError] = useState<DisplayError>('');
   const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
   const startupUpdateCheckedRef = useRef(false);
 
@@ -269,15 +272,13 @@ function Application() {
         }
       } catch (err) {
         if (options.manual) {
-          setUpdateError(
-            err instanceof Error ? err.message : t('检查更新失败，请稍后重试'),
-          );
+          setUpdateError(displayError(err, '检查更新失败，请稍后重试'));
         }
       } finally {
         setUpdateChecking(false);
       }
     },
-    [connection, effectiveUpdateServer, ignoredUpdateVersion, t],
+    [connection, effectiveUpdateServer, ignoredUpdateVersion],
   );
 
   useEffect(() => {
@@ -700,14 +701,14 @@ function Application() {
               <output className="refresh-status">{t(refreshNote)}</output>
               {connectionNote && (
                 <p className="error-message" role="alert">
-                  {t(connectionNote)}
+                  {translateDisplayError(connectionNote, language, t)}
                 </p>
               )}
               {query.isError && tab !== 'settings' && (
                 <div className="error-banner" role="alert">
                   <AlertCircle size={18} />
                   <div>
-                    {t(query.error.message)}
+                    {translateDisplayError(query.error, language, t)}
                     {data && (
                       <p>{t('当前展示上次成功读取的数据，请稍后刷新。')}</p>
                     )}

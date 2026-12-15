@@ -5,6 +5,7 @@
 
 import type { CarInfo, Charge, Dashboard, Drive, TrackPoint } from './data.ts';
 import type { DriveDetailData } from './drive-detail.ts';
+import { LocalizedError } from './localized-errors.ts';
 import { isNativeApp, nativeHttpRequest } from './native-transport.ts';
 import {
   buildDriveDetail,
@@ -387,7 +388,7 @@ function translateGrafanaHttpError(status: number, bodyText: string): Error {
   if (status === 429) return new Error('Grafana 请求过于频繁，请稍后重试');
   if (/invalid username or password/i.test(bodyText))
     return new Error('Grafana 用户名或密码错误');
-  return new Error(`Grafana 返回错误（HTTP ${status}），请检查服务状态`);
+  return new LocalizedError('grafanaHttp', status);
 }
 
 function isNetworkOrCorsError(error: unknown): boolean {
@@ -493,8 +494,10 @@ export function parseGrafanaResult(
   result: GrafanaQueryEntryResult | undefined,
 ): Record<string, unknown>[] {
   if (!result) return [];
-  if (typeof result.error === 'string' && result.error.trim())
-    throw new Error(result.error.trim());
+  if (typeof result.error === 'string' && result.error.trim()) {
+    const detail = result.error.trim();
+    throw new LocalizedError('grafanaQuery', detail, detail);
+  }
 
   if (Array.isArray(result.frames) && result.frames.length > 0) {
     const rows: Record<string, unknown>[] = [];
@@ -586,24 +589,23 @@ export async function runGrafanaBatch(
   const textBody = await response.text();
   if (!response.ok) {
     // Grafana sometimes returns HTTP 400 with per-refId SQL errors inside JSON.
+    let parsed: {
+      message?: string;
+      results?: Record<string, GrafanaQueryEntryResult>;
+    } | null;
     try {
-      const parsed = JSON.parse(textBody) as {
-        message?: string;
-        results?: Record<string, GrafanaQueryEntryResult>;
-      };
-      const firstRefError = parsed.results
-        ? Object.values(parsed.results).find((r) => typeof r?.error === 'string')?.error
-        : undefined;
-      if (firstRefError) throw new Error(firstRefError);
-      if (typeof parsed.message === 'string' && parsed.message.trim())
-        throw new Error(`Grafana 查询失败：${parsed.message.trim()}`);
-    } catch (inner) {
-      if (
-        inner instanceof Error &&
-        !inner.message.includes('JSON') &&
-        !inner.message.includes('Unexpected')
-      )
-        throw inner;
+      parsed = JSON.parse(textBody);
+    } catch {
+      throw translateGrafanaHttpError(response.status, textBody);
+    }
+    const firstRefError = parsed?.results
+      ? Object.values(parsed.results).find((r) => typeof r?.error === 'string')?.error
+      : undefined;
+    const detail = firstRefError?.trim() || (
+      typeof parsed?.message === 'string' ? parsed.message.trim() : ''
+    );
+    if (detail) {
+      throw new LocalizedError('grafanaQuery', `${detail} (HTTP ${response.status})`, detail);
     }
     throw translateGrafanaHttpError(response.status, textBody);
   }

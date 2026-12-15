@@ -39,6 +39,7 @@ before(async () => {
   ({ I18nContext, createTranslator } = await server.ssrLoadModule('/lib/i18n.tsx'));
   zhCnI18n = {
     language: 'zh-CN',
+    formatLocale: 'zh-CN',
     preference: 'zh-CN',
     setPreference: () => false,
     t: createTranslator('zh-CN'),

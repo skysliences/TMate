@@ -1,8 +1,14 @@
 'use client';
 import { useI18n, useLocaleFormat } from '@/lib/i18n';
+import { formatPlaceName } from '@/lib/map-i18n';
 import type { ReactNode } from 'react';
 import { DetailHelp } from '@/components/detail-help';
 import { chargeCost, chargingCostSummary } from '@/lib/electricity';
+import {
+  formatCurrency,
+  formatPercent,
+  formatPercentParts,
+} from '@/lib/locale-number';
 import {
   ArrowUpRight,
   Battery,
@@ -42,6 +48,21 @@ import {
   type Charge,
 } from '@/lib/data';
 import { telemetryLabel } from '@/lib/telemetry-label';
+
+function PercentReadout({
+  points,
+  locale,
+  symbol: Symbol = 'span',
+}: {
+  points: number | null;
+  locale: string;
+  symbol?: 'span' | 'em';
+}) {
+  if (points == null || !Number.isFinite(points)) return '—';
+  return formatPercentParts(points, locale).map((part, index) =>
+    part.type === 'percentSign' ? <Symbol key={index}>{part.value}</Symbol> : part.value,
+  );
+}
 
 export function SectionTitle({
   title,
@@ -114,6 +135,7 @@ export function MileageChart({
   rows: { date: string; distance: number }[];
 }) {
   const { t } = useI18n();
+  const { dateLabel, fmt } = useLocaleFormat();
   return (
     <ChartContainer
       config={{
@@ -132,16 +154,21 @@ export function MileageChart({
         />
         <XAxis
           dataKey="date"
-          tickFormatter={(d) => d.slice(5).replace('-', '/')}
+          tickFormatter={(date: string) => dateLabel(date)}
           minTickGap={30}
           axisLine={false}
           tickLine={false}
           tickMargin={12}
         />
-        <YAxis axisLine={false} tickLine={false} tickMargin={12} />
+        <YAxis
+          axisLine={false}
+          tickLine={false}
+          tickMargin={12}
+          tickFormatter={(value: number) => fmt(value, 0)}
+        />
         <ChartTooltip
           cursor={{ fill: 'var(--accent)' }}
-          content={<ChartTooltipContent />}
+          content={<ChartTooltipContent labelFormatter={(label) => dateLabel(String(label))} />}
         />
         <Bar
           dataKey="distance"
@@ -162,8 +189,9 @@ export function DriveRow({
   onClick: () => void;
   demo?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, language, formatLocale } = useI18n();
   const { fmt, dateLabel } = useLocaleFormat();
+  const translateDemo = demo ? t : undefined;
   return (
     <button className="drive-row interactive-row" onClick={onClick}>
       <span className="record-icon">
@@ -171,9 +199,17 @@ export function DriveRow({
       </span>
       <div className="record-main">
         <strong>
-          {demo ? t(d.start) : d.start}
+          {formatPlaceName(d.start, language, {
+            info: d.startAddressInfo,
+            formatLocale,
+            translateDemo,
+          })}
           <span className="route-arrow">→</span>
-          {demo ? t(d.end) : d.end}
+          {formatPlaceName(d.end, language, {
+            info: d.endAddressInfo,
+            formatLocale,
+            translateDemo,
+          })}
         </strong>
         <small>
           {dateLabel(d.date, true)} · {fmt(d.duration, 0)} {t('分钟')}{' '}
@@ -200,7 +236,7 @@ export function ChargeRow({
   electricityPrice: number | null;
   demo?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, language, formatLocale } = useI18n();
   const { fmt, dateLabel } = useLocaleFormat();
   const cost = chargeCost(c, electricityPrice);
   return (
@@ -209,10 +245,17 @@ export function ChargeRow({
         <Zap size={18} />
       </span>
       <div className="record-main">
-        <strong>{demo ? t(c.location) : c.location}</strong>
+        <strong>
+          {formatPlaceName(c.location, language, {
+            info: c.locationAddressInfo,
+            formatLocale,
+            translateDemo: demo ? t : undefined,
+          })}
+        </strong>
         <small>
-          {dateLabel(c.date)} · {fmt(c.startBattery, 0)}% →{' '}
-          {fmt(c.endBattery, 0)}% · {fmt(c.duration, 0)} {t('分钟')}{' '}
+          {dateLabel(c.date)} · {formatPercent(c.startBattery, formatLocale)} →{' '}
+          {formatPercent(c.endBattery, formatLocale)} · {fmt(c.duration, 0)}{' '}
+          {t('分钟')}
         </small>
       </div>
       <div className="record-number">
@@ -221,7 +264,7 @@ export function ChargeRow({
           kWh ·{' '}
           {cost.value == null
             ? t('费用未记录')
-            : `${cost.estimated ? t('估算 ') : ''}${currency} ${fmt(cost.value, 2)}`}
+            : `${cost.estimated ? t('估算 ') : ''}${formatCurrency(cost.value, currency, formatLocale)}`}
         </small>
       </div>
       <ChevronRight className="faint" size={16} />
@@ -245,10 +288,11 @@ export function Overview({
   onDrive: (d: Drive) => void;
   onCharge: (c: Charge) => void;
 }) {
-  const { t, language } = useI18n();
-  const { fmt, dateLabel } = useLocaleFormat();
+  const { t, language, formatLocale } = useI18n();
+  const { fmt, dateLabel, countLabel } = useLocaleFormat();
   const stats = summarize(data, days);
   const demo = data.status.locationSource === 'demo';
+  const translateDemo = demo ? t : undefined;
   const recent = recentDrivingSummary(data, days);
   const consumptionNote =
     stats.consumption === null
@@ -285,7 +329,6 @@ export function Overview({
           </span>
           <strong className="monthly-strip-value">
             {fmt(recent?.driveCount, 0)}
-            <span>{t('次')}</span>
           </strong>
           {!recent && (
             <small className="monthly-strip-warn">
@@ -318,8 +361,7 @@ export function Overview({
               <span className="section-kicker">{t('已记录电量')}</span>
               <div className="vehicle-power-line">
                 <div className="battery-number">
-                  {fmt(s.battery, 0)}
-                  <span>%</span>
+                  <PercentReadout points={s.battery} locale={formatLocale} />
                 </div>
                 <div className="vehicle-range-inline">
                   <strong>{fmt(s.range, 0)}</strong>
@@ -354,7 +396,8 @@ export function Overview({
               <MapPin size={14} />
               <span className="vehicle-fact-text">
                 <strong>
-                  {(s.location && (demo ? t(s.location) : s.location)) ||
+                  {(s.location &&
+                    formatPlaceName(s.location, language, { translateDemo })) ||
                     (s.coordinates
                       ? `${s.coordinates.latitude.toFixed(4)}°, ${s.coordinates.longitude.toFixed(4)}°`
                       : t('暂无位置'))}
@@ -364,7 +407,7 @@ export function Overview({
                     s.locationSource,
                     s.locationRecordedAt,
                     t,
-                    language,
+                    formatLocale,
                   )}
                 </small>
               </span>
@@ -420,12 +463,12 @@ export function Overview({
             label={t('充入电量')}
             value={fmt(stats.energy)}
             unit="kWh"
-            note={t('{0} 次充电', stats.chargeCount)}
+            note={countLabel('charges', stats.chargeCount)}
           />
           <Metric
             icon={ChartNoAxesCombined}
             label={t('充电费用')}
-            value={`${currency}${fmt(costs.value, 2)}`}
+            value={formatCurrency(costs.value, currency, formatLocale)}
             note={
               costs.needsServerUpdate
                 ? t('需升级服务以合计估算')
@@ -461,7 +504,7 @@ export function Overview({
           </div>
           <div className="journey-top-actions">
             <span className="muted-badge">
-              {t('{0} 次 · 近 {1} 天', stats.driveCount, days)}{' '}
+              {countLabel('trips', stats.driveCount)} · {t('近 {0} 天', fmt(days, 0))}
             </span>
             <button
               type="button"
@@ -512,20 +555,26 @@ export function Overview({
                   <Zap size={23} />
                 </span>
                 <div>
-                  <strong>{demo ? t(last.location) : last.location}</strong>
+                  <strong>
+                    {formatPlaceName(last.location, language, {
+                      info: last.locationAddressInfo,
+                      formatLocale,
+                      translateDemo,
+                    })}
+                  </strong>
                   <p className="subtle">
                     {fmt(last.duration, 0)} {t('分钟 ·')} {dateLabel(last.date)}
                   </p>
                 </div>
               </div>
               <div className="charge-level">
-                <span>{fmt(last.startBattery, 0)}%</span>
+                <span>{formatPercent(last.startBattery, formatLocale)}</span>
                 <Progress
                   value={last.endBattery ?? 0}
                   aria-label={t('充电结束电量')}
                   className="charge-meter"
                 />
-                <strong>{fmt(last.endBattery, 0)}%</strong>
+                <strong>{formatPercent(last.endBattery, formatLocale)}</strong>
               </div>
               <div className="charge-bottom">
                 <div>
@@ -542,7 +591,7 @@ export function Overview({
                   <strong>
                     {lastCost?.value == null
                       ? t('未记录')
-                      : `${currency} ${fmt(lastCost.value, 2)}`}
+                      : formatCurrency(lastCost.value, currency, formatLocale)}
                   </strong>
                 </div>
               </div>
@@ -556,8 +605,8 @@ export function Overview({
   );
 }
 export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
-  const { t, language } = useI18n();
-  const { fmt } = useLocaleFormat();
+  const { t, formatLocale } = useI18n();
+  const { fmt, dateLabel, countLabel } = useLocaleFormat();
   const stats = summarize(data, days);
   const history = data.battery.filter(
     (b) => new Date(b.date + 'T23:59:59+08:00') >= stats.since,
@@ -646,8 +695,11 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
             </span>
             <div className="battery-hero-readout">
               <strong>
-                {fmt(data.status.battery, 0)}
-                <em>%</em>
+                <PercentReadout
+                  points={data.status.battery}
+                  locale={formatLocale}
+                  symbol="em"
+                />
               </strong>
               <span className="battery-hero-range">
                 {fmt(data.status.range, 0)} {t('km 额定')}{' '}
@@ -669,7 +721,7 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
               {retentionPct !== null && (
                 <span className="battery-retention-pill">
                   {' '}
-                  {t('峰值比')} {fmt(retentionPct, 1)}%
+                  {t('峰值比')} {formatPercent(retentionPct, formatLocale, 1)}
                 </span>
               )}
             </div>
@@ -679,7 +731,10 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
         <div className="battery-gauge-wrap">
           <div
             className="battery-gauge-track"
-            aria-label={t('当前电量 {0}%', fmt(data.status.battery, 0))}
+            aria-label={t(
+              '当前电量 {0}',
+              formatPercent(data.status.battery, formatLocale),
+            )}
           >
             <div
               className="battery-gauge-fill"
@@ -689,10 +744,10 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
             <span className="battery-gauge-tick" style={{ left: '80%' }} />
           </div>
           <div className="battery-gauge-scale">
-            <span>0%</span>
-            <span>20%</span>
-            <span>{t('80% 推荐')}</span>
-            <span>100%</span>
+            <span>{formatPercent(0, formatLocale)}</span>
+            <span>{formatPercent(20, formatLocale)}</span>
+            <span>{t('{0} 推荐', formatPercent(80, formatLocale))}</span>
+            <span>{formatPercent(100, formatLocale)}</span>
           </div>
         </div>
 
@@ -706,13 +761,13 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
           <div>
             <small>{t('充电效率')}</small>
             <strong>
-              {chargeEfficiency !== null ? `${chargeEfficiency}%` : '—'}
+              {formatPercent(chargeEfficiency, formatLocale)}
             </strong>
           </div>
           <div>
             <small>{t('近 {0} 天充电', days)}</small>
             <strong>
-              {totalChargeCount} <em>{t('次')}</em>
+              {fmt(totalChargeCount, 0)}
             </strong>
           </div>
           <div>
@@ -733,7 +788,7 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
             </span>
             <span className="muted-badge">
               {t('近 {0} 天', days)} ·{' '}
-              {t('{0} 次充电', fmt(totalChargeCount, 0))}
+              {countLabel('charges', totalChargeCount)}
             </span>
           </div>
           {totalChargeCount > 0 ? (
@@ -759,17 +814,17 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
                 <div>
                   <span className="legend-dot is-ac" />
                   <span>{t('交流慢充')}</span>
-                  <strong>{acPct}%</strong>
+                  <strong>{formatPercent(acPct, formatLocale)}</strong>
                   <small>
-                    {t('{0} 次充电', fmt(acCount, 0))} · {fmt(acEnergy, 0)} kWh
+                    {countLabel('charges', acCount)} · {fmt(acEnergy, 0)} kWh
                   </small>
                 </div>
                 <div>
                   <span className="legend-dot is-dc" />
                   <span>{t('直流快充')}</span>
-                  <strong>{dcPct}%</strong>
+                  <strong>{formatPercent(dcPct, formatLocale)}</strong>
                   <small>
-                    {t('{0} 次充电', fmt(dcCount, 0))} · {fmt(dcEnergy, 0)} kWh
+                    {countLabel('charges', dcCount)} · {fmt(dcEnergy, 0)} kWh
                   </small>
                 </div>
               </div>
@@ -797,7 +852,7 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
               <span>{t('常用充电区间')}</span>
               <strong>
                 {avgStartSoc !== null && avgEndSoc !== null
-                  ? `${avgStartSoc}% → ${avgEndSoc}%`
+                  ? `${formatPercent(avgStartSoc, formatLocale)} → ${formatPercent(avgEndSoc, formatLocale)}`
                   : '—'}
               </strong>
             </div>
@@ -859,7 +914,7 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
               <CartesianGrid vertical={false} strokeDasharray="3 6" />
               <XAxis
                 dataKey="date"
-                tickFormatter={(d) => d.slice(5)}
+                tickFormatter={(date: string) => dateLabel(date)}
                 minTickGap={30}
                 axisLine={false}
                 tickLine={false}
@@ -868,9 +923,11 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
                 domain={['dataMin - 6', 'dataMax + 6']}
                 axisLine={false}
                 tickLine={false}
-                tickFormatter={(v) => String(Math.round(v))}
+                tickFormatter={(value: number) => fmt(value, 0)}
               />
-              <ChartTooltip content={<ChartTooltipContent />} />
+              <ChartTooltip
+                content={<ChartTooltipContent labelFormatter={(label) => dateLabel(String(label))} />}
+              />
               <Area
                 dataKey="range"
                 stroke="var(--chart-color)"
@@ -918,7 +975,7 @@ export function BatteryView({ data, days }: { data: Dashboard; days: number }) {
                     data.status.tireSources?.[i],
                     data.status.tiresRecordedAt?.[i],
                     t,
-                    language,
+                    formatLocale,
                   )}
                 </span>
               </div>

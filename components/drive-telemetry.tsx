@@ -1,6 +1,7 @@
 'use client';
 
 import { useI18n, useLocaleFormat } from '@/lib/i18n';
+import { translateDisplayError } from '@/lib/localized-errors';
 import { useQuery } from '@tanstack/react-query';
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
 import {
@@ -15,6 +16,7 @@ import { DetailHelp } from '@/components/detail-help';
 import { api, type Connection } from '@/lib/api';
 import { type Drive } from '@/lib/data';
 import { chartTimeAxis, chartTooltipLabel } from '@/lib/chart-time';
+import { formatPercent } from '@/lib/locale-number';
 import {
   chartSeries,
   batteryLevelDomain,
@@ -42,7 +44,7 @@ export function BatteryChart({
   data: DriveDetailData['battery'];
   unit: '%' | 'km' | 'state';
 }) {
-  const { t } = useI18n();
+  const { formatLocale, t } = useI18n();
   const { fmt } = useLocaleFormat();
   const localizedSensors = Object.fromEntries(
     Object.entries(sensors).map(([key, sensor]) => [
@@ -60,7 +62,7 @@ export function BatteryChart({
   ]
     .sort((a, b) => a - b)
     .map((time) => ({ time }));
-  const timeAxis = chartTimeAxis(times.map((point) => point.time));
+  const timeAxis = chartTimeAxis(times.map((point) => point.time), formatLocale);
   const levelDomain = batteryLevelDomain(
     lines.flatMap(({ key, points }) => points.map((point) => point[key])),
   );
@@ -137,7 +139,11 @@ export function BatteryChart({
               allowDecimals={unit === 'km'}
               ticks={unit === 'state' ? [0, 1] : undefined}
               tickFormatter={(v) =>
-                unit === 'state' ? (v ? t('开') : t('关')) : `${v}`
+                unit === 'state'
+                  ? (v ? t('开') : t('关'))
+                  : unit === '%'
+                    ? formatPercent(v, formatLocale)
+                    : Number(v).toLocaleString(formatLocale)
               }
               axisLine={false}
               tickLine={false}
@@ -145,7 +151,9 @@ export function BatteryChart({
             <ChartTooltip
               content={
                 <ChartTooltipContent
-                  labelFormatter={chartTooltipLabel}
+                  labelFormatter={(label, payload) =>
+                    chartTooltipLabel(label, payload, formatLocale, t('时间未记录'))
+                  }
                   formatter={(value, name) => (
                     <span>
                       {localizedSensors[name as BatteryKey]?.label}:
@@ -153,7 +161,9 @@ export function BatteryChart({
                         ? Number(value)
                           ? t('开启')
                           : t('关闭')
-                        : `${fmt(Number(value), 1)} ${unit}`}
+                        : unit === '%'
+                          ? formatPercent(Number(value), formatLocale, 1)
+                          : `${fmt(Number(value), 1)} km`}
                     </span>
                   )}
                 />
@@ -209,7 +219,7 @@ export function BatteryChart({
 }
 
 export function DriveEnergy({ energy }: { energy: DriveDetailData['energy'] }) {
-  const { t } = useI18n();
+  const { t, formatLocale } = useI18n();
   const { fmt } = useLocaleFormat();
   const partial = energy.netScope === 'partial';
   const byPower = energy.netMethod === 'power';
@@ -221,8 +231,8 @@ export function DriveEnergy({ energy }: { energy: DriveDetailData['energy'] }) {
     energy.recoveryCoverage === null
       ? t('覆盖率未知')
       : energy.recoveryCoverage > 0 && energy.recoveryCoverage < 0.001
-        ? t('覆盖行程不足 0.1%')
-        : t('覆盖行程 {0}%', fmt(energy.recoveryCoverage * 100, 1));
+        ? t('覆盖行程不足 {0}', formatPercent(0.1, formatLocale, 1))
+        : t('覆盖行程 {0}', formatPercent(energy.recoveryCoverage * 100, formatLocale, 1));
   return (
     <section className="drive-telemetry-section" aria-label={t('行程能量')}>
       <h3 className="detail-module-title">
@@ -298,8 +308,7 @@ export function DriveTelemetry({
   connection: Connection | null;
   carId: number;
 }) {
-  const { t } = useI18n();
-  const { fmt } = useLocaleFormat();
+  const { language, formatLocale, t } = useI18n();
   const query = useQuery({
     queryKey: ['drive-telemetry', connection?.session, carId, record.id],
     queryFn: ({ signal }) =>
@@ -325,7 +334,7 @@ export function DriveTelemetry({
       <div role="alert" className="error-message">
         {' '}
         {t('能量与电池记录加载失败：')}
-        {t(query.error.message)}
+        {translateDisplayError(query.error, language, t)}
         <Button variant="outline" onClick={() => query.refetch()}>
           {' '}
           {t('重试')}{' '}
@@ -363,9 +372,11 @@ export function DriveTelemetry({
         {soc.length > 0 && (
           <p className="drive-soc-summary">
             {' '}
-            {t('首条记录')} <strong>{fmt(soc[0].value, 0)}%</strong>
+            {t('首条记录')}{' '}
+            <strong>{formatPercent(soc[0].value, formatLocale)}</strong>
             <span aria-hidden="true"> → </span>
-            {t('末条记录')} <strong>{fmt(soc.at(-1)!.value, 0)}%</strong>
+            {t('末条记录')}{' '}
+            <strong>{formatPercent(soc.at(-1)!.value, formatLocale)}</strong>
           </p>
         )}
         {[

@@ -6,7 +6,15 @@ import {
   isValidAmapKey,
   normalizeAmapKey,
   parseAmapRegeocode,
+  reverseGeocodeAmap,
+  toGcj02,
 } from './map-client.ts';
+import { languages } from './language.ts';
+import {
+  cloudMapUnavailableMessage,
+  formatAmapAddress,
+  formatPlaceName,
+} from './map-i18n.ts';
 
 const sampleTrack = [
   { latitude: 31.205, longitude: 121.45 },
@@ -61,7 +69,7 @@ void test('optional AMap key validation and GCJ-02 static map frame generation',
 });
 
 void test('parseAmapRegeocode formats street numbers and falls back to nearest road', () => {
-  assert.equal(
+  assert.deepEqual(
     parseAmapRegeocode({
       formatted_address: '上海市浦东新区祖冲之路100号',
       addressComponent: {
@@ -71,9 +79,9 @@ void test('parseAmapRegeocode formats street numbers and falls back to nearest r
         streetNumber: { street: '祖冲之路', number: '100号' },
       },
     }),
-    '上海市浦东新区祖冲之路100号',
+    { label: '上海市浦东新区祖冲之路100号' },
   );
-  assert.equal(
+  assert.deepEqual(
     parseAmapRegeocode({
       formatted_address: '上海市浦东新区张江镇',
       addressComponent: {
@@ -83,6 +91,97 @@ void test('parseAmapRegeocode formats street numbers and falls back to nearest r
       },
       roads: [{ name: '世纪大道', distance: '84.4' }],
     }),
-    '上海市浦东新区张江镇世纪大道（距道路约 84 米）',
+    { label: '上海市浦东新区张江镇世纪大道', distanceMeters: 84 },
+  );
+});
+
+void test('cached Amap distances render in the current language without requesting the address again', async (t) => {
+  const [legacyPoint, freshPoint] = sampleTrack;
+  const gcj = toGcj02(legacyPoint);
+  assert.ok(gcj);
+  const legacyCacheKey = `${gcj.longitude.toFixed(5)},${gcj.latitude.toFixed(5)}`;
+  let saved = JSON.stringify({
+    [legacyCacheKey]: {
+      label: '世纪大道（距道路约 84 米）',
+      expires: Date.now() + 60_000,
+    },
+  });
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      localStorage: {
+        getItem: () => saved,
+        setItem: (_key: string, value: string) => {
+          saved = value;
+        },
+      },
+    },
+  });
+  t.after(() => {
+    if (previousWindow)
+      Object.defineProperty(globalThis, 'window', previousWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  });
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({
+      status: '1',
+      regeocode: { roads: [{ name: '南京路', distance: 0 }] },
+    }),
+  );
+  const key = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
+  const legacy = await reverseGeocodeAmap(legacyPoint, key);
+  assert.ok(legacy);
+  assert.equal(
+    formatAmapAddress(legacy, 'en-US'),
+    '世纪大道 (about 84 m from the road)',
+  );
+  assert.equal(
+    formatAmapAddress(legacy, 'zh-TW'),
+    '世纪大道（距道路約 84 公尺）',
+  );
+  assert.equal(fetch.mock.callCount(), 0);
+
+  const fresh = await reverseGeocodeAmap(freshPoint, key);
+  assert.ok(fresh);
+  assert.equal(
+    formatAmapAddress(fresh, 'fr-FR'),
+    '南京路 (à environ 0 m de la route)',
+  );
+  assert.deepEqual(await reverseGeocodeAmap(freshPoint, key), fresh);
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.match(saved, /"label":"南京路","expires":\d+,"distanceMeters":0/);
+});
+
+void test('generated map text is localized independently of real location names', () => {
+  for (const language of Object.keys(languages) as (keyof typeof languages)[]) {
+    for (const placeholder of ['未知地点', '未知起点', '未知终点']) {
+      assert.ok(formatPlaceName(placeholder, language));
+      if (language !== 'zh-CN')
+        assert.notEqual(formatPlaceName(placeholder, language), placeholder);
+    }
+    assert.ok(cloudMapUnavailableMessage(language));
+    assert.ok(
+      formatAmapAddress(
+        { label: '南京路', distanceMeters: 42 },
+        language,
+      ).startsWith('南京路'),
+    );
+  }
+  assert.equal(formatPlaceName('未知地点咖啡馆', 'en-US'), '未知地点咖啡馆');
+  assert.equal(
+    formatPlaceName('示例道路（距道路约 12 米）', 'en-US'),
+    '示例道路（距道路约 12 米）',
+  );
+  assert.equal(
+    formatPlaceName('家 · 示例道路（距道路约 12 米）', 'en-US', {
+      info: { source: 'amap', precision: 'nearest-road' },
+      formatLocale: 'en-US-u-nu-arab',
+    }),
+    '家 · 示例道路 (about ١٢ m from the road)',
+  );
+  assert.equal(
+    formatPlaceName('家', 'en-US', { translateDemo: () => 'Home' }),
+    'Home',
   );
 });

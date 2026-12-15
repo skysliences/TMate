@@ -1,5 +1,10 @@
 'use client';
 import { useI18n } from '@/lib/i18n';
+import { translateDisplayError } from '@/lib/localized-errors';
+import {
+  CloudMapUnavailableError,
+  cloudMapUnavailableMessage,
+} from '@/lib/map-i18n';
 import { useId, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
@@ -51,7 +56,7 @@ export function TripMap({
   osmStyle?: OsmStyle;
   amapKey?: string;
 }) {
-  const { t } = useI18n();
+  const { language, t } = useI18n();
   const clipId = useId();
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{
@@ -264,7 +269,11 @@ export function TripMap({
             <Skeleton className="h-full w-full" />
           ) : serverQuery.isError ? (
             <div className="trip-map-error" role="alert">
-              <p>{t(serverQuery.error.message)}</p>
+              <p>
+                {serverQuery.error instanceof CloudMapUnavailableError
+                  ? cloudMapUnavailableMessage(language)
+                  : translateDisplayError(serverQuery.error, language, t)}
+              </p>
               <div className="trip-map-error-actions">
                 <Button variant="outline" onClick={() => serverQuery.refetch()}>
                   {' '}

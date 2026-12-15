@@ -47,6 +47,12 @@ import {
   isNativeApp,
 } from '@/lib/native-transport';
 import { parseElectricityPrice } from '@/lib/electricity';
+import { currencyPresets, formatCurrency } from '@/lib/locale-number';
+import {
+  displayError,
+  translateDisplayError,
+  type DisplayError,
+} from '@/lib/localized-errors';
 import { saasLogin } from '@/lib/saas';
 import {
   clearSavedConnection,
@@ -126,11 +132,11 @@ export function ConnectionSettings({
   onCustomUpdateServer?: (url: string) => boolean;
   updateResult?: AppUpdateCheckResult | null;
   updateChecking?: boolean;
-  updateError?: string;
+  updateError?: DisplayError;
   onCheckUpdate?: (serverOverride?: string) => void;
   onOpenUpdateDialog?: () => void;
 }) {
-  const { t } = useI18n();
+  const { language, formatLocale, t } = useI18n();
   const [settingsTab, setSettingsTab] = useState<
     'source' | 'map' | 'display' | 'version'
   >('source');
@@ -211,12 +217,23 @@ export function ConnectionSettings({
   const [key, setKey] = useState('');
 
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<DisplayError>('');
 
   // Electricity price state
   const [priceDraft, setPriceDraft] = useState<string | null>(null);
   const [savedPrice, setSavedPrice] = useState<number | null>();
   const [priceError, setPriceError] = useState('');
+  const priceFormatter = new Intl.NumberFormat(formatLocale, {
+    maximumFractionDigits: 4,
+    useGrouping: false,
+  });
+  let displayedPrice = electricityPrice;
+  try {
+    const storedPrice = parseElectricityPrice(electricityPrice);
+    displayedPrice = storedPrice === null ? '' : priceFormatter.format(storedPrice);
+  } catch {
+    // Keep an invalid stored value editable until the user replaces it.
+  }
 
   // Optional user AMap key state
   const [amapDraft, setAmapDraft] = useState<string | null>(null);
@@ -316,7 +333,7 @@ export function ConnectionSettings({
       setGrafanaToken('');
       onConnect(nextConnection, result.cars);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Grafana 连接失败');
+      setError(displayError(err, 'Grafana 连接失败'));
     } finally {
       clearTimeout(timer);
       setBusy(false);
@@ -374,7 +391,7 @@ export function ConnectionSettings({
       setSaasToken('');
       onConnect(nextConnection, result.cars);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'TMate 云服务连接失败');
+      setError(displayError(err, 'TMate 云服务连接失败'));
     } finally {
       clearTimeout(timer);
       setBusy(false);
@@ -411,7 +428,7 @@ export function ConnectionSettings({
       setKey('');
       onConnect(c, result.cars);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '连接失败');
+      setError(displayError(err, '连接失败'));
     } finally {
       setBusy(false);
     }
@@ -720,7 +737,7 @@ export function ConnectionSettings({
 
                   {error && (
                     <p role="alert" className="error-message">
-                      {t(error)}
+                      {translateDisplayError(error, language, t)}
                     </p>
                   )}
                   <div className="form-actions">
@@ -840,7 +857,7 @@ export function ConnectionSettings({
 
                   {error && (
                     <p role="alert" className="error-message">
-                      {t(error)}
+                      {translateDisplayError(error, language, t)}
                     </p>
                   )}
                   <div className="form-actions">
@@ -914,7 +931,7 @@ export function ConnectionSettings({
                     />
                     {error && (
                       <p role="alert" className="error-message">
-                        {t(error)}
+                        {translateDisplayError(error, language, t)}
                       </p>
                     )}
                     <div className="form-actions">
@@ -1128,7 +1145,10 @@ export function ConnectionSettings({
                     <SelectValue>{currency}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    {['¥', '$', '€', '£'].map((c) => (
+                    {!currencyPresets.includes(currency) && (
+                      <SelectItem value={currency}>{currency}</SelectItem>
+                    )}
+                    {currencyPresets.map((c) => (
                       <SelectItem key={c} value={c}>
                         {c}
                       </SelectItem>
@@ -1145,16 +1165,14 @@ export function ConnectionSettings({
 
               <form className="connect-form" onSubmit={savePrice}>
                 <label htmlFor="electricity-price">
-                  {' '}
-                  {t('电费单价（')}
-                  {currency} / kWh）
+                  {t('电费单价（{0} / kWh）', currency)}
                 </label>
                 <Input
                   id="electricity-price"
                   inputMode="decimal"
                   type="text"
                   placeholder={t('如 0.56，留空关闭补算')}
-                  value={priceDraft ?? electricityPrice}
+                  value={priceDraft ?? displayedPrice}
                   onChange={(event) => {
                     setPriceDraft(event.target.value);
                     setSavedPrice(undefined);
@@ -1174,7 +1192,13 @@ export function ConnectionSettings({
                   <output className="field-help">
                     {savedPrice === null
                       ? t('已关闭费用估算')
-                      : t('已保存：{0} {1} / kWh', currency, savedPrice)}
+                      : t(
+                          '已保存：{0} / kWh',
+                          formatCurrency(savedPrice, currency, formatLocale, {
+                            minimumFractionDigits: 0,
+                            maximumFractionDigits: 4,
+                          }),
+                        )}
                   </output>
                 )}
               </form>
@@ -1194,7 +1218,7 @@ export function ConnectionSettings({
                 <div>
                   <strong>TMate v{appInfo?.version ?? APP_VERSION}</strong>
                   <p className="field-help" style={{ margin: '2px 0 0' }}>
-                    Build {appInfo?.buildNumber ?? APP_BUILD_NUMBER} ·{' '}
+                    {t('构建 {0}', appInfo?.buildNumber ?? APP_BUILD_NUMBER)} ·{' '}
                     {appInfo?.platform === 'android'
                       ? 'Android'
                       : appInfo?.platform === 'ios'
@@ -1251,7 +1275,7 @@ export function ConnectionSettings({
                       className="error-message"
                       style={{ marginTop: 8 }}
                     >
-                      {t(updateError)}
+                      {translateDisplayError(updateError, language, t)}
                     </p>
                   )}
 
@@ -1296,16 +1320,14 @@ export function ConnectionSettings({
                             setUpdateServerDraft(normalized);
                             setUpdateServerErr('');
                             setUpdateServerMsg(
-                              normalized
-                                ? t('已保存更新源')
-                                : t('已恢复默认更新源'),
+                              normalized ? '已保存更新源' : '已恢复默认更新源',
                             );
                             onCheckUpdate(normalized);
                           } catch (err) {
                             setUpdateServerErr(
                               err instanceof Error
                                 ? err.message
-                                : t('地址格式无效'),
+                                : '地址格式无效',
                             );
                             setUpdateServerMsg('');
                           }

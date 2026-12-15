@@ -59,7 +59,7 @@ public class AppUpdaterPlugin extends Plugin {
             fileName = fileName + ".apk";
         }
         if (rawUrl.isEmpty() || (!rawUrl.startsWith("https://") && !rawUrl.startsWith("http://"))) {
-            call.reject("更新包下载地址无效");
+            call.reject("更新包下载地址无效", "TMATE_APK_ADDRESS");
             return;
         }
 
@@ -85,7 +85,7 @@ public class AppUpdaterPlugin extends Plugin {
             try {
                 File updateDir = new File(context.getCacheDir(), "updates");
                 if (!updateDir.exists() && !updateDir.mkdirs()) {
-                    call.reject("无法创建更新缓存目录");
+                    call.reject("无法创建更新缓存目录", "TMATE_APK_CACHE");
                     return;
                 }
                 targetFile = new File(updateDir, finalFileName);
@@ -102,7 +102,9 @@ public class AppUpdaterPlugin extends Plugin {
 
                 int code = connection.getResponseCode();
                 if (code < 200 || code >= 300) {
-                    call.reject("安装包下载失败（HTTP " + code + "）");
+                    JSObject errorData = new JSObject();
+                    errorData.put("status", code);
+                    call.reject("安装包下载失败", "TMATE_APK_HTTP", errorData);
                     return;
                 }
 
@@ -142,7 +144,7 @@ public class AppUpdaterPlugin extends Plugin {
                     String actualSha = bytesToHex(digest.digest());
                     if (!actualSha.equals(expectedSha256)) {
                         targetFile.delete();
-                        call.reject("安装包 SHA-256 校验失败，已中止安装");
+                        call.reject("安装包 SHA-256 校验失败，已中止安装", "TMATE_APK_CHECKSUM");
                         return;
                     }
                 }
@@ -164,7 +166,7 @@ public class AppUpdaterPlugin extends Plugin {
                 if (targetFile != null && targetFile.exists()) {
                     targetFile.delete();
                 }
-                call.reject("下载或安装更新失败：" + e.getMessage(), e);
+                call.reject("下载或安装更新失败", "TMATE_APK_INSTALL", e);
             } finally {
                 if (connection != null) {
                     connection.disconnect();

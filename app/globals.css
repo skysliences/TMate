@@ -5175,7 +5175,7 @@ html[data-half-folded='true'] .record-sheet {
 }
 .weekly-time-row {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr) 34px;
+  grid-template-columns: minmax(0, 1fr) minmax(18px, 1.25fr) minmax(0, 1fr);
   align-items: center;
   gap: 10px;
 }
@@ -5183,6 +5183,7 @@ html[data-half-folded='true'] .record-sheet {
   display: flex;
   flex-direction: column;
   line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 .weekly-time-label strong {
   font-size: 0.82rem;
@@ -5215,6 +5216,7 @@ html[data-half-folded='true'] .record-sheet {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--muted-foreground);
+  overflow-wrap: anywhere;
 }
 
 .weekly-places-list {

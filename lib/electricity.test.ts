@@ -6,7 +6,15 @@ void test('electricity price permits zero, blanks and four decimal places, rejec
   assert.equal(parseElectricityPrice(' '), null);
   assert.equal(parseElectricityPrice('0'), 0);
   assert.equal(parseElectricityPrice('0.5678'), 0.5678);
-  for (const value of ['-1', 'NaN', 'Infinity', '1e2', '0.12345', '1001', '1,2']) assert.throws(() => parseElectricityPrice(value));
+  assert.equal(parseElectricityPrice(' 0,56 '), 0.56);
+  assert.equal(parseElectricityPrice('0,5678'), 0.5678);
+  assert.equal(parseElectricityPrice('1000,0000'), 1000);
+  assert.equal(parseElectricityPrice('０．５６'), 0.56);
+  assert.equal(parseElectricityPrice('　０，５６　'), 0.56);
+  assert.equal(parseElectricityPrice('๐.๕๖'), 0.56);
+  assert.throws(() => parseElectricityPrice('１，２，３'));
+  assert.throws(() => parseElectricityPrice('１０００，０００１'));
+  for (const value of ['-1', 'NaN', 'Infinity', '1e2', '0.12345', '0,12345', '1001', '1000,0001', '1,2,3', '1.234,56']) assert.throws(() => parseElectricityPrice(value));
 });
 void test('recorded cost including zero always wins; estimates use grid energy then added energy', () => {
   const charge = { ...makeDemo().charges[0], cost: null, used: 40, energy: 35 };

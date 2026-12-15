@@ -1,5 +1,6 @@
 import { api, type Connection } from './api.ts';
 import type { CarInfo } from './data.ts';
+import { displayError, LocalizedError, type DisplayError } from './localized-errors.ts';
 import { isNativeApp } from './native-transport.ts';
 import { loadSavedConnection } from './saved-connection.ts';
 
@@ -8,7 +9,7 @@ type DeviceState = {
   pairingEnabled?: boolean;
   connection?: Connection;
   cars?: CarInfo[];
-  error?: string;
+  error?: DisplayError;
 };
 
 export function cookieConnection(): Connection {
@@ -77,7 +78,7 @@ async function restoreSavedClientConnection(
       pairingEnabled: false,
       error:
         error instanceof Error
-          ? `自动重连已保存的连接失败：${error.message}`
+          ? new LocalizedError('savedReconnect', error)
           : '自动重连失败，请在设置重新连接',
     };
   }
@@ -154,11 +155,7 @@ export async function restoreDevice(signal: AbortSignal): Promise<DeviceState> {
     if (signal.aborted) throw error;
     return {
       local,
-      error: local
-        ? error instanceof Error
-          ? error.message
-          : '服务连接失败'
-        : undefined,
+      error: local ? displayError(error, '服务连接失败') : undefined,
     };
   }
 }

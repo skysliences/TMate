@@ -1,5 +1,6 @@
 'use client';
 import { useI18n, useLocaleFormat } from '@/lib/i18n';
+import { translateDisplayError } from '@/lib/localized-errors';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -31,9 +32,11 @@ import { BatteryChart } from './drive-telemetry';
 import { DetailHelp } from './detail-help';
 import { ChartErrorBoundary } from './chart-error-boundary';
 import { chargeCost } from '@/lib/electricity';
+import { formatCurrency, formatPercent } from '@/lib/locale-number';
 import { api, connectionMode, type Connection } from '@/lib/api';
 import { type Drive, type Charge, type TrackPoint } from '@/lib/data';
 import { demoDriveDetail, type DriveDetailData } from '@/lib/drive-detail';
+import { formatAmapAddress, formatPlaceName } from '@/lib/map-i18n';
 import {
   isValidAmapKey,
   reverseGeocodeAmap,
@@ -82,27 +85,6 @@ function demoCurve(record: Charge): CurvePoint[] {
   }));
 }
 
-function timeRangeLabel(
-  startIso: string,
-  durationMin: number,
-  dateLabel: (date: string, time?: boolean) => string,
-  timeLabel: (date: string) => string,
-): string {
-  const startLabel = dateLabel(startIso, true);
-  const startMs = Date.parse(startIso);
-  if (
-    !Number.isFinite(startMs) ||
-    !Number.isFinite(durationMin) ||
-    durationMin <= 0
-  ) {
-    return startLabel;
-  }
-  const endTime = timeLabel(
-    new Date(startMs + durationMin * 60000).toISOString(),
-  );
-  return `${startLabel} – ${endTime}`;
-}
-
 export type RecordDetailSharedProps = {
   detail: Detail | null;
   connection: Connection | null;
@@ -124,7 +106,7 @@ function RecordDetailBody({
   osmStyle = 'osm',
   amapKey = '',
 }: RecordDetailSharedProps & { detail: Detail }) {
-  const { t } = useI18n();
+  const { language, formatLocale, t } = useI18n();
   const { fmt, dateLabel, timeLabel } = useLocaleFormat();
   const [driveChartTab, setDriveChartTab] = useState<DriveChartTab>('speed');
   const [chargeChartTab, setChargeChartTab] = useState<ChargeChartTab>('power');
@@ -203,15 +185,33 @@ function RecordDetailBody({
     queryFn: async ({ signal }) => {
       const startPt = drivePoints[0];
       const endPt = drivePoints[drivePoints.length - 1];
-      const [startLabel, endLabel] = await Promise.all([
+      const [startAddress, endAddress] = await Promise.all([
         reverseGeocodeAmap(startPt, amapKey, signal),
         reverseGeocodeAmap(endPt, amapKey, signal),
       ]);
-      return { startLabel, endLabel };
+      return { startAddress, endAddress };
     },
     staleTime: 3600000,
     retry: false,
   });
+
+  const translateDemo = connection ? undefined : t;
+  const startLabel = driveRecord
+    ? formatPlaceName(driveRecord.start, language, {
+        info: driveRecord.startAddressInfo,
+        formatLocale,
+        translateDemo,
+      })
+    : '';
+  const endLabel = driveRecord
+    ? formatPlaceName(driveRecord.end, language, {
+        info: driveRecord.endAddressInfo,
+        formatLocale,
+        translateDemo,
+      })
+    : '';
+  const startAddress = amapEndpointsQuery.data?.startAddress;
+  const endAddress = amapEndpointsQuery.data?.endAddress;
 
   const telemetry = driveTelemetryQuery.data ?? null;
   const energy = telemetry?.energy ?? null;
@@ -257,8 +257,8 @@ function RecordDetailBody({
     energy?.recoveryCoverage == null
       ? ''
       : energy.recoveryCoverage > 0 && energy.recoveryCoverage < 0.001
-        ? '<0.1%'
-        : `${fmt(energy.recoveryCoverage * 100, 0)}%`;
+        ? `<${formatPercent(0.1, formatLocale, 1)}`
+        : formatPercent(energy.recoveryCoverage * 100, formatLocale);
 
   // Derived charge metrics
   const chargeAvgPower =
@@ -293,13 +293,13 @@ function RecordDetailBody({
               <div className="detail-stop">
                 <span className="detail-stop-dot is-start" />
                 <span className="detail-stop-text">
-                  {connection ? driveRecord.start : t(driveRecord.start)}
+                  {startLabel}
                 </span>
               </div>
               <div className="detail-stop">
                 <span className="detail-stop-dot is-end" />
                 <span className="detail-stop-text">
-                  {connection ? driveRecord.end : t(driveRecord.end)}
+                  {endLabel}
                 </span>
               </div>
             </div>
@@ -314,24 +314,25 @@ function RecordDetailBody({
             </div>
           </div>
 
-          {amapEndpointsQuery.data &&
-            (amapEndpointsQuery.data.startLabel ||
-              amapEndpointsQuery.data.endLabel) && (
-              <p className="detail-amap-route">
-                {' '}
-                {t('高德道路：')}{' '}
-                {amapEndpointsQuery.data.startLabel || driveRecord.start}
-                <span> → </span>
-                {amapEndpointsQuery.data.endLabel || driveRecord.end}
-              </p>
-            )}
+          {(startAddress || endAddress) && (
+            <p className="detail-amap-route">
+              {t('高德道路：')}{' '}
+              {startAddress
+                ? formatAmapAddress(startAddress, language, formatLocale)
+                : startLabel}
+              <span> → </span>
+              {endAddress
+                ? formatAmapAddress(endAddress, language, formatLocale)
+                : endLabel}
+            </p>
+          )}
 
           {/* 2. Hero Interactive Map Right on First Screen */}
           {query.isPending ? (
             <Skeleton className="h-52 w-full rounded-2xl mb-3" />
           ) : query.isError ? (
             <div role="alert" className="error-message detail-alert">
-              {t(query.error.message)}
+              {translateDisplayError(query.error, language, t)}
               <Button
                 size="sm"
                 variant="outline"
@@ -402,14 +403,17 @@ function RecordDetailBody({
               <small>{t('电量变化')}</small>
               <strong>
                 {socStart !== null && socEnd !== null
-                  ? `${fmt(socStart, 0)}→${fmt(socEnd, 0)}%`
+                  ? `${formatPercent(socStart, formatLocale)} → ${formatPercent(socEnd, formatLocale)}`
                   : '—'}
               </strong>
               <span>
                 {socDelta !== null
                   ? socDelta <= 0
-                    ? t('消耗 {0}%', Math.abs(socDelta))
-                    : t('增加 +{0}%', socDelta)
+                    ? t('消耗 {0}', formatPercent(Math.abs(socDelta), formatLocale))
+                    : t(
+                        '增加 {0}',
+                        formatPercent(socDelta, formatLocale, 0, 'always'),
+                      )
                   : t('未记录 SOC')}
               </span>
             </div>
@@ -526,7 +530,7 @@ function RecordDetailBody({
                 <div role="alert" className="error-message detail-alert">
                   {' '}
                   {t('电池曲线加载失败：')}
-                  {t(driveTelemetryQuery.error.message)}
+                  {translateDisplayError(driveTelemetryQuery.error, language, t)}
                   <Button
                     size="sm"
                     variant="outline"
@@ -584,9 +588,11 @@ function RecordDetailBody({
             <div className="detail-charge-head">
               <div>
                 <strong className="detail-charge-loc">
-                  {connection
-                    ? chargeRecord.location
-                    : t(chargeRecord.location)}
+                  {formatPlaceName(chargeRecord.location, language, {
+                    info: chargeRecord.locationAddressInfo,
+                    formatLocale,
+                    translateDemo,
+                  })}
                 </strong>
                 <span
                   className={`detail-charge-type ${chargeFast ? 'is-fast' : ''}`}
@@ -602,18 +608,18 @@ function RecordDetailBody({
                 <span>
                   {cost?.value == null
                     ? t('费用未记录')
-                    : `${currency}${fmt(cost.value, 2)}${cost.estimated ? t(' · 估') : ''}`}
+                    : `${formatCurrency(cost.value, currency, formatLocale)}${cost.estimated ? t(' · 估') : ''}`}
                 </span>
               </div>
             </div>
             {chargeStartSoc !== null && chargeEndSoc !== null && (
               <div className="detail-charge-soc-bar">
                 <div className="detail-charge-soc-meta">
-                  <span>{fmt(chargeStartSoc, 0)}%</span>
+                  <span>{formatPercent(chargeStartSoc, formatLocale)}</span>
                   <strong>
-                    {fmt(chargeEndSoc, 0)}%
+                    {formatPercent(chargeEndSoc, formatLocale)}
                     {chargeDeltaSoc !== null && chargeDeltaSoc >= 0
-                      ? ` (+${fmt(chargeDeltaSoc, 0)}%)`
+                      ? ` (${formatPercent(chargeDeltaSoc, formatLocale, 0, 'always')})`
                       : ''}
                   </strong>
                 </div>
@@ -647,7 +653,9 @@ function RecordDetailBody({
                 <em>kWh</em>
               </strong>
               <span>
-                {chargeEff !== null ? t('效率 {0}%', chargeEff) : t('含损耗')}
+                {chargeEff !== null
+                  ? t('效率 {0}', formatPercent(chargeEff, formatLocale))
+                  : t('含损耗')}
               </span>
             </div>
             <div className="detail-kpi-cell">
@@ -671,19 +679,27 @@ function RecordDetailBody({
             <div className="detail-kpi-cell">
               <small>{t('充电费用')}</small>
               <strong>
-                {cost?.value == null ? '—' : `${currency}${fmt(cost.value, 2)}`}
+                {formatCurrency(cost?.value, currency, formatLocale)}
               </strong>
               <span>
-                {cost?.estimated
-                  ? t('估算 · {0}{1}/度', currency, electricityPrice)
-                  : t('已记录')}
+                {cost?.value == null
+                  ? t('未记录')
+                  : cost.estimated
+                    ? t(
+                        '估算 · {0}/度',
+                        formatCurrency(electricityPrice, currency, formatLocale, {
+                          minimumFractionDigits: 0,
+                          maximumFractionDigits: 4,
+                        }),
+                      )
+                    : t('已记录')}
               </span>
             </div>
             <div className="detail-kpi-cell">
               <small>{t('折合单价')}</small>
               <strong>
                 {cost?.value != null && chargeRecord.energy > 0
-                  ? `${currency}${fmt(cost.value / chargeRecord.energy, 2)}`
+                  ? formatCurrency(cost.value / chargeRecord.energy, currency, formatLocale)
                   : '—'}
                 <em>{t('/度')}</em>
               </strong>
@@ -722,7 +738,7 @@ function RecordDetailBody({
               <Skeleton className="h-44 w-full rounded-xl" />
             ) : query.isError ? (
               <div role="alert" className="error-message detail-alert">
-                {t(query.error.message)}
+                {translateDisplayError(query.error, language, t)}
                 <Button
                   size="sm"
                   variant="outline"
@@ -830,7 +846,7 @@ export function RecordDetail({
   onClose: () => void;
 }) {
   const { t } = useI18n();
-  const { dateLabel, timeLabel } = useLocaleFormat();
+  const { dateTimeRangeLabel } = useLocaleFormat();
   const isDrive = detail?.type === 'drive';
   const r = detail?.record;
 
@@ -845,7 +861,7 @@ export function RecordDetail({
             )}
           </SheetTitle>
           <SheetDescription>
-            {r ? timeRangeLabel(r.date, r.duration, dateLabel, timeLabel) : ''}
+            {r ? dateTimeRangeLabel(r.date, r.duration) : ''}
           </SheetDescription>
         </SheetHeader>
 
@@ -869,7 +885,7 @@ export function RecordDetailPane({
   kind: 'drives' | 'charges';
 }) {
   const { t } = useI18n();
-  const { dateLabel, timeLabel } = useLocaleFormat();
+  const { dateTimeRangeLabel } = useLocaleFormat();
   if (!detail) {
     return (
       <div className="split-detail-empty">
@@ -904,7 +920,7 @@ export function RecordDetailPane({
           )}
         </div>
         <p className="split-detail-time">
-          {timeRangeLabel(r.date, r.duration, dateLabel, timeLabel)}
+          {dateTimeRangeLabel(r.date, r.duration)}
         </p>
       </header>
       <RecordDetailBody

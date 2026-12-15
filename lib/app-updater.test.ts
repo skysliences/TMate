@@ -5,10 +5,103 @@ import {
   compareSemVer,
   DEFAULT_UPDATE_SERVER,
   evaluateClientUpdate,
+  formatReleaseSize,
+  isBelowMinimumVersion,
   isDirectApkUrl,
   resolveUpdateServerUrl,
   supportsInAppUpdateCheck,
 } from './app-updater.ts';
+import {
+  LocalizedError,
+  localizedMessage,
+  nativeUpdateError,
+  translateDisplayError,
+} from './localized-errors.ts';
+
+void test('update errors translate structured status codes and preserve the Android failure type', async () => {
+  const identity = (message: string) => message;
+  const downloadError = nativeUpdateError({ code: 'TMATE_APK_HTTP', data: { status: 404 } });
+  assert.equal(
+    translateDisplayError(downloadError, 'de-DE', identity),
+    'Das Update konnte nicht heruntergeladen werden (HTTP 404).',
+  );
+  assert.equal(
+    translateDisplayError(downloadError, 'en-US', identity),
+    'Could not download the update (HTTP 404).',
+  );
+  const checksumError = nativeUpdateError({ code: 'TMATE_APK_CHECKSUM' });
+  assert.match(translateDisplayError(checksumError, 'ja-JP', identity), /SHA-256.*中止/);
+  assert.equal(nativeUpdateError({ code: 'TMATE_APK_HTTP' }).id, 'apkInstall');
+  await assert.rejects(
+    checkForAppUpdate({
+      serverBaseUrl: 'https://tmate.cloud',
+      version: '1.2.8',
+      buildNumber: 12,
+      platform: 'android',
+      fetcher: async () => new Response(null, { status: 503 }),
+    }),
+    (error) => {
+      assert.ok(error instanceof LocalizedError);
+      assert.equal(translateDisplayError(error, 'en-US', identity), 'The update service returned HTTP 503.');
+      return true;
+    },
+  );
+});
+
+void test('update sizes use the selected locale decimal separator', () => {
+  assert.equal(formatReleaseSize(1024 * 1024 * 1.5, 'de-DE'), '1,5 MB');
+  assert.equal(formatReleaseSize(1024 * 1024 * 1.5, 'en-US'), '1.5 MB');
+  assert.equal(formatReleaseSize(1024, 'de-DE'), '1 KB');
+});
+
+void test('successful HTTP responses with invalid update metadata display a localized error', async () => {
+  const responses = [
+    '<!doctype html><title>Proxy sign-in</title>',
+    'null',
+    '[]',
+    '{"hasUpdate":true,"latest":null}',
+    '{"latest":{"version":123}}',
+    '{"latest":{"version":"1.3.0","minSupportedVersion":42}}',
+  ];
+  for (const body of responses) {
+    await assert.rejects(
+      checkForAppUpdate({
+        serverBaseUrl: 'https://update.example',
+        version: '1.2.8',
+        buildNumber: 12,
+        platform: 'android',
+        fetcher: async () => new Response(body),
+      }),
+      (error) => {
+        assert.ok(error instanceof LocalizedError);
+        assert.equal(error.id, 'updateCheckInvalidResponse');
+        assert.match(translateDisplayError(error, 'de-DE', (message) => message), /ungültige Antwort/);
+        return true;
+      },
+    );
+  }
+
+  const result = await checkForAppUpdate({
+    serverBaseUrl: 'https://update.example',
+    version: '1.2.8',
+    buildNumber: 12,
+    platform: 'android',
+    fetcher: async () => Response.json({ hasUpdate: false, forceUpdate: false, latest: null }),
+  });
+  assert.equal(result.hasUpdate, false);
+  assert.equal(result.latest, null);
+});
+
+void test('a release can require an update without the installed version falling below the minimum', () => {
+  const current = { version: '1.2.8', buildNumber: 12 };
+  const latest = { version: '1.2.9', buildNumber: 13, minSupportedVersion: '1.0.0', forceUpdate: true };
+  assert.deepEqual(evaluateClientUpdate(current, latest), { hasUpdate: true, forceUpdate: true });
+  assert.equal(isBelowMinimumVersion(current.version, latest.minSupportedVersion), false);
+  assert.equal(isBelowMinimumVersion(current.version, '1.2.8'), false);
+  assert.equal(isBelowMinimumVersion(current.version, 'v1.2.9'), true);
+  assert.equal(isBelowMinimumVersion(current.version, 'invalid'), false);
+  assert.equal(localizedMessage('requiredUpdate', 'en-US'), 'An update is required to continue using TMate.');
+});
 
 void test('compareSemVer handles prefixes, patch differences, and malformed strings', () => {
   assert.equal(compareSemVer('1.2.6', '1.2.5'), 1);

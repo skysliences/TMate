@@ -2,11 +2,36 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DEFAULT_SAAS_URL,
+  api,
   isTmateCloudConnection,
   normalizeBase,
   normalizeGrafanaBase,
   resolveSaasBase,
 } from './api.ts';
+import {
+  CloudMapUnavailableError,
+  LEGACY_CLOUD_MAP_UNAVAILABLE,
+} from './map-i18n.ts';
+
+void test('Cloud map 503 recognizes the established map-disabled response and preserves other errors', async (t) => {
+  const response = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ error: LEGACY_CLOUD_MAP_UNAVAILABLE }, { status: 503 }),
+  );
+  const connection = {
+    mode: 'saas',
+    base: DEFAULT_SAAS_URL,
+    key: 'test',
+    session: 1,
+  } as const;
+  const path = '/cars/1/drives/2/map?focus=route&zoom=0';
+  await assert.rejects(api(connection, path), CloudMapUnavailableError);
+  response.mock.mockImplementationOnce(async () =>
+    Response.json({ error: 'Upstream map temporarily down' }, { status: 503 }),
+  );
+  await assert.rejects(api(connection, path), {
+    message: 'Upstream map temporarily down',
+  });
+});
 
 void test('browser LAN HTTP must match the current private origin; native HTTP exceptions are opt-in', () => {
   const lan = 'http://192.168.50.20:8787';

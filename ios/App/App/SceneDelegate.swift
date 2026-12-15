@@ -43,14 +43,14 @@ final class TMateBridgeViewController: CAPBridgeViewController {
 
 private final class TMateTabSlotViewController: UIViewController {
     let tabId: String
-    private var tabTitle: String
+    // The WebView supplies labels after resolving the stored language preference.
+    private var tabTitle = ""
     private let symbol: String
     private let selectedSymbol: String
     private let fallbackSymbol: String
 
-    init(tabId: String, title: String, symbol: String, selectedSymbol: String, fallbackSymbol: String) {
+    init(tabId: String, symbol: String, selectedSymbol: String, fallbackSymbol: String) {
         self.tabId = tabId
-        self.tabTitle = title
         self.symbol = symbol
         self.selectedSymbol = selectedSymbol
         self.fallbackSymbol = fallbackSymbol
@@ -124,35 +124,30 @@ final class TMateTabBarController: UITabBarController, UITabBarControllerDelegat
         slots = [
             TMateTabSlotViewController(
                 tabId: "overview",
-                title: "概览",
                 symbol: "house",
                 selectedSymbol: "house.fill",
                 fallbackSymbol: "house"
             ),
             TMateTabSlotViewController(
                 tabId: "drives",
-                title: "行程",
                 symbol: "point.topleft.down.curvedto.point.bottomright.up",
                 selectedSymbol: "point.topleft.down.curvedto.point.bottomright.up.fill",
                 fallbackSymbol: "map"
             ),
             TMateTabSlotViewController(
                 tabId: "charges",
-                title: "充电",
                 symbol: "bolt",
                 selectedSymbol: "bolt.fill",
                 fallbackSymbol: "bolt"
             ),
             TMateTabSlotViewController(
                 tabId: "battery",
-                title: "电池",
                 symbol: "battery.75",
                 selectedSymbol: "battery.100",
                 fallbackSymbol: "battery.100"
             ),
             TMateTabSlotViewController(
                 tabId: "stats",
-                title: "统计",
                 symbol: "chart.bar",
                 selectedSymbol: "chart.bar.fill",
                 fallbackSymbol: "chart.bar"
@@ -238,8 +233,6 @@ final class TMateTabBarController: UITabBarController, UITabBarControllerDelegat
             sidebarBackButton.layer.shadowOffset = CGSize(width: 0, height: 4)
         }
 
-        sidebarBackButton.accessibilityLabel = "返回"
-        sidebarBackButton.accessibilityHint = "关闭详情并返回主页面"
         sidebarBackButton.isHidden = true
         sidebarBackButton.alpha = 0
         sidebarBackButton.transform = CGAffineTransform(scaleX: 0.86, y: 0.86)

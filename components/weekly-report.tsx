@@ -17,10 +17,11 @@ import {
 import { api, type Connection } from '@/lib/api';
 import type { Charge, Dashboard, Drive } from '@/lib/data';
 import { useI18n, useLocaleFormat } from '@/lib/i18n';
+import { formatPlaceName } from '@/lib/map-i18n';
+import { formatCurrency, formatPercent } from '@/lib/locale-number';
 import { formatCarModel, resolveVehicleArt } from '@/lib/vehicle-art';
 import {
   buildWeeklyReport,
-  chinaDayKey,
   formatShortDay,
   mergeUniqueById,
   type DailyMileagePoint,
@@ -115,8 +116,7 @@ function DeltaPill({
   emptyLabel: string;
   invertGood?: boolean;
 }) {
-  const { t } = useI18n();
-  const { fmt } = useLocaleFormat();
+  const { t, formatLocale } = useI18n();
 
   if (pct === null) {
     return <span className="weekly-delta-pill is-neutral">{emptyLabel}</span>;
@@ -125,7 +125,7 @@ function DeltaPill({
     return <span className="weekly-delta-pill is-neutral">{t('与上周持平')}</span>;
   }
   const positive = pct > 0;
-  const formatted = `${positive ? '+' : ''}${fmt(pct, 1)}%`;
+  const formatted = formatPercent(pct, formatLocale, 1, 'always');
   const tone = invertGood
     ? positive
       ? 'is-warn'
@@ -154,11 +154,19 @@ export function WeeklyReportView({
   electricityPrice: number | null;
   onDrive: (drive: Drive) => void;
 }) {
-  const { t } = useI18n();
-  const { fmt, timeLabel } = useLocaleFormat();
+  const { language, formatLocale, t } = useI18n();
+  const { fmt, dateLabel, countLabel } = useLocaleFormat();
+  const shortDay = (dayKey: string) => formatShortDay(dayKey, formatLocale);
+  const clock = new Intl.DateTimeFormat(formatLocale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'UTC',
+  });
+  const hourLabel = (hour: number) => clock.format(Date.UTC(2000, 0, 1, hour));
   const [weekOffset, setWeekOffset] = useState(0);
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
   const demo = data.status.locationSource === 'demo';
+  const translateDemo = demo ? t : undefined;
 
   // Hydrate full 90-day drive & charge history on demand so weekly comparisons
   // and browsing past ~12 weeks are complete even when dashboard period is 7 days.
@@ -345,7 +353,7 @@ export function WeeklyReportView({
             <span className="weekly-range-label">
               <Calendar size={14} />
               <span>
-                {formatShortDay(report.startKey)} – {formatShortDay(report.endKey)}
+                {shortDay(report.startKey)} – {shortDay(report.endKey)}
               </span>
               {report.isCurrentWeek && (
                 <em className="weekly-current-chip">{t('本周')}</em>
@@ -462,7 +470,7 @@ export function WeeklyReportView({
             </h3>
             <span className="weekly-card-badge">
               {report.charges.count > 0
-                ? t('{0} 次充电', report.charges.count)
+                ? countLabel('charges', report.charges.count)
                 : t('本周未充电')}
             </span>
           </div>
@@ -478,16 +486,30 @@ export function WeeklyReportView({
               <div className="weekly-charge-cell">
                 <small>{t('充电费用')}</small>
                 <strong>
-                  {report.charges.cost > 0
-                    ? `${currency}${fmt(report.charges.cost, 2)}`
-                    : t('未记录')}
+                  {report.charges.cost === null
+                    ? t('未记录')
+                    : formatCurrency(
+                        report.charges.cost,
+                        currency,
+                        formatLocale,
+                      )}
                 </strong>
+                {report.charges.estimatedCount > 0 && (
+                  <small>
+                    {t('含 {0} 次估算', fmt(report.charges.estimatedCount, 0))}
+                  </small>
+                )}
+                {report.charges.cost !== null &&
+                  report.charges.missingCostCount > 0 && (
+                    <small>
+                      {t('{0} 次缺失', fmt(report.charges.missingCostCount, 0))}
+                    </small>
+                  )}
               </div>
               <div className="weekly-charge-cell">
                 <small>{t('快充 / 慢充')}</small>
                 <strong>
-                  {report.charges.dcCount} / {report.charges.acCount}
-                  <span>{t('次')}</span>
+                  {fmt(report.charges.dcCount, 0)} / {fmt(report.charges.acCount, 0)}
                 </strong>
               </div>
             </div>
@@ -517,7 +539,7 @@ export function WeeklyReportView({
               <Sparkles size={22} className="weekly-empty-icon" />
               <strong>{t('本周暂无已完成行程')}</strong>
               <p>
-                {t('当前所选周次（{0} – {1}）还没有记录到行程数据。', formatShortDay(report.startKey), formatShortDay(report.endKey))}
+                {t('当前所选周次（{0} – {1}）还没有记录到行程数据。', shortDay(report.startKey), shortDay(report.endKey))}
               </p>
               {report.latestActiveWeekOffset !== null &&
                 report.latestActiveWeekOffset !== report.weekOffset && (
@@ -537,7 +559,6 @@ export function WeeklyReportView({
                 <div className="weekly-kpi-item">
                   <div className="weekly-kpi-num">
                     <strong>{fmt(report.current.driveCount, 0)}</strong>
-                    <span>{t('次')}</span>
                   </div>
                   <small>{t('出行次数')}</small>
                 </div>
@@ -625,7 +646,7 @@ export function WeeklyReportView({
                             className={`weekly-bar-col${isSelected ? ' is-selected' : ''}${day.isPeak ? ' is-peak' : ''}`}
                             onClick={() => setSelectedDayKey(day.dayKey)}
                             aria-pressed={isSelected}
-                            aria-label={`${weekdayLabel} ${formatShortDay(day.dayKey)} ${fmt(day.distance, 1)} km`}
+                            aria-label={`${weekdayLabel} ${shortDay(day.dayKey)} ${fmt(day.distance, 1)} km`}
                           >
                             <div
                               className="weekly-bar-track"
@@ -655,18 +676,17 @@ export function WeeklyReportView({
                     <div className="weekly-day-strip-info">
                       <strong>
                         {t(WEEKDAY_KEYS[activeDay.weekdayIndex])}{' '}
-                        {formatShortDay(activeDay.dayKey)}
+                        {shortDay(activeDay.dayKey)}
                       </strong>
                       <span>
                         {activeDay.driveCount > 0
-                          ? t(
-                              '{0} km · {1} 次行程 · {2}',
-                              fmt(activeDay.distance, 1),
-                              activeDay.driveCount,
+                          ? [
+                              `${fmt(activeDay.distance, 1)} km`,
+                              countLabel('trips', activeDay.driveCount),
                               activeDay.durationMin >= 60
                                 ? `${fmt(activeDay.durationMin / 60, 1)} h`
                                 : `${fmt(Math.round(activeDay.durationMin), 0)} ${t('分钟')}`,
-                            )
+                            ].join(' · ')
                           : t('当天无行程')}
                       </span>
                     </div>
@@ -715,13 +735,20 @@ export function WeeklyReportView({
                         {item.label}
                       </span>
                       <strong>
-                        {demo ? t(item.drive.start) : item.drive.start}
+                        {formatPlaceName(item.drive.start, language, {
+                          info: item.drive.startAddressInfo,
+                          formatLocale,
+                          translateDemo,
+                        })}
                         <span className="route-arrow">→</span>
-                        {demo ? t(item.drive.end) : item.drive.end}
+                        {formatPlaceName(item.drive.end, language, {
+                          info: item.drive.endAddressInfo,
+                          formatLocale,
+                          translateDemo,
+                        })}
                       </strong>
                       <small>
-                        {formatShortDay(chinaDayKey(item.drive.date))}{' '}
-                        {timeLabel(item.drive.date)}
+                        {dateLabel(item.drive.date, true)}
                       </small>
                     </div>
                     <div className="weekly-highlight-val">
@@ -751,7 +778,7 @@ export function WeeklyReportView({
                   <div key={bucket.id} className="weekly-time-row">
                     <div className="weekly-time-label">
                       <strong>{t(bucket.label)}</strong>
-                      <small>{bucket.rangeLabel}</small>
+                      <small>{hourLabel(bucket.startHour)} – {hourLabel(bucket.endHour)}</small>
                     </div>
                     <div className="weekly-time-track">
                       <span
@@ -763,7 +790,7 @@ export function WeeklyReportView({
                     </div>
                     <span className="weekly-time-count">
                       {bucket.driveCount > 0
-                        ? `${bucket.driveCount}${t('次')}`
+                        ? countLabel('trips', bucket.driveCount)
                         : '—'}
                     </span>
                   </div>
@@ -786,11 +813,17 @@ export function WeeklyReportView({
                         {idx + 1}
                       </span>
                       <div className="weekly-place-main">
-                        <strong>{demo ? t(place.name) : place.name}</strong>
+                        <strong>
+                          {formatPlaceName(place.name, language, {
+                            info: place.addressInfo,
+                            formatLocale,
+                            translateDemo,
+                          })}
+                        </strong>
                         <small>{t('累计 {0} km', fmt(place.distance, 1))}</small>
                       </div>
                       <span className="weekly-place-count">
-                        {t('{0} 次', place.count)}
+                        {countLabel('trips', place.count)}
                       </span>
                     </div>
                   ))}

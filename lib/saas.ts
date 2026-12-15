@@ -3,6 +3,7 @@
 // See docs/saas-protocol.md for the HTTP specification that closed-source SaaS
 // deployments implement.
 
+import { LocalizedError } from './localized-errors.ts';
 import { isNativeApp, nativeHttpRequest } from './native-transport.ts';
 
 export type SaasAccount = {
@@ -79,8 +80,16 @@ export async function saasLogin(
         },
       },
       controller.signal,
-    );
-    const data = (await response.json().catch(() => null)) as {
+    ).catch((error: unknown) => {
+      if (controller.signal.aborted) throw error;
+      throw new Error('无法连接 TMate 云服务，请检查服务地址和网络', {
+        cause: error,
+      });
+    });
+    const data = (await response.json().catch((error: unknown) => {
+      if (controller.signal.aborted) throw error;
+      return null;
+    })) as {
       accessToken?: unknown;
       token?: unknown;
       error?: unknown;
@@ -92,14 +101,28 @@ export async function saasLogin(
       };
     } | null;
     if (!response.ok) {
-      if (typeof data?.error === 'string' && data.error.trim())
-        throw new Error(data.error.trim().slice(0, 180));
-      if (response.status === 401) throw new Error('云服务账号或密码错误');
+      if (response.status === 401) {
+        const message = typeof data?.error === 'string' ? data.error : '';
+        const detail = message.replace(/[\p{Cc}\p{Cf}]+/gu, ' ').trim();
+        const generic = [
+          '账号或密码错误',
+          '云服务账号或密码错误',
+          '账号不存在',
+        ];
+        const customDetail =
+          detail &&
+          !generic.includes(detail) &&
+          !(params.password && message.includes(params.password))
+            ? `：${detail.slice(0, 180)}`
+            : '';
+        throw new LocalizedError('saasLoginCredentials', customDetail);
+      }
       if (response.status === 403)
         throw new Error('当前账号访问权限已失效或无权访问');
       if (response.status === 404)
         throw new Error('该地址未启用 TMate 云服务登录接口');
-      throw new Error('云服务登录失败，请稍后重试');
+      if (response.status === 429) throw new Error('请求较多，请稍后刷新');
+      throw new LocalizedError('saasLoginHttp', response.status);
     }
     const accessToken =
       typeof data?.accessToken === 'string'
@@ -125,9 +148,8 @@ export async function saasLogin(
     };
   } catch (error) {
     if (signal?.aborted) throw error;
-    if (controller.signal.aborted) throw new Error('云服务连接超时，请检查网络');
-    if (error instanceof TypeError)
-      throw new Error('无法连接 TMate 云服务，请检查服务地址和网络');
+    if (controller.signal.aborted)
+      throw new Error('云服务连接超时，请检查网络');
     throw error;
   } finally {
     clearTimeout(timer);

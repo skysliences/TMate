@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { restoreDevice } from './device-session.ts';
 import { api } from './api.ts';
+import { LocalizedError, translateDisplayError } from './localized-errors.ts';
+import { translations } from './translations.ts';
 
 void test('NAS startup waits for authorization; a pairing link is scrubbed and uses cookies without an API key', async () => {
   const originalFetch = globalThis.fetch;
@@ -98,6 +100,48 @@ void test('NAS startup waits for authorization; a pairing link is scrubbed and u
     assert.ok(offline.error);
   } finally {
     globalThis.fetch = originalFetch;
+    if (previousWindow)
+      Object.defineProperty(globalThis, 'window', previousWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
+});
+
+void test('startup reconnect translates the wrapper and underlying Grafana or cloud error', async (t) => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  let saved: object = {
+    mode: 'grafana',
+    base: 'https://grafana.example',
+    auth: { type: 'none' },
+    datasource: { uid: 'teslamate', type: 'postgres' },
+  };
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      location: { protocol: 'https:', hostname: 'tmate.example', hash: '' },
+      localStorage: { getItem: () => JSON.stringify(saved) },
+    },
+  });
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    if (url === '/api/session') return new Response(null, { status: 404 });
+    if (url === 'https://grafana.example/api/ds/query') return new Response(null, { status: 503 });
+    if (url === 'https://cloud.example/api/cars') return new Response(null, { status: 401 });
+    throw new Error(`Unexpected request ${url}`);
+  });
+  const signal = new AbortController().signal;
+  const render = (error: Error) => translateDisplayError(
+    error, 'ja-JP', (key) => translations['ja-JP']?.[key] ?? key,
+  );
+
+  try {
+    const grafana = await restoreDevice(signal);
+    assert.ok(grafana.error instanceof LocalizedError);
+    assert.match(render(grafana.error), /保存した接続.*Grafana.*HTTP 503/);
+
+    saved = { mode: 'saas', base: 'https://cloud.example', key: 'test-token' };
+    const cloud = await restoreDevice(signal);
+    assert.ok(cloud.error instanceof LocalizedError);
+    assert.match(render(cloud.error), /保存した接続.*クラウド.*設定/);
+  } finally {
     if (previousWindow)
       Object.defineProperty(globalThis, 'window', previousWindow);
     else Reflect.deleteProperty(globalThis, 'window');
