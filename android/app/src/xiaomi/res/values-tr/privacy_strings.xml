@@ -1,0 +1,11 @@
+<resources>
+    <string name="privacy_accept">Kabul et</string>
+    <string name="privacy_decline">Reddet</string>
+    <string name="privacy_close">Kapat</string>
+    <string name="privacy_cancel">İptal</string>
+    <string name="privacy_withdraw">Onayı geri çek</string>
+    <string name="privacy_confirm">Onayı geri çekince TMate kapanır ve sonraki açılışta tekrar sorar. Kayıtlı bağlantıları silmek için önce Kaynak bölümünde bağlantıyı kesin. Onay geri çekilsin mi?</string>
+    <string name="privacy_error">Gizlilik ayarları okunamadı veya kaydedilemedi. TMate’i yeniden açın.</string>
+    <string name="privacy_vehicle_title">Araç konumu ve rotalar</string>
+    <string name="privacy_vehicle_copy">TMate yolculukları göstermek için hizmetten konum, başlangıç, bitiş ve rotayı okur. Bu hassas bilgiler evinizi ve alışkanlıklarınızı açığa çıkarabilir.\n\nAyarlara göre Amap harita merkezi, uç noktalar veya şarj konumlarını alabilir. OpenStreetMap veya CARTO bölge ve IP adresini alıp istekleri Çin dışında işleyebilir.\n\nOnaylıyor musunuz? Reddederseniz bağlantı iptal edilir, demo kullanılabilir.</string>
+</resources>

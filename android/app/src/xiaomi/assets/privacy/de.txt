@@ -1,0 +1,59 @@
+TMate-Datenschutzerklärung
+
+Betreiber: 贵州不够科技有限公司
+
+Kontakt: chinabugotech@gmail.com
+
+Aktualisiert und gültig ab 15. Dezember 2026
+
+Diese Erklärung gilt für die von 贵州不够科技有限公司 betriebene Android-App TMate im Xiaomi-Vertrieb. Sie liest ausschließlich TeslaMate-Fahrzeugdaten, bietet keine Fernsteuerung und ist weder offiziell mit Tesla, Inc. verbunden noch von Tesla autorisiert oder empfohlen.
+
+1. Erster Start und Auswahl
+
+Zunächst zeigt TMate nur diese Erklärung und prüft die lokale Einwilligung. Bis „Zustimmen“ werden keine personenbezogenen Daten erhoben, keine Webansicht gestartet, keine Verbindungen wiederhergestellt und keine Cloud-, Karten- oder Updateanfragen gesendet. „Ablehnen“ beendet die App ohne Einwilligung.
+
+Danach können Sie Beispieldaten ohne Konto und echte Fahrzeugdaten nutzen. Demokarten benötigen eventuell Internet. Vor einer echten Verbindung fragen wir gesondert nach der Verarbeitung von Standort, Routen und Kartendaten. Auch bei Ablehnung bleibt die Demo verfügbar.
+
+2. Verbindungen und Fahrzeugdaten
+
+Nutzen Sie nur berechtigte Quellen mit Erlaubnis der Fahrzeugnutzer. Für Übersicht, Fahrten, Laden und Akkustatistiken liest und aktualisiert TMate während der Verbindung Fahrzeugkennungen, Namen, Modelle, Ladestand, Reichweite, Kilometerstand, Reifendruck, Temperatur, Status, Geschwindigkeit, Verbrauch, Ladezeiten und -mengen, Standort, Fahrtzeiten, Start, Ziel und Routen.
+
+Standorte und Routen sind sensible personenbezogene Daten für Karten, Start- und Zielbestimmung und Rückblicke. Eine Offenlegung kann Wohnort, Arbeitsplatz und Gewohnheiten verraten. TMate nutzt keine Handyortung und verlangt weder Herstellerpasswörter noch Herstellertoken.
+
+Direkt an Grafana gehen gewählte Zugangsdaten (Name und Passwort oder Token, außer bei anonymem Zugriff), Quellen-ID und Leseabfragen. Eigene Server erhalten Zugriffsschlüssel und Abfrageparameter. Direktzugriff und Demo laden keine Fahrzeugdaten in TMate Cloud hoch.
+
+3. Optionale Cloud
+
+Standard ist TMate Cloud (https://tmate.cloud). Alternative kompatible Adressen sind möglich. Zur Anmeldung erhält der Dienst Konto oder E-Mail und Passwort oder ein Token. Für Kontoanzeige und Rechteverwaltung kann er Token, E-Mail, Spitzname, Tarif und Mandantenkennung zurückgeben.
+
+Abfragen senden Token, Fahrzeug-, Fahrt- oder Lade-ID, Zeitraum und Seitendaten. Der Dienst verarbeitet berechtigte Datensätze und liefert Zustand, Routen, Ladevorgänge und Statistiken. TMate Cloud speichert kontobezogene Sitzungen und letzte Nutzung zur Zugriffskontrolle. Beim Abmelden wird der Tokenwiderruf angefordert, offline eventuell verzögert.
+
+4. Karten und Adressen
+
+TMate fordert Kacheln nach Zoomstufe und Gebiet bei OpenStreetMap (tile.openstreetmap.org) oder CARTO (basemaps.cartocdn.com) an. Dies kann das sichtbare Gebiet verraten. Die Route wird lokal eingeblendet. Ausländische Dienste können Anfragen außerhalb Chinas verarbeiten.
+
+Mit eigenem Amap-Schlüssel erhält Amap (restapi.amap.com) Schlüssel, Mittelpunktkoordinaten, Zoom und Bildgröße. Bei direkter Grafana-Verbindung mit gültigem Schlüssel können beim Öffnen von Fahrtdetails auch auf freien Karten Start- und Zielkoordinaten zur Adresssuche an Amap gehen.
+
+TMate Cloud nutzt standardmäßig serverseitiges Amap. Der Dienst erhält Fahrzeug- und Fahrt-ID, Fokus und Zoom. Für eine statische Karte des Fahrtgebiets kann er Mittelpunkt, Zoom und Bildgröße, für Adressen auch Start-, Ziel- oder Ladeortkoordinaten an Amap übertragen. Eigene oder kompatible Dienste können ebenso verfahren. Bei Ausfall stehen freie Karten bereit.
+
+Empfänger können IP-Adresse, Uhrzeit und Anfrageheader sehen. Dritte verarbeiten Daten gemäß eigenen Richtlinien. Sie können auf echte Quellen oder Karten verzichten oder den Schlüssel löschen. Serverkarten bleiben dabei aktiv.
+
+5. Speicherung, Dauer und Sicherheit
+
+Einwilligung, Sprache, Dienstadressen, Kartenoptionen, Strompreis und Währung bleiben lokal. Gespeicherte Verbindungen enthalten zur automatischen Wiederverbindung Grafana-Zugangsdaten und Quellenkonfiguration oder Cloud-Token und Kontodaten. Auf gemeinsam genutzten Geräten bitte vermeiden. Der lokale Schlüssel wird bei Nutzung an Amap gesendet. Der koordinatenbasierte Adresscache hält bis zu 400 Einträge für 30 Tage und entfernt abgelaufene beim Schreiben.
+
+Lokale Einstellungen und Verbindungen bleiben bis zur Änderung, Löschung oder Deinstallation. Abfrageergebnisse werden während der Nutzung angezeigt. Dienste speichern Sitzungen und Datensätze so lange wie für Anmeldung, Abfragen und gesetzliche Pflichten erforderlich und sollen sie danach löschen oder anonymisieren. Trennen oder Deinstallieren löscht keine Quelldaten.
+
+Die Xiaomi-Version nutzt Internet und HTTPS ohne automatische Updatesuche oder Berechtigungen für App-Installation, Kontakte, Kamera, Mikrofon oder Handyortung. Keine SDKs für Werbung, Verhaltensanalyse oder appübergreifende Verfolgung. Wir verkaufen keine personenbezogenen Daten. Bei Vorfällen handeln wir unverzüglich und erfüllen gesetzliche Informations- und Meldepflichten.
+
+6. Auskunft, Berichtigung, Löschung und Widerruf
+
+Unter Einstellungen → Version → Datenschutz und Daten können Sie alles lesen oder widerrufen und beenden. Beim nächsten Start fragen wir erneut. Frühere Verarbeitungen bleiben unberührt. Unter Einstellungen → Quelle trennen oder abmelden, um Verbindungen zu löschen, unter Einstellungen → Karte den Schlüssel entfernen oder TMate-Daten im System löschen.
+
+Für Auskunft, Kopie, Korrektur, Löschung, Kontoschließung, Beschwerden oder Fragen kontaktieren Sie 贵州不够科技有限公司 (chinabugotech@gmail.com). Nennen Sie Anliegen und Dienst ohne Passwörter, Token oder vollständige Routen. Wir prüfen Ihre Identität und antworten gesetzeskonform. Bei eigenen oder fremden Servern wenden Sie sich auch an den Anbieter.
+
+7. Minderjährige und Änderungen
+
+TMate richtet sich an berechtigte Erwachsene und nicht an Kinder unter 14 Jahren. Sorgeberechtigte können versehentliche Verarbeitung an die obige Adresse melden.
+
+Bei Änderungen von Zwecken, Verfahren oder Datenarten aktualisieren wir die Erklärung und informieren in der App. Ist eine neue Einwilligung nötig, warten wir diese vor der Verarbeitung ab.

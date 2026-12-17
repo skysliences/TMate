@@ -1,0 +1,11 @@
+<resources>
+    <string name="privacy_accept">同意する</string>
+    <string name="privacy_decline">同意しない</string>
+    <string name="privacy_close">閉じる</string>
+    <string name="privacy_cancel">キャンセル</string>
+    <string name="privacy_withdraw">同意を撤回して終了</string>
+    <string name="privacy_confirm">撤回すると終了し、次回起動時に再度同意を求めます。保存した接続を消すには、先にデータソースで切断してください。同意を撤回しますか？</string>
+    <string name="privacy_error">プライバシー設定を読み書きできません。TMate を開き直してください。</string>
+    <string name="privacy_vehicle_title">車両の位置と走行経路</string>
+    <string name="privacy_vehicle_copy">TMate は車両位置と走行履歴の表示に、接続先から位置、出発地、到着地、経路を読み取ります。これらの機微な情報から自宅や移動習慣が分かる場合があります。\n\nサービスや地図設定に応じて、Amap に地図の中心、出発地、到着地、充電場所が送られる場合があります。OpenStreetMap や CARTO は表示範囲と IP アドレスを受け取り、中国国外で処理する場合があります。\n\n同意しますか？拒否すると接続を中止します。デモは引き続き利用できます。</string>
+</resources>

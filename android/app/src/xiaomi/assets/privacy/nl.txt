@@ -1,0 +1,59 @@
+Privacybeleid van TMate
+
+Beheerder: 贵州不够科技有限公司
+
+Contact: chinabugotech@gmail.com
+
+Bijgewerkt en geldig vanaf 15 december 2026
+
+Dit beleid geldt voor de Android-app TMate van 贵州不够科技有限公司 via Xiaomi. De app toont alleen TeslaMate-gegevens, kan geen voertuig op afstand bedienen en heeft geen officiële band met of toestemming of goedkeuring van Tesla, Inc.
+
+1. Eerste gebruik en keuzes
+
+Eerst toont de app alleen dit beleid en controleert lokaal uw toestemming. Vóór ‘Akkoord’ verzamelt de app geen persoonsgegevens, start geen webweergave, herstelt geen verbindingen en doet geen cloud-, kaart- of updateverzoeken. ‘Weigeren’ sluit de app zonder toestemming vast te leggen.
+
+Daarna kunt u voorbeelden bekijken zonder account of echte voertuiggegevens. Demokaarten kunnen internet vereisen. Vóór een echte verbinding vragen we apart toestemming voor locatie, routes en kaartgegevens. Bij weigering blijft de demo beschikbaar.
+
+2. Verbindingen en voertuigen
+
+Gebruik alleen toegestane bronnen met toestemming van voertuiggebruikers. Voor overzicht, ritten, laden en accustatistieken leest en vernieuwt TMate tijdens de verbinding voertuig-ID, naam, model, accuniveau, bereik, kilometerstand, bandenspanning, temperatuur, status, snelheid, verbruik, laadtijden en energie, locatie, rittijden, begin- en eindpunten en routes.
+
+Locaties en routes zijn gevoelige persoonsgegevens nodig voor kaarten, herkenning van ritpunten en terugkijken. Een lek kan uw woning, werk en routines onthullen. We gebruiken geen telefoonlocatie en vragen geen wachtwoorden of tokens van de fabrikant.
+
+Bij directe toegang ontvangt de opgegeven Grafana-server inloggegevens (gebruikersnaam en wachtwoord of token, tenzij anoniem), bron-ID en leesopdrachten. Eigen servers ontvangen de toegangssleutel en queryparameters. Directe toegang en demo sturen geen voertuiggegevens naar TMate Cloud.
+
+3. Optionele cloud
+
+Standaard is dit TMate Cloud (https://tmate.cloud). U kunt een compatibel adres invoeren. Voor verificatie ontvangt de dienst account of e-mail en wachtwoord of een token. Voor accountweergave en toegangsbeheer kan deze een token, e-mail, bijnaam, abonnement en tenant-ID terugsturen.
+
+Verzoeken bevatten token, voertuig-, rit- of laad-ID, periode en paginering. De dienst verwerkt toegestane gegevens en levert status, routes, laadgegevens en statistieken. TMate Cloud bewaart sessies en laatste gebruik per account voor toegangsbeheer. Bij afmelden wordt intrekking van het token gevraagd. Offline kan dit langer duren.
+
+4. Kaarten en adressen
+
+TMate vraagt kaarttegels op via zoomniveau en gebiedsnummer bij OpenStreetMap (tile.openstreetmap.org) of CARTO (basemaps.cartocdn.com). Dit kan het getoonde gebied onthullen. De route wordt lokaal getekend. Buitenlandse diensten kunnen verzoeken buiten China verwerken.
+
+Met uw eigen Amap-sleutel ontvangt Amap (restapi.amap.com) de sleutel, middencoördinaten, zoom en afbeeldingsgrootte. Bij directe Grafana-toegang met geldige sleutel kunnen ritdetails ook start- en eindcoördinaten voor adresopzoeking naar Amap sturen, zelfs bij een open kaart.
+
+TMate Cloud gebruikt standaard Amap via de server. De dienst ontvangt voertuig- en rit-ID, kaartfocus en zoom. Voor een statische kaart van de rit kan deze midden, zoom en afmetingen naar Amap sturen, voor adressen ook coördinaten van start, bestemming of laadplek. Eigen of compatibele diensten kunnen hetzelfde doen. Bij uitval kunt u open kaarten gebruiken.
+
+Ontvangers kunnen IP-adres, tijd en verzoekheaders zien. Derden hanteren hun eigen beleid. U kunt echte verbindingen of kaarten vermijden of uw sleutel wissen. Serverkaarten blijven dan actief.
+
+5. Opslag, bewaartermijnen en veiligheid
+
+Toestemming, taal, dienstadressen, kaartvoorkeuren, stroomtarief en valuta staan lokaal. Bij onthouden bewaart het apparaat Grafana-inloggegevens en broninstellingen of cloudtoken en account voor automatisch opnieuw verbinden. Vermijd dit op gedeelde apparaten. De lokale sleutel gaat bij gebruik naar Amap. De adrescache per coördinaat bevat maximaal 400 adressen, 30 dagen geldig. Bij schrijven worden verlopen vermeldingen verwijderd.
+
+Instellingen en verbindingen blijven tot wijziging, wissen of verwijdering van de app. Resultaten verschijnen tijdens gebruik. Diensten bewaren sessies en gegevens zolang nodig voor verificatie, opvragen en wettelijke verplichtingen en moeten ze daarna wissen of anonimiseren. Verbreken of verwijderen wist de brongeschiedenis niet.
+
+De Xiaomi-versie gebruikt internet en HTTPS zonder automatische updatecontrole of toegang tot app-installatie, contacten, camera, microfoon of telefoonlocatie. Geen SDK’s voor reclame, gedragsanalyse of tracking tussen apps. Wij verkopen geen persoonsgegevens. We verhelpen incidenten snel en voldoen aan wettelijke informatie- en meldplichten.
+
+6. Inzage, correctie, verwijdering en intrekking
+
+Lees het beleid of trek toestemming in en sluit af via Instellingen → Versie → Privacy en gegevens. Bij de volgende start vragen we opnieuw toestemming. Eerdere verwerking blijft geldig. Verbreek of meld af onder Instellingen → Bron om verbindingen te wissen, verwijder de sleutel onder Instellingen → Kaart of wis TMate-opslag via het systeem.
+
+Voor inzage, kopieën, correctie, verwijdering, accountsluiting, klachten of vragen mailt u 贵州不够科技有限公司 (chinabugotech@gmail.com). Vermeld verzoek en dienst zonder wachtwoorden, tokens of volledige routes. We controleren uw identiteit en handelen volgens de wet. Neem voor eigen of externe diensten ook contact op met de aanbieder.
+
+7. Minderjarigen en wijzigingen
+
+Voor bevoegde volwassenen, niet voor kinderen jonger dan 14 jaar. Voogden kunnen onbedoelde verwerking melden via bovenstaand adres.
+
+Bij wijziging van doelen, werkwijzen of gegevenstypen passen we dit beleid aan en informeren we u in de app. Waar nodig wachten we op nieuwe toestemming.

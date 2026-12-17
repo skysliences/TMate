@@ -1,0 +1,11 @@
+<resources>
+    <string name="privacy_accept">Akkoord</string>
+    <string name="privacy_decline">Weigeren</string>
+    <string name="privacy_close">Sluiten</string>
+    <string name="privacy_cancel">Annuleren</string>
+    <string name="privacy_withdraw">Intrekken</string>
+    <string name="privacy_confirm">Na intrekking sluit TMate en vragen we de volgende keer opnieuw toestemming. Verbreek eerst de verbinding onder Bron om deze te wissen. Toestemming intrekken en afsluiten?</string>
+    <string name="privacy_error">Privacyinstellingen kunnen niet worden gelezen of opgeslagen. Open TMate opnieuw.</string>
+    <string name="privacy_vehicle_title">Voertuiglocatie en routes</string>
+    <string name="privacy_vehicle_copy">TMate leest locatie, start, bestemming en route bij uw dienst om ritten te tonen. Deze gevoelige gegevens kunnen uw woonplaats en gewoonten onthullen.\n\nAfhankelijk van de instellingen kan Amap het kaartcentrum, ritpunten of laadlocaties ontvangen. OpenStreetMap of CARTO kunnen het kaartgebied en IP-adres ontvangen en verzoeken buiten China verwerken.\n\nGaat u akkoord? Bij weigering stopt de verbinding. De demo blijft beschikbaar.</string>
+</resources>

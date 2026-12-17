@@ -1,0 +1,11 @@
+<resources>
+    <string name="privacy_accept">Zustimmen</string>
+    <string name="privacy_decline">Ablehnen</string>
+    <string name="privacy_close">Schließen</string>
+    <string name="privacy_cancel">Abbrechen</string>
+    <string name="privacy_withdraw">Widerrufen</string>
+    <string name="privacy_confirm">Bei Widerruf wird TMate beendet und fragt beim nächsten Start erneut. Zum Löschen gespeicherter Verbindungen zuerst unter Quelle trennen. Einwilligung widerrufen und beenden?</string>
+    <string name="privacy_error">Datenschutzeinstellungen konnten nicht gelesen oder gespeichert werden. TMate neu öffnen.</string>
+    <string name="privacy_vehicle_title">Fahrzeugstandort und Fahrten</string>
+    <string name="privacy_vehicle_copy">TMate liest Standort, Start, Ziel und Route vom verbundenen Dienst, um Fahrten anzuzeigen. Diese sensiblen Daten können Wohnort und Gewohnheiten verraten.\n\nJe nach Einstellungen kann Amap Kartenmitte, Start, Ziel oder Ladeorte erhalten. OpenStreetMap oder CARTO können Kartenausschnitt und IP erhalten und Anfragen außerhalb Chinas verarbeiten.\n\nStimmen Sie zu? Bei Ablehnung wird die Verbindung abgebrochen. Die Demo bleibt verfügbar.</string>
+</resources>

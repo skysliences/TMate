@@ -147,3 +147,42 @@ void test('startup reconnect translates the wrapper and underlying Grafana or cl
     else Reflect.deleteProperty(globalThis, 'window');
   }
 });
+
+void test('Xiaomi requires vehicle consent before a saved connection may reconnect', async (t) => {
+  const { Capacitor } = await import('@capacitor/core');
+  t.mock.method(Capacitor, 'isNativePlatform', () => true);
+  t.mock.method(
+    Capacitor,
+    'isPluginAvailable',
+    (name: string) => name === 'XiaomiPrivacy',
+  );
+  const fetcher = t.mock.method(
+    globalThis,
+    'fetch',
+    async () => new Response('{}'),
+  );
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      localStorage: {
+        getItem: () =>
+          JSON.stringify({
+            mode: 'saas',
+            base: 'https://example.invalid',
+            key: 'test-only',
+          }),
+      },
+    },
+  });
+  try {
+    // No native consent response available. Restoration must fail closed.
+    const state = await restoreDevice(new AbortController().signal);
+    assert.equal(state.connection, undefined);
+    assert.equal(state.local, true);
+    assert.equal(fetcher.mock.callCount(), 0);
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'window', previous);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
+});

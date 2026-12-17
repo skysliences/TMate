@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolve, basename } from 'node:path';
 const root = fileURLToPath(new URL('../', import.meta.url));
-const topFiles = new Set(['README.md', 'package.json', 'package-lock.json', 'Dockerfile', 'compose.yaml', '.env.example', '.env.admin.example', '.gitignore', '.dockerignore', '.oxlintrc.json', '.oxfmtrc.json', '.oxfmtignore', 'capacitor.config.ts', 'mobile.config.json', 'tsconfig.json', 'vite.config.ts', 'vite.mobile.config.ts', 'postcss.config.mjs', 'components.json', 'next-env.d.ts']);
+const topFiles = new Set(['PRIVACY.md', 'README.md', 'package.json', 'package-lock.json', 'Dockerfile', 'compose.yaml', '.env.example', '.env.admin.example', '.gitignore', '.dockerignore', '.oxlintrc.json', '.oxfmtrc.json', '.oxfmtignore', 'capacitor.config.ts', 'mobile.config.json', 'tsconfig.json', 'vite.config.ts', 'vite.mobile.config.ts', 'postcss.config.mjs', 'components.json', 'next-env.d.ts']);
 const topDirs = new Set(['.github', 'app', 'components', 'hooks', 'lib', 'public', 'mobile', 'server', 'scripts', 'docs', 'deploy', 'android', 'ios']);
 const blockedParts = new Set(['node_modules', 'build', 'dist', 'outputs', 'work', 'backups', 'tls', 'map-cache', '.git', '.gradle', '.idea', '.build', '__pycache__', 'Pods', 'DerivedData', 'xcuserdata', 'capacitor-cordova-android-plugins', 'capacitor-cordova-ios-plugins']);
 const privateLegacy = new Set(['deploy/fnos-deployment.md', 'deploy/bootstrap-fnos.py', 'deploy/configure-amap.py', 'deploy/compose.fnos.yaml', 'deploy/compose.fnos.https.yaml', 'deploy/nginx.https.conf']);

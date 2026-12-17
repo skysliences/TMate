@@ -1,0 +1,59 @@
+Polityka prywatności TMate
+
+Operator: 贵州不够科技有限公司
+
+Kontakt: chinabugotech@gmail.com
+
+Aktualizacja i wejście w życie: 15 grudnia 2026 r.
+
+Polityka dotyczy aplikacji TMate na Androida prowadzonej przez 贵州不够科技有限公司 i dystrybuowanej przez Xiaomi. Służy tylko do odczytu danych TeslaMate, bez zdalnego sterowania, oficjalnych powiązań, upoważnienia ani poparcia Tesla, Inc.
+
+1. Pierwsze uruchomienie i wybór
+
+Początkowo aplikacja tylko wyświetla politykę i lokalnie sprawdza zgodę. Przed wyborem „Zgadzam się” nie zbiera danych osobowych, nie uruchamia widoku internetowego, nie przywraca połączeń ani nie wysyła żądań do chmury, map lub aktualizacji. „Odmawiam” zamyka ją bez zapisu zgody.
+
+Po akceptacji możesz używać przykładów bez konta i danych pojazdu. Mapy demo mogą wymagać internetu. Przed rzeczywistym połączeniem osobno pytamy o zgodę na przetwarzanie pozycji, tras i danych mapy. Odmowa nie blokuje demo.
+
+2. Połączenia i pojazdy
+
+Używaj wyłącznie dozwolonych źródeł za zgodą użytkowników pojazdu. Dla podsumowania, podróży, ładowania i statystyk baterii aplikacja odczytuje i odświeża podczas połączenia ID, nazwę, model, poziom baterii, zasięg, przebieg, ciśnienie w oponach, temperaturę, stan, prędkość, zużycie, czas i energię ładowania, pozycję, czas podróży, punkty początkowe i końcowe oraz trasy.
+
+Położenie i trasy to wrażliwe dane potrzebne do map, określenia końców i przeglądania przejazdów. Wyciek może ujawnić dom, pracę i nawyki. Nie korzystamy z lokalizacji telefonu ani nie pytamy o hasło czy token producenta.
+
+Grafana otrzymuje bezpośrednio pod wskazanym adresem dane logowania (nazwa i hasło lub token, poza trybem anonimowym), ID źródła i zapytania tylko do odczytu. Własny serwer dostaje klucz i parametry. Połączenie bezpośrednie i demo nie przesyłają zapisów do TMate Cloud.
+
+3. Opcjonalna chmura
+
+Domyślnie używana jest TMate Cloud (https://tmate.cloud). Można podać zgodny adres. Do uwierzytelnienia usługa dostaje konto lub e-mail i hasło albo token. Może zwrócić token, e-mail, pseudonim, plan i ID dzierżawcy do wyświetlenia konta i kontroli dostępu.
+
+Zapytania zawierają token, ID pojazdu, przejazdu lub ładowania, okres i parametry stron. Usługa przetwarza dozwolone rekordy i zwraca stan, trasy, ładowania i statystyki. TMate Cloud przechowuje sesje konta i ostatnie użycie do kontroli dostępu. Przy wylogowaniu żądamy unieważnienia tokenu, co bez sieci może się opóźnić.
+
+4. Mapy i adresy
+
+Aplikacja pobiera kafelki według skali i obszaru z OpenStreetMap (tile.openstreetmap.org) lub CARTO (basemaps.cartocdn.com). Parametry mogą ujawnić widoczny obszar. Trasa jest nanoszona lokalnie. Zagraniczne usługi mogą przetwarzać żądania poza Chinami.
+
+Przy własnym kluczu Amap serwis Amap (restapi.amap.com) otrzymuje klucz, współrzędne środka, skalę i rozmiar obrazu. Przy bezpośrednim połączeniu Grafana i ważnym kluczu szczegóły podróży mogą wysłać do Amap współrzędne początku i końca dla ustalenia adresów, nawet na otwartej mapie.
+
+TMate Cloud domyślnie korzysta z Amap przez serwer. Usługa otrzymuje ID pojazdu i podróży, punkt i skalę. Dla statycznej mapy może przesłać do Amap środek, skalę i rozmiar, a dla adresów współrzędne początku, końca lub miejsca ładowania. Podobnie działają własne lub zgodne usługi. W razie awarii dostępna jest otwarta mapa.
+
+Odbiorcy mogą widzieć IP, czas i nagłówki żądań. Każdy stosuje własną politykę. Możesz unikać rzeczywistych źródeł i map lub usunąć klucz, co nie wyłącza map serwera.
+
+5. Przechowywanie i bezpieczeństwo
+
+Lokalnie zapisujemy zgodę, język, adresy usług, ustawienia map, cenę prądu i walutę. Zapamiętanie połączenia zapisuje dane logowania i konfigurację Grafana albo token i konto chmury do automatycznego połączenia. Unikaj tego na wspólnych urządzeniach. Klucz lokalny jest wysyłany do Amap przy użyciu. Pamięć według współrzędnych mieści do 400 adresów na 30 dni. Wygasłe wpisy usuwa przy zapisie.
+
+Ustawienia i połączenia pozostają do zmiany, usunięcia lub odinstalowania. Wyniki są wyświetlane podczas pracy. Usługi przechowują sesje i rekordy przez czas potrzebny do uwierzytelnienia, zapytań i obowiązków prawnych, następnie powinny je usunąć lub zanonimizować. Rozłączenie i odinstalowanie nie kasują historii źródła.
+
+Wersja Xiaomi używa internetu i HTTPS, bez automatycznych kontroli aktualizacji i uprawnień do instalacji, kontaktów, aparatu, mikrofonu czy lokalizacji telefonu. Brak SDK reklam, analizy zachowań i śledzenia między aplikacjami. Nie sprzedajemy danych. W razie incydentów niezwłocznie podejmiemy działania i wypełnimy obowiązki powiadomienia oraz zgłoszenia.
+
+6. Dostęp, korekta, usuwanie i wycofanie
+
+Ustawienia → Wersja → Prywatność i dane pozwalają przeczytać tekst lub wycofać zgodę i wyjść. Zapytamy ponownie przy starcie, bez wpływu na wcześniejsze przetwarzanie. W Ustawienia → Źródło rozłącz się lub wyloguj, by usunąć połączenia. Usuń klucz w Ustawienia → Mapa lub wyczyść dane TMate w systemie.
+
+W sprawie dostępu, kopii, korekty, usunięcia, zamknięcia konta, skarg i pytań napisz do 贵州不够科技有限公司 (chinabugotech@gmail.com). Opisz sprawę i usługę bez haseł, tokenów ani pełnych tras. Sprawdzimy tożsamość i odpowiemy zgodnie z prawem. Przy własnych i zewnętrznych usługach skontaktuj się też z dostawcą.
+
+7. Nieletni i zmiany
+
+Dla uprawnionych dorosłych, nie dla dzieci poniżej 14 lat. Opiekunowie mogą zgłaszać omyłkowe przetwarzanie na powyższy adres.
+
+Zmiany celów, metod lub kategorii danych ogłosimy w aplikacji i zaktualizujemy politykę. Jeśli potrzebna jest ponowna zgoda, poczekamy na nią przed przetwarzaniem.

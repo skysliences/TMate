@@ -1,7 +1,61 @@
 apply plugin: 'com.android.application'
 
 def voltlogStore = System.getenv('VOLTLOG_KEYSTORE')
-def standalone = providers.gradleProperty('tmateDistribution').orNull == 'standalone'
+def distribution = providers.gradleProperty('tmateDistribution').getOrElse('play')
+def standalone = distribution == 'standalone'
+def xiaomi = distribution == 'xiaomi'
+def policyDir = layout.buildDirectory.dir('generated/xiaomiPolicy')
+if (xiaomi) {
+    def policy = file('../../PRIVACY.md')
+    def template = file('src/xiaomi/policy-template.html')
+    def translations = fileTree('src/xiaomi/assets/privacy') { include '*.txt' }
+    def webDir = file('../../outputs/xiaomi-privacy-web')
+    def exportPolicy = tasks.register('exportXiaomiPolicy') {
+        inputs.files(policy, template, translations)
+        outputs.dir(webDir)
+        outputs.dir(policyDir)
+        outputs.file(file('../../outputs/TMate-Xiaomi-Privacy.txt'))
+        outputs.file(file('../../outputs/TMate-Xiaomi-Privacy.html'))
+        doLast {
+            def body = policy.getText('UTF-8').replaceAll('(?m)^#{1,2} ', '').replace('\r\n', '\n').trim()
+            def dir = policyDir.get().asFile
+            dir.mkdirs()
+            new File(dir, 'privacy.txt').setText(body, 'UTF-8')
+            def out = file('../../outputs')
+            out.mkdirs()
+            new File(out, 'TMate-Xiaomi-Privacy.txt').setText(body, 'UTF-8')
+            // Share the first-launch text with the static site and offline settings pages.
+            def site = new File(dir, 'policy-web')
+            site.mkdirs()
+            webDir.mkdirs()
+            def layoutHtml = template.getText('UTF-8')
+            def policies = ['zh-CN': body]
+            translations.each { f -> policies[f.name - '.txt'] = f.getText('UTF-8').trim() }
+            policies.each { code, text ->
+                def filename = code == 'zh-CN' ? 'privacy.html' : "privacy-${code}.html"
+                def paragraphs = text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').split(/\r?\n\r?\n/)
+                def lines = ['  <header>', "    <h1>${paragraphs[0]}</h1>"]
+                paragraphs.drop(1).eachWithIndex { line, index ->
+                    def email = 'chinabugotech@gmail.com'
+                    def content = line.replace(email, "<a href=\"mailto:$email\">$email</a>")
+                    if (index < 3) {
+                        lines << "    <p class=\"meta\">$content</p>"
+                        if (index == 2) lines << '  </header>'
+                    } else {
+                        def tag = line ==~ /^(?:[一二三四五六七]、|[1-7]\. ).*/ ? 'h2' : 'p'
+                        lines << "  <$tag>$content</$tag>"
+                    }
+                }
+                def page = layoutHtml.replace('{{lang}}', code).replace('{{title}}', paragraphs[0])
+                    .replace('{{content}}', lines.join('\n'))
+                new File(site, filename).setText(page, 'UTF-8')
+                new File(webDir, filename).setText(page, 'UTF-8')
+                if (code == 'zh-CN') new File(out, 'TMate-Xiaomi-Privacy.html').setText(page, 'UTF-8')
+            }
+        }
+    }
+    tasks.named('preBuild').configure { dependsOn(exportPolicy) }
+}
 
 android {
     namespace = "dev.bugo.voltlog"
@@ -26,6 +80,16 @@ android {
     if (standalone) {
         sourceSets.release.manifest.srcFile 'src/standalone/AndroidManifest.xml'
         sourceSets.debug.manifest.srcFile 'src/standalone/AndroidManifest.xml'
+    }
+    if (xiaomi) {
+        sourceSets.main.java.srcDir 'src/xiaomi/java'
+        sourceSets.test.java.srcDir 'src/xiaomiTest/java'
+        sourceSets.main.res.srcDir 'src/xiaomi/res'
+        sourceSets.main.assets.srcDir 'src/xiaomi/assets'
+        sourceSets.main.assets.srcDir policyDir
+        bundle.language.enableSplit = false
+        sourceSets.release.manifest.srcFile 'src/xiaomi/AndroidManifest.xml'
+        sourceSets.debug.manifest.srcFile 'src/xiaomi/AndroidManifest.xml'
     }
     signingConfigs {
         if (voltlogStore) {
@@ -53,6 +117,7 @@ repositories {
 }
 
 dependencies {
+    if (xiaomi) implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"

@@ -1,0 +1,11 @@
+<resources>
+    <string name="privacy_accept">Setuju</string>
+    <string name="privacy_decline">Tidak setuju</string>
+    <string name="privacy_close">Tutup</string>
+    <string name="privacy_cancel">Batal</string>
+    <string name="privacy_withdraw">Cabut dan keluar</string>
+    <string name="privacy_confirm">TMate akan ditutup dan meminta persetujuan lagi saat dibuka. Untuk menghapus koneksi tersimpan, putuskan dahulu di Sumber. Cabut persetujuan?</string>
+    <string name="privacy_error">Pengaturan privasi tidak dapat dibaca atau disimpan. Buka kembali TMate.</string>
+    <string name="privacy_vehicle_title">Lokasi dan rute kendaraan</string>
+    <string name="privacy_vehicle_copy">TMate membaca lokasi, titik awal, tujuan dan rute dari layanan untuk menampilkan perjalanan. Data sensitif ini dapat mengungkap rumah dan kebiasaan Anda.\n\nSesuai pengaturan, Amap dapat menerima pusat peta, titik awal, tujuan atau lokasi pengisian. OpenStreetMap atau CARTO dapat menerima area dan IP serta memproses permintaan di luar Tiongkok.\n\nAnda setuju? Penolakan membatalkan koneksi. Demo tetap tersedia.</string>
+</resources>

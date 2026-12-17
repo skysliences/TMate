@@ -1,3 +1,4 @@
+import { isXiaomi } from './xiaomi-privacy.ts';
 import {
   Capacitor,
   registerPlugin,
@@ -104,6 +105,7 @@ export function getBundledAppInfo(): InstalledAppInfo {
 export function supportsInAppUpdateCheck(
   platform: AppPlatform = detectAppPlatform(),
 ): boolean {
+  if (isXiaomi()) return false;
   if (platform === 'android' && isAndroidApp()) {
     return Capacitor.isPluginAvailable('AppUpdater');
   }
@@ -306,7 +308,8 @@ export async function checkForAppUpdate(options: {
     };
   }
   const base = normalizeUpdateServerBase(options.serverBaseUrl);
-  const queryPlatform = options.platform === 'web' ? 'android' : options.platform;
+  const queryPlatform =
+    options.platform === 'web' ? 'android' : options.platform;
   const qs = new URLSearchParams({
     platform: queryPlatform,
     version: options.version,

@@ -1,3 +1,4 @@
+import { allowVehicleAccess } from './xiaomi-privacy.ts';
 import { api, type Connection } from './api.ts';
 import type { CarInfo } from './data.ts';
 import { displayError, LocalizedError, type DisplayError } from './localized-errors.ts';
@@ -84,12 +85,16 @@ async function restoreSavedClientConnection(
   }
 }
 
-export async function restoreDevice(signal: AbortSignal): Promise<DeviceState> {
+export async function restoreDevice(
+  signal: AbortSignal,
+  language?: string,
+): Promise<DeviceState> {
   // Packaged Android/iOS apps never probe their local asset server or show fake vehicles.
   // If the user explicitly saved a Grafana or SaaS connection on-device, restore it directly.
   if (isNativeApp()) {
     const saved = loadSavedConnection();
-    if (saved) return restoreSavedClientConnection(saved, signal, true);
+    if (saved && (await allowVehicleAccess(language)) && !signal.aborted)
+      return restoreSavedClientConnection(saved, signal, true);
     return { local: true, pairingEnabled: false };
   }
   if (!['http:', 'https:'].includes(window.location.protocol))

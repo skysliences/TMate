@@ -1,0 +1,59 @@
+TMate Gizlilik Politikası
+
+İşletmeci: 贵州不够科技有限公司
+
+İletişim: chinabugotech@gmail.com
+
+Güncelleme ve yürürlük: 15 Aralık 2026
+
+Bu politika 贵州不够科技有限公司 tarafından işletilen, Xiaomi üzerinden dağıtılan Android için TMate’i kapsar. Yalnızca TeslaMate verilerini okur. Uzaktan araç kontrolü sunmaz ve Tesla, Inc. ile resmî bağı, yetkilendirmesi veya onayı yoktur.
+
+1. İlk açılış ve seçimler
+
+İlk açılışta yalnızca politika gösterilir ve yerel onay kaydı denetlenir. “Kabul et” seçilene kadar kişisel veri toplanmaz, web arayüzü başlatılmaz, bağlantılar yenilenmez, bulut, harita veya güncelleme isteği gönderilmez. “Reddet” onay kaydetmeden uygulamayı kapatır.
+
+Sonra hesap veya gerçek araç bilgisi olmadan demoyu kullanabilirsiniz. Örnek haritalar internet gerektirebilir. Gerçek bağlantıdan önce konum, rota ve harita verileri için ayrıca onay isteriz. Reddederseniz demo açık kalır.
+
+2. Bağlantı ve araçlar
+
+Araç kullanıcılarından izin alarak yalnız yetkili kaynaklara bağlanın. Genel bakış, yolculuk, şarj ve pil istatistikleri için araç kimliği, adı, modeli, pil seviyesi, menzil, kilometre, lastik basıncı, sıcaklık, durum, hız, tüketim, şarj süresi ve enerjisi, konum, yolculuk zamanı, başlangıç, bitiş ve rota okunur ve bağlantı sırasında yenilenir.
+
+Konum ve rotalar harita, uç noktalar ve geçmiş yolculuklar için gereken hassas kişisel verilerdir. Sızıntı evinizi, iş yerinizi ve alışkanlıklarınızı gösterebilir. Telefon konumu kullanılmaz, üretici hesap parolası veya erişim belirteci istenmez.
+
+Doğrudan Grafana bağlantısında belirttiğiniz adrese kimlik bilgileri (anonim değilse kullanıcı adı ve parola veya belirteç), kaynak kimliği ve salt okunur sorgular gönderilir. Kendi sunucunuza anahtar ve sorgu parametreleri gider. Doğrudan bağlantı ve demo TMate Cloud’a araç kaydı göndermez.
+
+3. İsteğe bağlı bulut
+
+Varsayılan TMate Cloud (https://tmate.cloud) yerine uyumlu adres seçebilirsiniz. Doğrulama için hizmete hesap veya e-posta ve parola ya da erişim belirteci gönderilir. Hesabı görüntülemek ve erişimi yönetmek için belirteç, e-posta, takma ad, plan ve kiracı kimliği dönebilir.
+
+Sorgular belirteç, araç, yolculuk veya şarj kimlikleri, zaman aralığı ve sayfalama içerir. Hizmet izin verilen kayıtları işler, durum, rota, şarj ve istatistikleri döndürür. TMate Cloud erişim kontrolü için hesaba bağlı oturumları ve son kullanım zamanını saklar. Çıkışta belirteç iptali istenir, çevrimdışıyken gecikebilir.
+
+4. Harita ve adresler
+
+OpenStreetMap (tile.openstreetmap.org) veya CARTO’dan (basemaps.cartocdn.com) yakınlaştırma düzeyi ve bölge numarasıyla harita parçaları istenir. Bunlar alanı gösterebilir. Rota yerel olarak eklenir. Yabancı hizmetler istekleri Çin dışında işleyebilir.
+
+Kendi Amap anahtarınızla Amap’e (restapi.amap.com) anahtar, merkez koordinatları, yakınlaştırma ve resim boyutu gönderilir. Doğrudan Grafana ve geçerli anahtarla yolculuk ayrıntıları açıldığında, açık haritada bile başlangıç ve bitiş koordinatları adres için Amap’e gidebilir.
+
+TMate Cloud varsayılan olarak sunucu üzerinden Amap kullanır. Hizmet araç ve yolculuk kimlikleri, odak ve yakınlaştırmayı alır. Sabit harita için Amap’e merkez, yakınlaştırma ve boyut, adres için başlangıç, bitiş veya şarj koordinatları gönderebilir. Kendi veya uyumlu sunucularınız da bunu yapabilir. Sorun olursa açık harita kullanılabilir.
+
+Alıcılar IP adresini, zamanı ve istek başlıklarını görebilir. Üçüncü taraflar kendi politikalarını uygular. Gerçek bağlantı veya haritalardan kaçınabilir, anahtarınızı silebilirsiniz. Silmek sunucu haritalarını kapatmaz.
+
+5. Saklama ve güvenlik
+
+Onay, dil, hizmet adresleri, harita tercihleri, elektrik fiyatı ve para birimi cihazda saklanır. Bağlantıyı hatırlamak otomatik bağlantı için Grafana bilgileri ve kaynak ayarlarını veya bulut belirteci ve hesap bilgilerini kaydeder. Paylaşılan cihazlarda kaydetmeyin. Yerel anahtar kullanımda Amap’e gider. Koordinat tabanlı önbellekte en çok 400 adres 30 gün geçerlidir. Yazarken süresi dolanlar silinir.
+
+Ayarlar ve bağlantılar değiştirilene, silinene veya uygulama kaldırılana kadar kalır. Sonuçlar kullanım sırasında gösterilir. Hizmetler oturum ve kayıtları doğrulama, sorgular ve yasal yükümlülükler için gerektiği kadar saklamalı, sonra silmeli veya anonimleştirmelidir. Bağlantıyı kesmek veya kaldırmak kaynak geçmişini silmez.
+
+Xiaomi sürümü internet ve HTTPS kullanır. Otomatik güncelleme denetimi kapalıdır. Uygulama yükleme, kişiler, kamera, mikrofon ve telefon konumu izni istemez. Reklam, davranış analizi veya uygulamalar arası takip SDK’sı içermez. Kişisel verileri satmayız. Olaylarda hızla önlem alır, yasal bildirim ve raporlama görevlerini yerine getiririz.
+
+6. Erişim, düzeltme, silme ve geri çekme
+
+Ayarlar → Sürüm → Gizlilik ve veriler altında metni okuyabilir veya onayı geri çekip çıkabilirsiniz. Sonraki açılışta yeniden sorulur, önceki işlemler etkilenmez. Ayarlar → Kaynak altında bağlantıyı keserek veya çıkış yaparak kaydı silin. Ayarlar → Harita altında anahtarı silin veya sistemden TMate verilerini temizleyin.
+
+Erişim, kopya, düzeltme, silme, hesap kapatma, şikâyet ve sorular için 贵州不够科技有限公司 (chinabugotech@gmail.com) ile iletişime geçin. Talebi ve hizmeti belirtin, parola, belirteç veya tam rota göndermeyin. Kimliğinizi doğrulayıp yasaya uygun yanıt veririz. Kendi veya üçüncü taraf hizmetleri için sağlayıcıya da başvurun.
+
+7. Çocuklar ve değişiklikler
+
+Yetkili yetişkinlere yöneliktir, 14 yaş altı çocuklara yönelik değildir. Veliler yanlışlıkla işlenen bilgileri yukarıdaki adrese bildirebilir.
+
+Amaç, yöntem veya veri türleri değişirse politikayı günceller ve uygulamada bildiririz. Gerektiğinde işleme başlamadan önce yeniden onay alırız.

@@ -8,10 +8,11 @@ import {
   copyFile,
 } from 'node:fs/promises';
 import { randomBytes, createHash } from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 
+const xiaomi = process.argv.includes('--xiaomi');
 const root = fileURLToPath(new URL('../', import.meta.url));
 const tools = join(root, 'work/android-toolchain');
 const signing = join(root, 'work/android-signing');
@@ -64,6 +65,7 @@ if (selectedStore) {
 
 await access(join(jdk, 'bin/java'));
 await access(join(env.ANDROID_HOME, 'platforms/android-36/android.jar'));
+if (xiaomi && !selectedStore) throw new Error('Xiaomi release requires the existing signing keystore');
 if (!selectedStore) {
   await mkdir(signing, { recursive: true, mode: 0o700 });
   await chmod(signing, 0o700);
@@ -117,28 +119,51 @@ await run(
     '--no-daemon',
     '--console=plain',
     '--max-workers=4',
-    '-PtmateDistribution=standalone',
+    xiaomi ? '-PtmateDistribution=xiaomi' : '-PtmateDistribution=standalone',
+    ...(xiaomi ? [':app:testReleaseUnitTest'] : []),
     'assembleRelease',
     'lintRelease',
   ],
   join(root, 'android'),
 );
-await run(
+if (!xiaomi) await run(
   process.env.TMATE_GRADLE || './gradlew',
   ['--no-daemon', '--console=plain', '--max-workers=4', '-PtmateDistribution=play', 'bundleRelease'],
   join(root, 'android'),
 );
 const { version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
-const filename = `TMate-${version}-android.apk`;
+const filename = `TMate-${version}-${xiaomi ? "xiaomi" : "android"}.apk`;
 const bundleFilename = `TMate-${version}-android.aab`;
 const output = join(root, 'outputs', filename);
 const bundleOutput = join(root, 'outputs', bundleFilename);
 await mkdir(join(root, 'outputs'), { recursive: true });
-await copyFile(
-  join(root, 'android/app/build/outputs/apk/release/app-release.apk'),
-  output,
-);
-await copyFile(
+const releaseApk = join(root, 'android/app/build/outputs/apk/release/app-release.apk');
+if (xiaomi) {
+  const policyFiles = ['en', 'zh-TW', 'es', 'pt', 'fr', 'de', 'it', 'ja', 'ko', 'id', 'vi', 'th', 'tr', 'pl', 'nl'];
+  for (const locale of ['zh-CN', ...policyFiles]) {
+    const chinese = locale === 'zh-CN';
+    const entry = chinese ? 'privacy.txt' : `privacy/${locale}.txt`;
+    const source = chinese
+      ? join(root, 'outputs/TMate-Xiaomi-Privacy.txt')
+      : join(root, 'android/app/src/xiaomi/assets', entry);
+    const packed = execFileSync('unzip', ['-p', releaseApk, `assets/${entry}`]);
+    const filename = chinese ? 'privacy.html' : 'privacy-' + locale + '.html';
+    const web = await readFile(join(root, 'outputs/xiaomi-privacy-web', filename));
+    const offline = execFileSync('unzip', ['-p', releaseApk, 'assets/policy-web/' + filename]);
+    const text = Array.from(
+      web.toString().matchAll(/<(h1|h2|p)(?: class="meta")?>(.*?)<\/\1>/g),
+      ([, , line]) => line.replace(/<[^>]+>/g, '').replaceAll('&gt;', '>').replaceAll('&lt;', '<').replaceAll('&amp;', '&'),
+    ).join('\n\n');
+    if (!web.equals(offline) || text !== packed.toString().trim().replaceAll('\r\n', '\n')) {
+      throw new Error('Xiaomi web/first-launch policy mismatch: ' + locale);
+    }
+    if (!packed.length || !packed.equals(await readFile(source))) {
+      throw new Error(`Incorrect Xiaomi privacy policy for ${locale}`);
+    }
+  }
+}
+await copyFile(releaseApk, output);
+if (!xiaomi) await copyFile(
   join(root, 'android/app/build/outputs/bundle/release/app-release.aab'),
   bundleOutput,
 );
@@ -149,21 +174,23 @@ await run(join(env.ANDROID_HOME, 'build-tools/36.0.0/apksigner'), [
   output,
 ]);
 const bytes = await readFile(output);
-const bundleBytes = await readFile(bundleOutput);
 await writeFile(
   `${output}.sha256`,
   `${createHash('sha256').update(bytes).digest('hex')}  ${filename}\n`,
 );
-await writeFile(
-  `${bundleOutput}.sha256`,
-  `${createHash('sha256').update(bundleBytes).digest('hex')}  ${bundleFilename}\n`,
-);
 console.log(
   `APK ready: ${output} (${(bytes.length / 1048576).toFixed(1)} MiB)`,
 );
-console.log(
-  `AAB ready: ${bundleOutput} (${(bundleBytes.length / 1048576).toFixed(1)} MiB)`,
-);
+if (!xiaomi) {
+  const bundleBytes = await readFile(bundleOutput);
+  await writeFile(
+    `${bundleOutput}.sha256`,
+    `${createHash('sha256').update(bundleBytes).digest('hex')}  ${bundleFilename}\n`,
+  );
+  console.log(
+    `AAB ready: ${bundleOutput} (${(bundleBytes.length / 1048576).toFixed(1)} MiB)`,
+  );
+}
 console.log(
   'Keep your Android signing keystore and credentials privately backed up for future app updates.',
 );

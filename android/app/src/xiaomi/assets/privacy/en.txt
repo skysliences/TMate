@@ -1,0 +1,59 @@
+TMate Privacy Policy
+
+Operator: 贵州不够科技有限公司
+
+Contact: chinabugotech@gmail.com
+
+Updated and effective December 15, 2026
+
+This policy covers the TMate Android app distributed through Xiaomi by 贵州不够科技有限公司. TMate provides read-only access to TeslaMate vehicle data. It cannot control vehicles remotely and is not affiliated with, authorized by or endorsed by Tesla, Inc.
+
+1. First launch and your choices
+
+On first launch TMate only displays this policy and checks consent locally. Until you tap Agree, it collects no personal information, starts no application web view, restores no connections and sends no cloud, map or update requests. Disagree closes the app without recording consent.
+
+After agreeing you can try sample data without an account or vehicle information. Demo maps may require internet access. Before connecting to real data we ask separately for consent to process vehicle locations, routes and map data. Declining leaves the demo available.
+
+2. Connecting and viewing vehicles
+
+Only connect authorized sources with permission from vehicle users. For the overview, trips, charging and battery statistics, TMate reads vehicle IDs, names, models, battery level, range, mileage, tire pressure, temperature, status, speed, consumption, charging times and energy, locations, trip times, endpoints and routes from your service. Data refreshes while connected.
+
+Locations and routes are sensitive personal data needed to map trips, identify endpoints and review routes. Disclosure could reveal your home, workplace and routines. TMate does not use phone location or request manufacturer account passwords or access tokens.
+
+Direct Grafana connections send your chosen credentials (username and password or token, unless anonymous), source ID and read-only queries to your specified address. Self-hosted services receive an access key and query parameters. Direct and demo modes do not upload vehicle records to TMate Cloud.
+
+3. Optional cloud services
+
+The default is TMate Cloud (https://tmate.cloud). You may enter a compatible address. The selected service receives your account or email and password, or an access token, for authentication. It may return a login token, email, nickname, plan and tenant ID to display the account and manage access.
+
+Queries send the login token, vehicle, trip or charging record IDs, time range and pagination. The service processes authorized records and returns status, routes, charging data and statistics. TMate Cloud stores account-linked sessions and last use for login and access control. At logout TMate requests token revocation, which may be delayed offline.
+
+4. Maps and addresses
+
+TMate requests tiles by zoom and area ID from OpenStreetMap (tile.openstreetmap.org) or CARTO (basemaps.cartocdn.com). These parameters can reveal the viewed area. TMate overlays routes locally. Overseas services may process requests outside China.
+
+With your Amap Web Service key, TMate sends the key, center coordinates, zoom and image size to Amap (restapi.amap.com). With direct Grafana access and a valid key, opening trip details also sends endpoint coordinates to Amap for address lookup, even on an open basemap.
+
+TMate Cloud defaults to hosted Amap. The selected service receives vehicle and trip IDs, map focus and zoom. It requests a static map from Amap for the trip area and may send center coordinates, zoom and image size. Address lookup may also send trip endpoints or charging coordinates to Amap. Compatible or self-hosted services may do likewise. Open basemaps are available if hosted maps fail.
+
+Recipients may see IP addresses, request times and client headers. Each third party applies its own policy. You can avoid real connections or maps, or remove your key. Removing it does not disable hosted maps.
+
+5. Storage, retention and security
+
+Consent, language, service addresses, map preferences, electricity prices and currency stay on the device. Remembering a connection saves Grafana credentials and source settings or a cloud token and account details for automatic reconnection. Avoid saving credentials on shared devices. Your Amap key is stored locally and sent to Amap when used. The coordinate-indexed address cache holds up to 400 entries valid for 30 days. Writes clear expired entries.
+
+Local settings and connections remain until changed, cleared or uninstalled. Vehicle query results are displayed during use. Services retain cloud sessions and records as needed for authentication, queries and legal obligations, then should delete or anonymize them. Disconnecting or uninstalling leaves source history intact.
+
+This Xiaomi edition uses internet access and HTTPS, disables automatic update checks and requests no package installation, contacts, camera, microphone or phone location access. It has no advertising, behavioral analytics or cross-app tracking SDKs. We do not sell personal information. We will promptly address security incidents and meet legal notification and reporting duties.
+
+6. Access, correction, deletion and withdrawal
+
+Read the policy or withdraw and exit under Settings → Version → Privacy policy and data. We will ask again next launch. Withdrawal does not affect prior consent-based processing. Disconnect or sign out under Settings → Source to remove saved connections, remove your key under Settings → Map or clear TMate storage in system settings.
+
+For access, copies, corrections, deletion, account closure, complaints or processing inquiries, contact 贵州不够科技有限公司 (chinabugotech@gmail.com). Describe your request and service without passwords, tokens or full routes. We will verify your identity and respond as required by law. For self-hosted or third-party cloud records also contact the provider.
+
+7. Minors and changes
+
+TMate is for adults authorized to manage vehicle data and is not intended for children under 14. Guardians should report accidental processing of children’s data to the email above.
+
+If purposes, methods or data categories change, we will update this policy and notify you in the app. Where renewed consent is needed, processing will begin only after you agree.
