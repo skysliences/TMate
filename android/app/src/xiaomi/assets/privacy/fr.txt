@@ -1,0 +1,59 @@
+Politique de confidentialité de TMate
+
+Responsable : 贵州不够科技有限公司
+
+Contact : chinabugotech@gmail.com
+
+Mise à jour et entrée en vigueur le 15 décembre 2026
+
+Cette politique couvre TMate pour Android, exploité par 贵州不够科技有限公司 et distribué par Xiaomi. L’application permet uniquement de consulter les données TeslaMate, sans commande à distance ni affiliation, autorisation ou approbation officielle de Tesla, Inc.
+
+1. Premier lancement et choix
+
+TMate affiche cette politique et vérifie votre accord localement. Avant « J’accepte », aucune collecte de données personnelles, ouverture de l’interface web, reconnexion ou requête aux services cloud, cartographiques ou de mise à jour. « Je refuse » ferme l’application sans enregistrer d’accord.
+
+Après accord, la démo fonctionne sans compte ni véhicule réel. Ses cartes peuvent nécessiter internet. Un accord distinct est demandé pour la position, les parcours et les données cartographiques avant toute connexion réelle. La démo reste disponible en cas de refus.
+
+2. Connexions et véhicules
+
+Utilisez uniquement des sources autorisées avec l’accord des utilisateurs du véhicule. Pour la vue générale, les trajets, les recharges et les statistiques de batterie, TMate lit et actualise pendant la connexion les identifiants, noms, modèles, charge, autonomie, kilométrage, pression des pneus, température, état, vitesse, consommation, horaires et énergie de recharge, positions, horaires de trajet, départs, arrivées et itinéraires.
+
+Les positions et parcours sont des données sensibles nécessaires pour cartographier les trajets, identifier leurs extrémités et les revoir. Leur divulgation peut révéler domicile, travail et habitudes. TMate ne localise pas le téléphone et ne demande ni mot de passe ni jeton du constructeur.
+
+En direct, Grafana reçoit à l’adresse indiquée les identifiants choisis (nom et mot de passe ou jeton, sauf accès anonyme), l’ID de source et les requêtes en lecture seule. Votre serveur reçoit la clé et les paramètres. Les modes direct et démo ne transmettent pas les relevés à TMate Cloud.
+
+3. Cloud facultatif
+
+TMate Cloud (https://tmate.cloud) est proposé par défaut. Vous pouvez saisir une adresse compatible. Pour l’authentification, le service reçoit compte ou courriel et mot de passe, ou jeton. Il peut renvoyer jeton, courriel, pseudonyme, formule et identifiant du locataire pour afficher le compte et gérer les accès.
+
+Les requêtes transmettent jeton, ID de véhicule, trajet ou recharge, période et pagination. Selon les droits, le service traite les relevés et renvoie état, parcours, recharges et statistiques. TMate Cloud conserve les sessions du compte et la dernière utilisation pour gérer les accès. À la déconnexion, la révocation du jeton est demandée et peut être retardée hors ligne.
+
+4. Cartes et adresses
+
+TMate demande des tuiles selon le zoom et la zone à OpenStreetMap (tile.openstreetmap.org) ou CARTO (basemaps.cartocdn.com). Ces paramètres peuvent révéler la zone affichée. Le parcours est superposé localement. Les services étrangers peuvent traiter les demandes hors de Chine.
+
+Avec votre clé Amap, la clé, les coordonnées centrales, le zoom et les dimensions sont transmis à Amap (restapi.amap.com). En accès direct Grafana avec une clé valide, consulter un trajet peut aussi transmettre les coordonnées de départ et d’arrivée pour obtenir les adresses, même avec un fond libre.
+
+TMate Cloud utilise par défaut Amap hébergé. Le service reçoit les ID du véhicule et du trajet, le point visé et le zoom. Il peut envoyer à Amap le centre, le zoom et les dimensions pour une carte statique du trajet, ainsi que les coordonnées de départ, d’arrivée ou de recharge pour les adresses. Les serveurs personnels ou compatibles peuvent faire de même. Un fond libre est disponible en cas de panne.
+
+Les destinataires peuvent voir l’IP, l’heure et les en-têtes. Chaque tiers applique sa politique. Vous pouvez éviter les sources réelles ou les cartes, ou supprimer votre clé sans désactiver les cartes hébergées.
+
+5. Conservation et sécurité
+
+L’appareil garde accord, langue, adresses de service, réglages de carte, tarif électrique et devise. Mémoriser une connexion conserve les identifiants et réglages Grafana ou le jeton et le compte cloud pour la reconnexion automatique. Évitez les appareils partagés. Votre clé locale est transmise à Amap à l’usage. Le cache par coordonnées garde 400 adresses au maximum, valables 30 jours, et purge les entrées expirées à l’écriture.
+
+Les réglages et connexions subsistent jusqu’à modification, effacement ou désinstallation. Les résultats sont affichés pendant l’utilisation. Les services conservent sessions et relevés le temps nécessaire à l’authentification, aux requêtes et aux obligations légales, puis doivent les supprimer ou anonymiser. Déconnexion et désinstallation préservent l’historique à la source.
+
+L’édition Xiaomi utilise internet et HTTPS, sans recherche automatique de mises à jour ni demande d’installation, de contacts, caméra, micro ou localisation du téléphone. Aucun SDK publicitaire, d’analyse comportementale ou de suivi entre applications. Nous ne vendons pas vos données. Nous remédierons rapidement aux incidents et respecterons les obligations légales de notification et de signalement.
+
+6. Accès, rectification, suppression et retrait
+
+Consultez la politique ou retirez votre accord et quittez via Paramètres → Version → Confidentialité et données. Votre accord sera redemandé sans effet sur les traitements antérieurs. Déconnectez-vous dans Paramètres → Source pour effacer la connexion, supprimez la clé dans Paramètres → Carte ou effacez les données de TMate dans le système.
+
+Pour consulter, copier, corriger ou supprimer des données, fermer le compte, réclamer ou poser une question, contactez 贵州不够科技有限公司 (chinabugotech@gmail.com). Précisez demande et service sans mot de passe, jeton ni parcours complet. Nous vérifierons votre identité et répondrons selon la loi. Pour les serveurs personnels ou tiers, contactez aussi le fournisseur.
+
+7. Mineurs et modifications
+
+TMate vise les adultes autorisés à gérer ces données, pas les moins de 14 ans. Les responsables légaux peuvent signaler tout traitement accidentel à l’adresse indiquée.
+
+Si les finalités, méthodes ou catégories changent, nous actualiserons cette politique et vous informerons dans l’application. Si un nouvel accord est requis, nous l’attendrons avant tout traitement concerné.

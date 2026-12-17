@@ -1,0 +1,11 @@
+<resources>
+    <string name="privacy_accept">J’accepte</string>
+    <string name="privacy_decline">Je refuse</string>
+    <string name="privacy_close">Fermer</string>
+    <string name="privacy_cancel">Annuler</string>
+    <string name="privacy_withdraw">Retirer et quitter</string>
+    <string name="privacy_confirm">Le retrait ferme TMate. Votre accord sera redemandé au lancement. Pour effacer une connexion, déconnectez-vous d’abord dans Source. Retirer votre accord ?</string>
+    <string name="privacy_error">Impossible de lire ou d’enregistrer vos choix de confidentialité. Relancez TMate.</string>
+    <string name="privacy_vehicle_title">Position et trajets du véhicule</string>
+    <string name="privacy_vehicle_copy">Pour afficher les trajets, TMate lit la position, le départ, l’arrivée et le parcours auprès du service connecté. Ces données sensibles peuvent révéler votre domicile et vos habitudes.\n\nSelon vos réglages, Amap peut recevoir le centre, les extrémités ou les lieux de recharge. OpenStreetMap ou CARTO peuvent recevoir la zone et l’adresse IP et traiter les requêtes hors de Chine.\n\nAcceptez-vous ce traitement ? Le refus annule la connexion et laisse la démo accessible.</string>
+</resources>

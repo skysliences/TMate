@@ -16,6 +16,11 @@ import {
   SlidersHorizontal,
   Smartphone,
 } from 'lucide-react';
+import {
+  allowVehicleAccess,
+  isXiaomi,
+  showXiaomiPolicy,
+} from '@/lib/xiaomi-privacy';
 import { PrivacyPolicyDialog } from './privacy-policy-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -180,7 +185,9 @@ export function ConnectionSettings({
   const [grafanaDsUid, setGrafanaDsUid] = useState(
     connection?.grafana?.datasource?.uid ?? '',
   );
-  const [rememberGrafana, setRememberGrafana] = useState(nativeApp);
+  const [rememberGrafana, setRememberGrafana] = useState(
+    nativeApp && !isXiaomi(),
+  );
 
   // Multi-tenant SaaS form state
   const defaultSaasUrl = SAAS_API_URL || DEFAULT_SAAS_URL;
@@ -201,7 +208,7 @@ export function ConnectionSettings({
   );
   const [saasPassword, setSaasPassword] = useState('');
   const [saasToken, setSaasToken] = useState('');
-  const [rememberSaas, setRememberSaas] = useState(nativeApp);
+  const [rememberSaas, setRememberSaas] = useState(nativeApp && !isXiaomi());
 
   // Legacy self-hosted TMate server form state
   const [savedBase, saveBase] = useDevicePreference('voltlog-service', '');
@@ -307,6 +314,7 @@ export function ConnectionSettings({
         auth = { type: 'none' };
       }
 
+      if (!(await allowVehicleAccess(language))) return;
       const datasource = await discoverGrafanaDatasource(
         { base: normalizedBase, auth },
         controller.signal,
@@ -348,6 +356,7 @@ export function ConnectionSettings({
     const timer = setTimeout(() => controller.abort(), 25000);
     try {
       const normalizedBase = resolveSaasBase(saasUrl, defaultSaasUrl);
+      if (!(await allowVehicleAccess(language))) return;
       let accessToken = '';
       let account: Connection['account'];
       if (saasAuthMode === 'password') {
@@ -411,6 +420,7 @@ export function ConnectionSettings({
       };
       if (c.key.length < 32)
         throw new Error('请输入至少 32 位的数据服务访问密钥');
+      if (!(await allowVehicleAccess(language))) return;
       if (pairingEnabled && c.base === window.location.origin) {
         await deviceSession('POST', c.key);
         c = cookieConnection();
@@ -462,7 +472,7 @@ export function ConnectionSettings({
     { id: 'display', label: t('显示'), icon: SlidersHorizontal },
     {
       id: 'version',
-      label: allowUpdateCheck ? t('版本') : t('关于'),
+      label: allowUpdateCheck || isXiaomi() ? t('版本') : t('关于'),
       icon: Smartphone,
       badge: allowUpdateCheck && Boolean(updateResult?.hasUpdate),
     },
@@ -545,7 +555,7 @@ export function ConnectionSettings({
                     <span>
                       {demoPreview
                         ? t('随时可连接你自己的服务，或退出演示模式')
-                        : t('先用内置演示车辆完整体验概览、行程地图与电池统计')}
+                        : t('未连接时，点击导航标签即可查看演示数据')}
                     </span>
                   </div>
                   {demoPreview && onExitDemo ? (
@@ -1368,7 +1378,10 @@ export function ConnectionSettings({
                 <button
                   type="button"
                   className="settings-legal-button"
-                  onClick={() => setPrivacyOpen(true)}
+                  onClick={() => {
+                    if (isXiaomi()) void showXiaomiPolicy(language);
+                    else setPrivacyOpen(true);
+                  }}
                 >
                   <FileText size={14} />
                   <span>{t('隐私政策与数据说明')}</span>

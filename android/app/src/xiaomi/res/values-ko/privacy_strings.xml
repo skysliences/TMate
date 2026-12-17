@@ -1,0 +1,11 @@
+<resources>
+    <string name="privacy_accept">동의</string>
+    <string name="privacy_decline">동의하지 않음</string>
+    <string name="privacy_close">닫기</string>
+    <string name="privacy_cancel">취소</string>
+    <string name="privacy_withdraw">동의 철회 후 종료</string>
+    <string name="privacy_confirm">철회하면 앱이 종료되며 다음에 다시 동의를 요청합니다. 저장된 연결을 지우려면 먼저 데이터 소스에서 연결을 끊으세요. 철회하시겠습니까?</string>
+    <string name="privacy_error">개인정보 설정을 읽거나 저장할 수 없습니다. TMate를 다시 여세요.</string>
+    <string name="privacy_vehicle_title">차량 위치 및 이동 경로</string>
+    <string name="privacy_vehicle_copy">TMate는 차량과 운행을 표시하기 위해 연결된 서비스에서 위치, 출발지, 도착지와 경로를 읽습니다. 이 민감한 정보로 집과 이동 습관이 드러날 수 있습니다.\n\n설정에 따라 Amap은 지도 중심, 출발지, 도착지 또는 충전 위치를, OpenStreetMap 또는 CARTO는 지도 영역과 IP 주소를 받아 중국 외부에서 처리할 수 있습니다.\n\n동의하시겠습니까? 거부하면 연결이 취소되며 데모는 계속 이용할 수 있습니다.</string>
+</resources>

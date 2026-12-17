@@ -1,0 +1,11 @@
+<resources>
+    <string name="privacy_accept">ยินยอม</string>
+    <string name="privacy_decline">ไม่ยินยอม</string>
+    <string name="privacy_close">ปิด</string>
+    <string name="privacy_cancel">ยกเลิก</string>
+    <string name="privacy_withdraw">ถอนความยินยอม</string>
+    <string name="privacy_confirm">แอปจะปิดและขอความยินยอมใหม่เมื่อเปิดครั้งถัดไป หากต้องการลบการเชื่อมต่อที่บันทึก ให้ตัดการเชื่อมต่อในแหล่งข้อมูลก่อน ต้องการถอนความยินยอมและออกหรือไม่</string>
+    <string name="privacy_error">อ่านหรือบันทึกการตั้งค่าความเป็นส่วนตัวไม่ได้ โปรดเปิด TMate ใหม่</string>
+    <string name="privacy_vehicle_title">ตำแหน่งรถและเส้นทาง</string>
+    <string name="privacy_vehicle_copy">TMate อ่านตำแหน่ง จุดเริ่มต้น ปลายทาง และเส้นทางจากบริการเพื่อแสดงการเดินทาง ข้อมูลอ่อนไหวนี้อาจเผยที่อยู่และพฤติกรรมของคุณ\n\nตามการตั้งค่า Amap อาจได้รับจุดกลางแผนที่ จุดต้นทาง ปลายทาง หรือจุดชาร์จ ส่วน OpenStreetMap หรือ CARTO อาจได้รับพื้นที่และ IP และประมวลผลนอกจีน\n\nคุณยินยอมหรือไม่ หากปฏิเสธ การเชื่อมต่อจะถูกยกเลิก แต่ยังใช้โหมดสาธิตได้</string>
+</resources>

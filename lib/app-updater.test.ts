@@ -167,10 +167,7 @@ void test('isDirectApkUrl identifies APK packages cleanly', () => {
     isDirectApkUrl('https://tmate.cloud/downloads/tmate-1.3.0.apk?sig=1'),
     true,
   );
-  assert.equal(
-    isDirectApkUrl('https://apps.apple.com/app/id123456'),
-    false,
-  );
+  assert.equal(isDirectApkUrl('https://apps.apple.com/app/id123456'), false);
 });
 
 void test('checkForAppUpdate parses SaaS update API response and evaluates forceUpdate', async () => {
@@ -236,4 +233,22 @@ void test('iOS disables in-app external update checks for App Store Guideline 2.
   assert.equal(result.hasUpdate, false);
   assert.equal(result.forceUpdate, false);
   assert.equal(result.latest, null);
+});
+
+void test('Xiaomi never calls an update endpoint even with an updater installed', async (t) => {
+  const { Capacitor } = await import('@capacitor/core');
+  t.mock.method(Capacitor, 'isPluginAvailable', (name: string) =>
+    ['XiaomiPrivacy', 'AppUpdater'].includes(name),
+  );
+  assert.equal(supportsInAppUpdateCheck('android'), false);
+  const fetcher = t.mock.fn(async () => new Response('{}'));
+  const result = await checkForAppUpdate({
+    serverBaseUrl: DEFAULT_UPDATE_SERVER,
+    platform: 'android',
+    version: '1.2.6',
+    buildNumber: 11,
+    fetcher,
+  });
+  assert.equal(fetcher.mock.callCount(), 0);
+  assert.equal(result.hasUpdate, false);
 });

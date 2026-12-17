@@ -1,0 +1,59 @@
+Chính sách quyền riêng tư của TMate
+
+Đơn vị vận hành: 贵州不够科技有限公司
+
+Liên hệ: chinabugotech@gmail.com
+
+Cập nhật và có hiệu lực ngày 15 tháng 12 năm 2026
+
+Chính sách áp dụng cho TMate Android do 贵州不够科技有限公司 vận hành, phân phối qua Xiaomi. Ứng dụng chỉ đọc dữ liệu TeslaMate, không điều khiển xe từ xa, không liên kết chính thức, được ủy quyền hay bảo trợ bởi Tesla, Inc.
+
+1. Lần đầu mở và lựa chọn
+
+Ứng dụng chỉ hiển thị chính sách và kiểm tra sự đồng ý trên máy. Trước khi bạn chọn “Đồng ý”, ứng dụng không thu thập thông tin cá nhân, khởi chạy giao diện web, khôi phục kết nối hay gửi yêu cầu đến dịch vụ đám mây, bản đồ hoặc cập nhật. “Không đồng ý” sẽ đóng ứng dụng mà không ghi nhận đồng ý.
+
+Sau đó bạn có thể dùng mẫu không cần tài khoản hoặc thông tin xe thật. Bản đồ mẫu có thể cần internet. Trước khi kết nối dữ liệu thật, chúng tôi xin phép riêng để xử lý vị trí, lộ trình và thông tin bản đồ. Từ chối vẫn dùng được demo.
+
+2. Kết nối và xem xe
+
+Chỉ kết nối nguồn bạn có quyền truy cập và được người dùng xe cho phép. Để hiển thị tổng quan, chuyến đi, sạc và thống kê pin, ứng dụng đọc và làm mới khi kết nối các thông tin gồm mã xe, tên, mẫu xe, mức pin, tầm hoạt động, số km, áp suất lốp, nhiệt độ, trạng thái, tốc độ, tiêu thụ, thời gian và điện năng sạc, vị trí, giờ đi, điểm đầu, điểm cuối và lộ trình.
+
+Vị trí và lộ trình là dữ liệu nhạy cảm cần để vẽ bản đồ, xác định hai đầu và xem lại tuyến đường. Rò rỉ có thể tiết lộ nhà, nơi làm việc và thói quen. Ứng dụng không định vị điện thoại hay yêu cầu mật khẩu hoặc mã truy cập của hãng xe.
+
+Khi kết nối trực tiếp, Grafana nhận thông tin xác thực (tên và mật khẩu hoặc mã truy cập, trừ truy cập ẩn danh), mã nguồn dữ liệu và truy vấn chỉ đọc tại địa chỉ đã chọn. Máy chủ riêng nhận khóa và tham số truy vấn. Chế độ trực tiếp và demo không tải hồ sơ xe lên TMate Cloud.
+
+3. Đám mây tùy chọn
+
+Mặc định là TMate Cloud (https://tmate.cloud), có thể nhập địa chỉ tương thích. Để xác thực, dịch vụ nhận tài khoản hoặc email và mật khẩu, hoặc mã truy cập. Dịch vụ có thể trả mã đăng nhập, email, biệt danh, gói và mã đơn vị thuê để hiển thị tài khoản và quản lý quyền.
+
+Truy vấn gửi mã đăng nhập, mã xe, chuyến đi hoặc lần sạc, khoảng thời gian và phân trang. Dịch vụ xử lý theo quyền và trả trạng thái, lộ trình, sạc và thống kê. TMate Cloud lưu phiên gắn với tài khoản và thời điểm dùng gần nhất để quản lý truy cập. Khi đăng xuất, ứng dụng yêu cầu thu hồi mã, có thể chậm nếu ngoại tuyến.
+
+4. Bản đồ và địa chỉ
+
+Ứng dụng yêu cầu các ô bản đồ theo mức thu phóng và mã vùng từ OpenStreetMap (tile.openstreetmap.org) hoặc CARTO (basemaps.cartocdn.com). Điều này có thể tiết lộ khu vực hiển thị. Tuyến đường được vẽ trên máy. Dịch vụ nước ngoài có thể xử lý yêu cầu ngoài Trung Quốc.
+
+Khi dùng khóa riêng, Amap (restapi.amap.com) nhận khóa, tọa độ tâm, mức thu phóng và kích thước ảnh. Với Grafana trực tiếp và khóa hợp lệ, khi xem chi tiết chuyến đi ứng dụng có thể gửi tọa độ hai đầu đến Amap để tìm địa chỉ, kể cả trên bản đồ mở.
+
+TMate Cloud mặc định dùng Amap qua máy chủ. Dịch vụ nhận mã xe và chuyến đi, tiêu điểm và mức thu phóng. Để lấy bản đồ tĩnh, dịch vụ có thể gửi tâm, mức thu phóng và kích thước tới Amap, cũng như tọa độ hai đầu hoặc điểm sạc để tra địa chỉ. Máy chủ riêng hoặc tương thích cũng có thể làm vậy. Nếu không khả dụng có thể dùng bản đồ mở.
+
+Bên nhận có thể thấy IP, giờ và tiêu đề yêu cầu. Bên thứ ba áp dụng chính sách riêng. Bạn có thể tránh nguồn thật hoặc bản đồ, hay xóa khóa riêng. Bản đồ máy chủ vẫn hoạt động.
+
+5. Lưu trữ, thời hạn và bảo mật
+
+Máy lưu sự đồng ý, ngôn ngữ, địa chỉ dịch vụ, tùy chọn bản đồ, giá điện và tiền tệ. Ghi nhớ kết nối sẽ lưu thông tin xác thực và cấu hình Grafana hoặc mã và tài khoản đám mây để tự kết nối lại. Không nên lưu trên máy dùng chung. Khóa riêng lưu trên máy và gửi Amap khi dùng. Bộ nhớ đệm theo tọa độ giữ tối đa 400 địa chỉ trong 30 ngày và xóa mục hết hạn khi ghi.
+
+Cài đặt và kết nối được giữ đến khi sửa, xóa hoặc gỡ ứng dụng. Kết quả được hiển thị trong khi sử dụng. Dịch vụ giữ phiên và hồ sơ trong thời gian cần cho xác thực, truy vấn và nghĩa vụ pháp lý, sau đó cần xóa hoặc ẩn danh. Ngắt kết nối hoặc gỡ ứng dụng không xóa lịch sử nguồn.
+
+Bản Xiaomi dùng internet và HTTPS, tắt tự kiểm tra cập nhật, không xin quyền cài ứng dụng, danh bạ, camera, micrô hoặc vị trí điện thoại. Không có SDK quảng cáo, phân tích hành vi hoặc theo dõi liên ứng dụng. Chúng tôi không bán dữ liệu cá nhân, sẽ nhanh chóng khắc phục sự cố và tuân thủ nghĩa vụ thông báo, báo cáo.
+
+6. Truy cập, sửa, xóa và rút lại
+
+Đọc toàn văn hoặc rút lại và thoát tại Cài đặt → Phiên bản → Quyền riêng tư và dữ liệu. Lần mở tới sẽ hỏi lại, không ảnh hưởng việc xử lý trước đó. Ngắt kết nối hoặc đăng xuất ở Cài đặt → Nguồn để xóa kết nối, xóa khóa tại Cài đặt → Bản đồ hoặc xóa dữ liệu TMate trong hệ thống.
+
+Để xem, sao chép, sửa, xóa dữ liệu, đóng tài khoản, khiếu nại hoặc hỏi thông tin, liên hệ 贵州不够科技有限公司 (chinabugotech@gmail.com). Nêu yêu cầu và dịch vụ, không gửi mật khẩu, mã hay toàn tuyến. Chúng tôi sẽ xác minh danh tính và xử lý theo luật. Với máy chủ riêng hoặc bên thứ ba, hãy liên hệ cả nhà cung cấp.
+
+7. Trẻ em và thay đổi
+
+Dành cho người lớn được phép quản lý dữ liệu xe, không dành cho trẻ dưới 14 tuổi. Người giám hộ có thể báo xử lý nhầm qua email trên.
+
+Nếu mục đích, phương thức hoặc loại dữ liệu thay đổi, chúng tôi sẽ cập nhật và thông báo trong ứng dụng. Nếu cần đồng ý lại, chúng tôi chỉ xử lý sau khi bạn chấp thuận.

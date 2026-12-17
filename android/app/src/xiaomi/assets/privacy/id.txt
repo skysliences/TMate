@@ -1,0 +1,59 @@
+Kebijakan Privasi TMate
+
+Pengelola: 贵州不够科技有限公司
+
+Kontak: chinabugotech@gmail.com
+
+Diperbarui dan berlaku 15 Desember 2026
+
+Kebijakan ini mencakup TMate Android yang dikelola 贵州不够科技有限公司 dan didistribusikan melalui Xiaomi. Aplikasi hanya membaca data TeslaMate, tanpa kendali jarak jauh atau afiliasi, izin maupun dukungan resmi dari Tesla, Inc.
+
+1. Pertama kali dibuka dan pilihan Anda
+
+Awalnya aplikasi hanya menampilkan kebijakan dan memeriksa catatan persetujuan di perangkat. Sebelum memilih “Setuju”, aplikasi tidak mengumpulkan informasi pribadi, membuka tampilan web, memulihkan koneksi atau mengirim permintaan ke layanan awan, peta atau pembaruan. “Tidak setuju” menutup aplikasi tanpa mencatat persetujuan.
+
+Setelah setuju, Anda bisa mencoba contoh tanpa akun atau data kendaraan asli. Peta demo mungkin perlu internet. Sebelum terhubung ke data asli, kami meminta persetujuan terpisah untuk lokasi, rute dan informasi peta. Jika menolak, demo tetap tersedia.
+
+2. Koneksi dan kendaraan
+
+Hubungkan hanya sumber yang berhak Anda akses dengan izin pengguna kendaraan. Untuk ringkasan, perjalanan, pengisian dan statistik baterai, aplikasi membaca dan memperbarui selama terhubung ID, nama, model, daya baterai, jarak tempuh tersisa, odometer, tekanan ban, suhu, status, kecepatan, konsumsi, waktu dan energi pengisian, lokasi, waktu perjalanan, titik awal, tujuan dan rute.
+
+Lokasi dan rute adalah data pribadi sensitif untuk peta, identifikasi titik awal dan akhir serta peninjauan perjalanan. Kebocoran bisa mengungkap rumah, tempat kerja dan kebiasaan. Kami tidak menggunakan lokasi ponsel atau meminta sandi atau token akun produsen.
+
+Grafana langsung menerima kredensial (nama pengguna dan sandi atau token, kecuali anonim), ID sumber dan kueri baca saja di alamat pilihan Anda. Server sendiri menerima kunci akses dan parameter kueri. Mode langsung dan demo tidak mengunggah catatan ke TMate Cloud.
+
+3. Layanan awan opsional
+
+Standarnya TMate Cloud (https://tmate.cloud), atau masukkan alamat yang kompatibel. Untuk autentikasi, layanan menerima akun atau email beserta sandi, atau token. Layanan dapat mengembalikan token, email, nama panggilan, paket dan ID penyewa untuk tampilan akun dan pengelolaan akses.
+
+Kueri mengirim token, ID kendaraan, perjalanan atau pengisian, rentang waktu dan halaman. Layanan memproses catatan sesuai izin dan mengembalikan status, rute, pengisian dan statistik. TMate Cloud menyimpan sesi terkait akun dan waktu penggunaan terakhir untuk mengelola akses. Saat keluar aplikasi meminta pencabutan token, yang bisa tertunda saat luring.
+
+4. Peta dan alamat
+
+Aplikasi meminta petak peta menurut tingkat perbesaran dan nomor area ke OpenStreetMap (tile.openstreetmap.org) atau CARTO (basemaps.cartocdn.com). Ini dapat menunjukkan wilayah yang terlihat. Rute ditambahkan secara lokal. Layanan asing dapat memproses permintaan di luar Tiongkok.
+
+Dengan kunci Amap sendiri, Amap (restapi.amap.com) menerima kunci, koordinat pusat, perbesaran dan ukuran gambar. Dengan Grafana langsung dan kunci valid, membuka detail perjalanan juga dapat mengirim koordinat awal dan tujuan untuk mencari alamat, bahkan pada peta terbuka.
+
+TMate Cloud secara bawaan memakai Amap lewat server. Layanan menerima ID kendaraan dan perjalanan, fokus serta perbesaran. Untuk peta statis area perjalanan, layanan bisa mengirim pusat, perbesaran dan ukuran kepada Amap, juga koordinat awal, tujuan atau titik pengisian untuk alamat. Server sendiri atau layanan kompatibel bisa melakukan hal serupa. Peta terbuka tersedia jika layanan gagal.
+
+Penerima bisa melihat IP, waktu dan header permintaan. Pihak ketiga mengikuti kebijakan masing-masing. Anda boleh menghindari sumber asli atau peta, atau menghapus kunci. Peta server tetap aktif.
+
+5. Penyimpanan dan keamanan
+
+Perangkat menyimpan persetujuan, bahasa, alamat layanan, preferensi peta, tarif listrik dan mata uang. Mengingat koneksi menyimpan kredensial dan konfigurasi Grafana atau token dan akun awan agar terhubung kembali otomatis. Hindari perangkat bersama. Kunci lokal dikirim ke Amap saat dipakai. Cache berdasarkan koordinat menampung hingga 400 alamat selama 30 hari dan membersihkan entri kedaluwarsa saat menulis.
+
+Pengaturan dan koneksi tersimpan hingga diubah, dihapus atau aplikasi dicopot. Hasil ditampilkan saat digunakan. Layanan menyimpan sesi dan catatan selama diperlukan untuk autentikasi, kueri dan kewajiban hukum, lalu harus menghapus atau menganonimkannya. Memutus koneksi atau mencopot aplikasi tidak menghapus riwayat sumber.
+
+Edisi Xiaomi menggunakan internet dan HTTPS tanpa pemeriksaan pembaruan otomatis atau izin pemasangan aplikasi, kontak, kamera, mikrofon atau lokasi ponsel. Tidak ada SDK iklan, analisis perilaku atau pelacakan lintas aplikasi. Kami tidak menjual data pribadi. Kami akan segera menangani insiden dan memenuhi kewajiban pemberitahuan serta pelaporan hukum.
+
+6. Akses, koreksi, penghapusan dan pencabutan
+
+Di Pengaturan → Versi → Privasi dan data Anda dapat membaca kebijakan atau mencabut persetujuan dan keluar. Kami akan meminta lagi saat dibuka tanpa memengaruhi pemrosesan sebelumnya. Putuskan koneksi atau keluar di Pengaturan → Sumber untuk menghapus koneksi, hapus kunci di Pengaturan → Peta atau bersihkan data TMate di sistem.
+
+Untuk akses, salinan, koreksi, penghapusan, penutupan akun, keluhan atau pertanyaan hubungi 贵州不够科技有限公司 (chinabugotech@gmail.com). Sebutkan permintaan dan layanan tanpa sandi, token atau rute lengkap. Kami memverifikasi identitas dan merespons sesuai hukum. Untuk server sendiri atau pihak ketiga hubungi juga penyedia.
+
+7. Anak dan perubahan
+
+Untuk orang dewasa yang berwenang, bukan anak di bawah 14 tahun. Wali dapat melaporkan pemrosesan tidak disengaja ke email di atas.
+
+Jika tujuan, metode atau jenis data berubah, kami memperbarui kebijakan dan memberi tahu lewat aplikasi. Bila diperlukan, kami menunggu persetujuan baru sebelum memproses.

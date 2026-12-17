@@ -1,0 +1,11 @@
+<resources>
+    <string name="privacy_accept">Đồng ý</string>
+    <string name="privacy_decline">Không đồng ý</string>
+    <string name="privacy_close">Đóng</string>
+    <string name="privacy_cancel">Hủy</string>
+    <string name="privacy_withdraw">Rút lại và thoát</string>
+    <string name="privacy_confirm">Ứng dụng sẽ đóng và hỏi lại vào lần mở tới. Để xóa kết nối đã lưu, trước tiên hãy ngắt kết nối trong Nguồn. Rút lại sự đồng ý?</string>
+    <string name="privacy_error">Không thể đọc hoặc lưu cài đặt quyền riêng tư. Hãy mở lại TMate.</string>
+    <string name="privacy_vehicle_title">Vị trí và lộ trình xe</string>
+    <string name="privacy_vehicle_copy">TMate đọc vị trí, điểm đầu, điểm cuối và lộ trình từ dịch vụ để hiển thị chuyến đi. Dữ liệu nhạy cảm này có thể tiết lộ nơi ở và thói quen của bạn.\n\nTùy cài đặt, Amap có thể nhận tâm bản đồ, hai đầu hành trình hoặc nơi sạc. OpenStreetMap hoặc CARTO có thể nhận khu vực và IP, xử lý yêu cầu ngoài Trung Quốc.\n\nBạn có đồng ý không? Từ chối sẽ hủy kết nối. Bạn vẫn có thể dùng bản demo.</string>
+</resources>
