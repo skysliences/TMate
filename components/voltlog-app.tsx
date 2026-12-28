@@ -134,6 +134,7 @@ export default function VoltLogApp() {
 
 function Application() {
   const { language, t } = useI18n();
+  const [startupLanguage] = useState(language);
   const { dateLabel } = useLocaleFormat();
   const client = useQueryClient();
   const workspaceRef = useRef<HTMLElement | null>(null);
@@ -336,7 +337,7 @@ function Application() {
     const controller = new AbortController();
     let mounted = true;
     const timer = setTimeout(() => controller.abort(), 20000);
-    void restoreDevice(controller.signal)
+    void restoreDevice(controller.signal, startupLanguage)
       .then((result) => {
         if (!mounted) return;
         client.clear();
@@ -368,7 +369,7 @@ function Application() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [client, setTab]);
+  }, [client, setTab, startupLanguage]);
 
   function connect(c: Connection, list: CarInfo[]) {
     client.clear();
@@ -383,17 +384,25 @@ function Application() {
     setConnectionNote('');
   }
 
-  function enterDemoPreview() {
-    client.clear();
-    setModalDetail(null);
-    setSplitDetail(null);
-    setDemoPreview(true);
-    setCars(demoCars);
-    setCarId(1);
-    setTab('overview');
-    setRefreshNote('');
-    setConnectionNote('');
-  }
+  // Only a user action can open sample data on a device awaiting a connection.
+  // Taps, drag gestures and native tabs must land on the requested page.
+  const navigate = useCallback(
+    (next: string) => {
+      if (booting || !nav.some((item) => item.id === next)) return;
+      setModalDetail(null);
+      if (next !== 'settings' && !connection && !effectiveDemoAccess) {
+        client.clear();
+        setSplitDetail(null);
+        setDemoPreview(true);
+        setCars(demoCars);
+        setCarId(1);
+        setRefreshNote('');
+        setConnectionNote('');
+      }
+      setTab(next);
+    },
+    [booting, client, connection, effectiveDemoAccess, setTab],
+  );
 
   function exitDemoPreview() {
     client.clear();
@@ -469,8 +478,6 @@ function Application() {
     getNativeTabBarServer,
   );
 
-  const navLocked = booting || (!connection && !effectiveDemoAccess);
-
   const modalDetailOpen = Boolean(modalDetail);
 
   const openRecordDetail = useCallback(
@@ -493,7 +500,7 @@ function Application() {
     if (!nativeTabBar || typeof window === 'undefined') return;
     window.webkit?.messageHandlers?.tmateNativeNav?.postMessage({
       tab,
-      locked: navLocked,
+      locked: booting,
       canGoBack: modalDetailOpen,
       labels: Object.fromEntries([
         ...nav.map(({ id, label }) => [id, t(label)]),
@@ -501,16 +508,13 @@ function Application() {
         ['backHint', t('关闭详情并返回主页面')],
       ]),
     });
-  }, [nativeTabBar, tab, navLocked, modalDetailOpen, t]);
+  }, [nativeTabBar, tab, booting, modalDetailOpen, t]);
 
   useEffect(() => {
     if (!nativeTabBar || typeof window === 'undefined') return;
     const onNativeSelect = (event: Event) => {
       const next = (event as CustomEvent<{ tab?: string }>).detail?.tab;
-      if (next) {
-        setModalDetail(null);
-        setTab(navLocked ? 'settings' : next);
-      }
+      if (next) navigate(next);
     };
     const onNativeBack = () => {
       setModalDetail(null);
@@ -521,7 +525,7 @@ function Application() {
       window.removeEventListener('tmate:native-tab-select', onNativeSelect);
       window.removeEventListener('tmate:native-back', onNativeBack);
     };
-  }, [nativeTabBar, navLocked, setTab]);
+  }, [nativeTabBar, navigate]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -552,19 +556,13 @@ function Application() {
     >
       <Tabs
         value={tab}
-        onValueChange={(v) => {
-          setModalDetail(null);
-          setTab(navLocked ? 'settings' : String(v));
-        }}
+        onValueChange={(v) => navigate(String(v))}
         className="app-tabs"
       >
         <header className="app-header">
           <button
             type="button"
-            onClick={() => {
-              setModalDetail(null);
-              setTab(navLocked ? 'settings' : 'overview');
-            }}
+            onClick={() => navigate('overview')}
             className="brand"
             aria-label={t('TMate 首页')}
           >
@@ -574,11 +572,8 @@ function Application() {
           {!nativeTabBar && (
             <GlassNavigation
               value={tab}
-              onNavigate={(next) => {
-                setModalDetail(null);
-                setTab(next);
-              }}
-              disabled={navLocked}
+              onNavigate={navigate}
+              disabled={booting}
               orientation={layout.useRightRail ? 'vertical' : 'horizontal'}
               canGoBack={modalDetailOpen}
               onBack={() => setModalDetail(null)}
@@ -753,10 +748,7 @@ function Application() {
                         data={data}
                         days={Number(days)}
                         currency={currency}
-                        onNavigate={(next) => {
-                          setModalDetail(null);
-                          setTab(next);
-                        }}
+                        onNavigate={navigate}
                         onDrive={(record) =>
                           setModalDetail({ type: 'drive', record })
                         }
@@ -851,7 +843,9 @@ function Application() {
                     localService={localService}
                     demoPreview={demoPreview}
                     onEnterDemo={
-                      localService && !connection ? enterDemoPreview : undefined
+                      localService && !connection
+                        ? () => navigate('overview')
+                        : undefined
                     }
                     onExitDemo={
                       localService && !connection && demoPreview

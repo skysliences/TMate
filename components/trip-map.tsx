@@ -2,10 +2,17 @@
 import { useI18n } from '@/lib/i18n';
 import { translateDisplayError } from '@/lib/localized-errors';
 import {
+  formatAmapAddress,
   CloudMapUnavailableError,
   cloudMapUnavailableMessage,
 } from '@/lib/map-i18n';
-import { useId, useMemo, useRef, useState, type PointerEvent } from 'react';
+import {
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+} from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -24,6 +31,7 @@ import {
   buildAmapStaticFrame,
   buildOsmMapFrame,
   isValidAmapKey,
+  reverseGeocodeAmap,
   type MapProvider,
   type OsmStyle,
 } from '@/lib/map-client';
@@ -39,15 +47,7 @@ type ServerMapFrame = {
   pointCount: number;
 };
 
-export function TripMap({
-  connection,
-  carId,
-  driveId,
-  points,
-  mapProvider = 'osm',
-  osmStyle = 'voyager',
-  amapKey = '',
-}: {
+type TripBasemapProps = {
   connection: Connection | null;
   carId: number;
   driveId: number;
@@ -55,7 +55,77 @@ export function TripMap({
   mapProvider?: MapProvider;
   osmStyle?: OsmStyle;
   amapKey?: string;
-}) {
+};
+
+export function TripMap({
+  startLabel,
+  endLabel,
+  ...props
+}: TripBasemapProps & { startLabel: string; endLabel: string }) {
+  const { connection, carId, driveId, points, amapKey = '' } = props;
+  const { language, formatLocale, t } = useI18n();
+  const shouldEnrichEndpoints =
+    connectionMode(connection) === 'grafana' &&
+    isValidAmapKey(amapKey) &&
+    points.length >= 2;
+
+  const amapEndpointsQuery = useQuery({
+    queryKey: [
+      'amap-endpoints',
+      carId,
+      driveId,
+      amapKey,
+      points[0]?.latitude,
+      points[0]?.longitude,
+      points.at(-1)?.latitude,
+      points.at(-1)?.longitude,
+    ],
+    enabled: shouldEnrichEndpoints,
+    queryFn: async ({ signal }) => {
+      const startPt = points[0];
+      const endPt = points[points.length - 1];
+      const [startAddress, endAddress] = await Promise.all([
+        reverseGeocodeAmap(startPt, amapKey, signal),
+        reverseGeocodeAmap(endPt, amapKey, signal),
+      ]);
+      return { startAddress, endAddress };
+    },
+    staleTime: 3600000,
+    retry: false,
+  });
+
+  const startAddress = amapEndpointsQuery.data?.startAddress;
+  const endAddress = amapEndpointsQuery.data?.endAddress;
+
+  return (
+    <>
+      {(startAddress || endAddress) && (
+        <p className="detail-amap-route">
+          {t('高德道路：')}{' '}
+          {startAddress
+            ? formatAmapAddress(startAddress, language, formatLocale)
+            : startLabel}
+          <span> → </span>
+          {endAddress
+            ? formatAmapAddress(endAddress, language, formatLocale)
+            : endLabel}
+        </p>
+      )}
+
+      <TripBasemap {...props} />
+    </>
+  );
+}
+
+function TripBasemap({
+  connection,
+  carId,
+  driveId,
+  points,
+  mapProvider = 'osm',
+  osmStyle = 'voyager',
+  amapKey = '',
+}: TripBasemapProps) {
   const { language, t } = useI18n();
   const clipId = useId();
   const canvasRef = useRef<HTMLDivElement | null>(null);
@@ -439,7 +509,7 @@ export function TripMap({
   );
 }
 
-function RouteSvgOverlay({
+export function RouteSvgOverlay({
   clipId,
   width,
   height,

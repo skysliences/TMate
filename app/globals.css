@@ -1763,6 +1763,16 @@ h2 {
   -webkit-backdrop-filter: blur(32px) saturate(1.4);
   backdrop-filter: blur(32px) saturate(1.4);
 }
+/* Avoid compositing the full-screen sheet over moving cards in a mobile WebView. */
+html[data-distribution] [data-slot='sheet-overlay'],
+html[data-distribution] .record-sheet {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: none;
+}
+html[data-distribution] .record-sheet {
+  background: var(--background);
+}
 .record-sheet [data-slot='sheet-header'] {
   padding: 10px 18px 8px;
 }
