@@ -1,0 +1,11 @@
+<resources>
+    <string name="privacy_accept">Accetto</string>
+    <string name="privacy_decline">Rifiuto</string>
+    <string name="privacy_close">Chiudi</string>
+    <string name="privacy_cancel">Annulla</string>
+    <string name="privacy_withdraw">Revoca ed esci</string>
+    <string name="privacy_confirm">La revoca chiude TMate. Al prossimo avvio chiederemo di nuovo il consenso. Per eliminare le connessioni salvate, disconnettiti prima in Origine. Revocare il consenso?</string>
+    <string name="privacy_error">Impossibile leggere o salvare le impostazioni sulla privacy. Riapri TMate.</string>
+    <string name="privacy_vehicle_title">Posizione e percorsi</string>
+    <string name="privacy_vehicle_copy">TMate legge posizione, partenza, arrivo e percorso dal servizio per mostrare i viaggi. Questi dati sensibili possono rivelare casa e abitudini.\n\nQuando apri, sposti o ingrandisci la mappa di un viaggio, TMate invia ad Amap (restapi.amap.com) il centro della mappa (anche partenza o arrivo), lo zoom e le dimensioni dell’immagine. Il percorso viene tracciato sul dispositivo. La demo usa coordinate simulate. Il servizio scelto può inviare le coordinate di partenza, arrivo o ricarica a fornitori come Amap per ottenere gli indirizzi.\n\nAcconsenti? Il rifiuto annulla la connessione. La demo resta disponibile.</string>
+</resources>

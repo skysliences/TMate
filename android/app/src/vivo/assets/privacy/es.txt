@@ -1,0 +1,55 @@
+Política de privacidad de TMate
+
+Responsable: 贵州不够科技有限公司
+
+Contacto: chinabugotech@gmail.com
+
+Actualización y vigencia: 23 de diciembre de 2026
+
+Esta política cubre TMate para Android, operada por 贵州不够科技有限公司 y distribuida por vivo. Solo permite consultar datos de TeslaMate, sin control remoto ni vínculo, autorización o respaldo oficial de Tesla, Inc.
+
+1. Primer inicio y opciones
+
+Al inicio solo se muestra esta política y se verifica el consentimiento localmente. Hasta pulsar «Acepto» no se recopilan datos personales, inicia la vista web, restauran conexiones ni envían solicitudes a la nube, mapas o actualizaciones. «No acepto» cierra la app sin registrar consentimiento.
+
+La demostración sin conexión no requiere cuenta. Antes de conectar pedimos consentimiento aparte para tratar ubicaciones y rutas. Si lo rechazas, la demostración sigue disponible.
+
+2. Conexiones y vehículos
+
+Usa solo fuentes autorizadas con permiso de los usuarios del vehículo. Para el resumen, viajes, cargas y estadísticas de batería se leen y actualizan mientras dure la conexión los identificadores, nombres, modelos, nivel de batería, autonomía, kilometraje, presión de neumáticos, temperatura, estado, velocidad, consumo, tiempos y energía de carga, ubicación, horarios, extremos y rutas de viajes.
+
+La ubicación y las rutas son datos sensibles necesarios para mostrar el origen, el destino y las tendencias del viaje. Su divulgación podría revelar domicilio, trabajo y rutinas. No usamos la ubicación del teléfono ni pedimos contraseñas o tokens del fabricante.
+
+Grafana recibe directamente las credenciales elegidas (usuario y contraseña o token, salvo acceso anónimo), ID de fuente y consultas de lectura. El servidor propio recibe la clave y parámetros de consulta. La conexión directa y la demo no suben registros a TMate Cloud.
+
+3. Nube opcional
+
+Puedes usar TMate Cloud (https://tmate.cloud), opción predeterminada, u otra dirección compatible. Para autenticarte se envían cuenta o correo y contraseña, o token. El servicio puede devolver token, correo, alias, plan e ID del inquilino para mostrar la cuenta y controlar el acceso.
+
+Las consultas incluyen token, ID de vehículo, viaje o carga, período y paginación. Según los permisos, la nube procesa registros y devuelve estado, rutas, cargas y estadísticas. TMate Cloud guarda sesiones vinculadas a la cuenta y última actividad para gestionar el acceso. Al salir se solicita revocar el token, con posibles demoras sin conexión.
+
+4. Direcciones y red
+
+Al abrir, mover o ampliar el mapa de un viaje, TMate envía el centro del mapa (puede ser el origen o el destino), el nivel de zoom y el tamaño de imagen a Amap (restapi.amap.com). La ruta se dibuja en el dispositivo. La demo usa coordenadas simuladas. Tu servicio puede enviar coordenadas de origen, destino o carga a proveedores como Amap para obtener direcciones.
+
+Los destinatarios pueden ver IP, hora y encabezados.
+
+5. Almacenamiento, duración y seguridad
+
+El dispositivo guarda consentimiento, idioma, direcciones de servicio, tarifa eléctrica y moneda. Recordar una conexión guarda credenciales y configuración de Grafana o token y cuenta de nube para reconectar. Evítalo en dispositivos compartidos.
+
+Los ajustes y conexiones permanecen hasta modificarlos, borrarlos o desinstalar. Los resultados se muestran durante el uso. Los servicios conservan sesiones y registros mientras sea necesario para autenticación, consultas y obligaciones legales, luego deben eliminarlos o anonimizarlos. Desconectar o desinstalar no borra el historial de origen.
+
+La edición vivo usa internet y HTTPS, sin búsquedas automáticas de actualizaciones ni permisos de instalación, contactos, cámara, micrófono o ubicación del teléfono. No incorpora SDK de anuncios, análisis de conducta o rastreo entre apps. No vendemos datos personales. Atenderemos incidentes con prontitud y cumpliremos los deberes legales de aviso e informe.
+
+6. Acceso, corrección, eliminación y retiro
+
+En Ajustes → Versión → Privacidad y datos puedes leer la política o retirar el consentimiento y salir. Se pedirá de nuevo sin afectar el tratamiento anterior. Desconéctate o cierra sesión en Ajustes → Fuente para borrar conexiones, o borra los datos de TMate desde el sistema.
+
+Para acceder, copiar, corregir, borrar datos, cerrar la cuenta, reclamar o consultar, escribe a 贵州不够科技有限公司 (chinabugotech@gmail.com). Indica solicitud y servicio sin contraseñas, tokens ni rutas completas. Verificaremos tu identidad y responderemos conforme a la ley. Para registros propios o de terceros contacta también al proveedor.
+
+7. Menores y cambios
+
+Para adultos autorizados a gestionar datos del vehículo, no para menores de 14 años. Los tutores pueden notificar un tratamiento accidental al correo indicado.
+
+Si cambian fines, métodos o categorías de datos, actualizaremos esta política y avisaremos en la app. Cuando se requiera un nuevo consentimiento esperaremos a obtenerlo.

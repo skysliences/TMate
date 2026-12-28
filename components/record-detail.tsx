@@ -1,4 +1,5 @@
 'use client';
+import { vivo } from '@/lib/distribution';
 import { useI18n, useLocaleFormat } from '@/lib/i18n';
 import { translateDisplayError } from '@/lib/localized-errors';
 import { useState } from 'react';
@@ -27,63 +28,26 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { NoData } from './data-views';
+import { VivoTripMap } from './vivo-trip-map';
 import { TripMap } from './trip-map';
 import { BatteryChart } from './drive-telemetry';
 import { DetailHelp } from './detail-help';
 import { ChartErrorBoundary } from './chart-error-boundary';
 import { chargeCost } from '@/lib/electricity';
 import { formatCurrency, formatPercent } from '@/lib/locale-number';
-import { api, connectionMode, type Connection } from '@/lib/api';
+import { api, type Connection } from '@/lib/api';
 import { type Drive, type Charge, type TrackPoint } from '@/lib/data';
+import { demoTrack, demoCurve, type CurvePoint } from '@/lib/demo-samples';
 import { demoDriveDetail, type DriveDetailData } from '@/lib/drive-detail';
-import { formatAmapAddress, formatPlaceName } from '@/lib/map-i18n';
-import {
-  isValidAmapKey,
-  reverseGeocodeAmap,
-  type MapProvider,
-  type OsmStyle,
-} from '@/lib/map-client';
+import { formatPlaceName } from '@/lib/map-i18n';
+import type { MapProvider, OsmStyle } from '@/lib/map-client';
 
 export type Detail =
   | { type: 'drive'; record: Drive }
   | { type: 'charge'; record: Charge };
 
-type CurvePoint = {
-  date: string;
-  power: number | null;
-  battery: number | null;
-};
-
 type DriveChartTab = 'speed' | 'soc' | 'range' | 'heater';
 type ChargeChartTab = 'power' | 'battery';
-
-function demoTrack(record: Drive): TrackPoint[] {
-  return Array.from({ length: 70 }, (_, i) => ({
-    latitude: 31.205 + i * 0.0005 + Math.sin(i * 0.12) * 0.001,
-    longitude: 121.45 + i * 0.0007 + Math.cos(i * 0.13) * 0.002,
-    speed:
-      i === 0 || i === 69
-        ? 0
-        : Math.round(Math.max(0, Math.sin(i * 0.13) * 30 + 38)),
-    battery: 84 - i * 0.08,
-    date: new Date(
-      new Date(record.date).getTime() + (i * record.duration * 60000) / 69,
-    ).toISOString(),
-  }));
-}
-
-function demoCurve(record: Charge): CurvePoint[] {
-  return Array.from({ length: 40 }, (_, i) => ({
-    date: new Date(
-      new Date(record.date).getTime() + (i * record.duration * 60000) / 39,
-    ).toISOString(),
-    power:
-      record.duration > 100 ? (i === 39 ? 0 : 7) : Math.round(110 - i * 2.1),
-    battery:
-      (record.startBattery ?? 20) +
-      (((record.endBattery ?? 80) - (record.startBattery ?? 20)) * i) / 39,
-  }));
-}
 
 export type RecordDetailSharedProps = {
   detail: Detail | null;
@@ -164,37 +128,6 @@ function RecordDetailBody({
   });
 
   const drivePoints = isDrive && query.data ? (query.data as TrackPoint[]) : [];
-  const shouldEnrichEndpoints =
-    isDrive &&
-    connectionMode(connection) === 'grafana' &&
-    isValidAmapKey(amapKey) &&
-    drivePoints.length >= 2;
-
-  const amapEndpointsQuery = useQuery({
-    queryKey: [
-      'amap-endpoints',
-      carId,
-      driveRecord?.id,
-      amapKey,
-      drivePoints[0]?.latitude,
-      drivePoints[0]?.longitude,
-      drivePoints.at(-1)?.latitude,
-      drivePoints.at(-1)?.longitude,
-    ],
-    enabled: shouldEnrichEndpoints,
-    queryFn: async ({ signal }) => {
-      const startPt = drivePoints[0];
-      const endPt = drivePoints[drivePoints.length - 1];
-      const [startAddress, endAddress] = await Promise.all([
-        reverseGeocodeAmap(startPt, amapKey, signal),
-        reverseGeocodeAmap(endPt, amapKey, signal),
-      ]);
-      return { startAddress, endAddress };
-    },
-    staleTime: 3600000,
-    retry: false,
-  });
-
   const translateDemo = connection ? undefined : t;
   const startLabel = driveRecord
     ? formatPlaceName(driveRecord.start, language, {
@@ -210,9 +143,6 @@ function RecordDetailBody({
         translateDemo,
       })
     : '';
-  const startAddress = amapEndpointsQuery.data?.startAddress;
-  const endAddress = amapEndpointsQuery.data?.endAddress;
-
   const telemetry = driveTelemetryQuery.data ?? null;
   const energy = telemetry?.energy ?? null;
   const battery = telemetry?.battery ?? null;
@@ -292,15 +222,11 @@ function RecordDetailBody({
             <div className="detail-route-stops">
               <div className="detail-stop">
                 <span className="detail-stop-dot is-start" />
-                <span className="detail-stop-text">
-                  {startLabel}
-                </span>
+                <span className="detail-stop-text">{startLabel}</span>
               </div>
               <div className="detail-stop">
                 <span className="detail-stop-dot is-end" />
-                <span className="detail-stop-text">
-                  {endLabel}
-                </span>
+                <span className="detail-stop-text">{endLabel}</span>
               </div>
             </div>
             <div className="detail-route-hero-metric">
@@ -314,20 +240,6 @@ function RecordDetailBody({
             </div>
           </div>
 
-          {(startAddress || endAddress) && (
-            <p className="detail-amap-route">
-              {t('高德道路：')}{' '}
-              {startAddress
-                ? formatAmapAddress(startAddress, language, formatLocale)
-                : startLabel}
-              <span> → </span>
-              {endAddress
-                ? formatAmapAddress(endAddress, language, formatLocale)
-                : endLabel}
-            </p>
-          )}
-
-          {/* 2. Hero Interactive Map Right on First Screen */}
           {query.isPending ? (
             <Skeleton className="h-52 w-full rounded-2xl mb-3" />
           ) : query.isError ? (
@@ -342,6 +254,8 @@ function RecordDetailBody({
                 {t('重试')}{' '}
               </Button>
             </div>
+          ) : vivo ? (
+            <VivoTripMap key={`${carId}-${driveRecord.id}`} points={drivePoints} />
           ) : drivePoints.length > 0 ? (
             <TripMap
               key={`${carId}-${driveRecord.id}-${mapProvider}-${osmStyle}`}
@@ -349,6 +263,8 @@ function RecordDetailBody({
               carId={carId}
               driveId={driveRecord.id}
               points={drivePoints}
+              startLabel={startLabel}
+              endLabel={endLabel}
               mapProvider={mapProvider}
               osmStyle={osmStyle}
               amapKey={amapKey}
@@ -409,7 +325,10 @@ function RecordDetailBody({
               <span>
                 {socDelta !== null
                   ? socDelta <= 0
-                    ? t('消耗 {0}', formatPercent(Math.abs(socDelta), formatLocale))
+                    ? t(
+                        '消耗 {0}',
+                        formatPercent(Math.abs(socDelta), formatLocale),
+                      )
                     : t(
                         '增加 {0}',
                         formatPercent(socDelta, formatLocale, 0, 'always'),
@@ -530,7 +449,11 @@ function RecordDetailBody({
                 <div role="alert" className="error-message detail-alert">
                   {' '}
                   {t('电池曲线加载失败：')}
-                  {translateDisplayError(driveTelemetryQuery.error, language, t)}
+                  {translateDisplayError(
+                    driveTelemetryQuery.error,
+                    language,
+                    t,
+                  )}
                   <Button
                     size="sm"
                     variant="outline"
@@ -687,10 +610,15 @@ function RecordDetailBody({
                   : cost.estimated
                     ? t(
                         '估算 · {0}/度',
-                        formatCurrency(electricityPrice, currency, formatLocale, {
-                          minimumFractionDigits: 0,
-                          maximumFractionDigits: 4,
-                        }),
+                        formatCurrency(
+                          electricityPrice,
+                          currency,
+                          formatLocale,
+                          {
+                            minimumFractionDigits: 0,
+                            maximumFractionDigits: 4,
+                          },
+                        ),
                       )
                     : t('已记录')}
               </span>
@@ -699,7 +627,11 @@ function RecordDetailBody({
               <small>{t('折合单价')}</small>
               <strong>
                 {cost?.value != null && chargeRecord.energy > 0
-                  ? formatCurrency(cost.value / chargeRecord.energy, currency, formatLocale)
+                  ? formatCurrency(
+                      cost.value / chargeRecord.energy,
+                      currency,
+                      formatLocale,
+                    )
                   : '—'}
                 <em>{t('/度')}</em>
               </strong>
@@ -897,9 +829,7 @@ export function RecordDetailPane({
           }
           note={
             kind === 'drives'
-              ? t(
-                  '点击左侧行程卡片，在此处并排展示轨迹地图、能耗卡片与实时曲线。',
-                )
+              ? t('点击左侧行程卡片，在此处并排展示轨迹地图、能耗卡片与实时曲线。')
               : t('点击左侧充电卡片，在此处并排展示功率与电量变化曲线。')
           }
         />

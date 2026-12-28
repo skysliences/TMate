@@ -202,8 +202,8 @@ export const english: Record<string, string> = {
   '暂未部署数据源？': 'No data source yet?',
   '随时可连接你自己的服务，或退出演示模式':
     'Connect your own service or exit demo mode at any time',
-  '先用内置演示车辆完整体验概览、行程地图与电池统计':
-    'Explore the dashboard, trip maps, and battery stats with sample data',
+  '未连接时，点击导航标签即可查看演示数据':
+    'Tap any vehicle tab to explore sample data before connecting',
   退出演示: 'Exit demo',
   预览演示: 'Try demo',
   选择数据源连接方式: 'Choose a data source',

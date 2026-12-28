@@ -1,18 +1,80 @@
 apply plugin: 'com.android.application'
 
 def voltlogStore = System.getenv('VOLTLOG_KEYSTORE')
-def standalone = providers.gradleProperty('tmateDistribution').orNull == 'standalone'
+def distribution = providers.gradleProperty('tmateDistribution').getOrElse('play')
+def standalone = distribution == 'standalone'
+def amapTest = distribution == 'vivoAmap'
+def vivo = distribution == 'vivo' || amapTest
+def channelName = amapTest ? 'VivoAmapTest' : 'Vivo'
+def policyDir = layout.buildDirectory.dir("generated/${distribution}Policy")
+if (vivo) {
+    def policy = file("src/${distribution}/PRIVACY.md")
+    def template = file('src/vivo/policy-template.html')
+    def translations = fileTree("src/${distribution}/assets/privacy") { include '*.txt' }
+    def webDir = file("../../outputs/${distribution}-privacy-web")
+    def exportPolicy = tasks.register("export${channelName}Policy") {
+        inputs.files(policy, template, translations)
+        outputs.dir(webDir)
+        outputs.dir(policyDir)
+        outputs.file(file("../../outputs/TMate-${channelName}-Privacy.txt"))
+        outputs.file(file("../../outputs/TMate-${channelName}-Privacy.html"))
+        doLast {
+            def body = policy.getText('UTF-8').replaceAll('(?m)^#{1,2} ', '').replace('\r\n', '\n').trim()
+            def dir = policyDir.get().asFile
+            dir.mkdirs()
+            new File(dir, 'privacy.txt').setText(body, 'UTF-8')
+            def out = file('../../outputs')
+            out.mkdirs()
+            new File(out, "TMate-${channelName}-Privacy.txt").setText(body, 'UTF-8')
+            // Share the first-launch text with the static site and offline settings pages.
+            def site = new File(dir, 'policy-web')
+            site.mkdirs()
+            webDir.mkdirs()
+            def layoutHtml = template.getText('UTF-8')
+            def policies = ['zh-CN': body]
+            translations.each { f -> policies[f.name - '.txt'] = f.getText('UTF-8').trim() }
+            policies.each { code, text ->
+                def filename = code == 'zh-CN' ? 'privacy.html' : "privacy-${code}.html"
+                def paragraphs = text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').split(/\r?\n\r?\n/)
+                def lines = ['  <header>', "    <h1>${paragraphs[0]}</h1>"]
+                paragraphs.drop(1).eachWithIndex { line, index ->
+                    def email = 'chinabugotech@gmail.com'
+                    def content = line.replace(email, "<a href=\"mailto:$email\">$email</a>")
+                    if (index < 3) {
+                        lines << "    <p class=\"meta\">$content</p>"
+                        if (index == 2) lines << '  </header>'
+                    } else {
+                        def tag = line ==~ /^(?:[一二三四五六七]、|[1-7]\. ).*/ ? 'h2' : 'p'
+                        lines << "  <$tag>$content</$tag>"
+                    }
+                }
+                def page = layoutHtml.replace('{{lang}}', code).replace('{{title}}', paragraphs[0])
+                    .replace('{{content}}', lines.join('\n'))
+                new File(site, filename).setText(page, 'UTF-8')
+                new File(webDir, filename).setText(page, 'UTF-8')
+                if (code == 'zh-CN') new File(out, "TMate-${channelName}-Privacy.html").setText(page, 'UTF-8')
+            }
+        }
+    }
+    tasks.named('preBuild').configure { dependsOn(exportPolicy) }
+}
 
 android {
     namespace = "dev.bugo.voltlog"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "dev.bugo.voltlog"
+        if (amapTest) {
+            applicationIdSuffix ".amaptest"
+            versionNameSuffix "-amap-test"
+        }
+        buildConfigField 'boolean', 'AMAP_TEST', amapTest.toString()
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 12
+        versionCode vivo ? (amapTest ? 13 : 14) : 12
         versionName "1.2.8"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField 'boolean', 'VIVO', vivo.toString()
         buildConfigField 'boolean', 'ENABLE_APK_UPDATES', standalone.toString()
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -26,6 +88,51 @@ android {
     if (standalone) {
         sourceSets.release.manifest.srcFile 'src/standalone/AndroidManifest.xml'
         sourceSets.debug.manifest.srcFile 'src/standalone/AndroidManifest.xml'
+    }
+    if (vivo) {
+        // Never merge a previous Capacitor sync's map-enabled public directory.
+        def web = file(amapTest ? '../../work/vivo-amap-web' : '../../work/vivo-web')
+        def assets = layout.buildDirectory.dir("generated/${distribution}Mobile")
+        def keyFile = providers.environmentVariable('TMATE_VIVO_AMAP_KEY_FILE')
+        def prepare = tasks.register('prepareVivoMobile', Sync) {
+            if (!amapTest) {
+                if (!keyFile.isPresent()) throw new GradleException('Set TMATE_VIVO_AMAP_KEY_FILE to the private Web Service key file')
+                inputs.file(file(keyFile.get()))
+            }
+            from('src/main/assets') { exclude 'public/**' }
+            from(web) { into 'public' }
+            into assets
+            doFirst {
+                if (!new File(web, 'index.html').text.contains('name="tmate-distribution" content="' + distribution + '"'))
+                    throw new GradleException('Missing web assets for ' + distribution)
+                fileTree(web).matching { include '**/*.js' }.each { js ->
+                    if (js.text =~ /tile\.openstreetmap\.org|basemaps\.cartocdn\.com|\/map\?focus|settings-panel-map/ ||
+                        (!amapTest && js.text =~ /restapi\.amap\.com|test-web-key|藏南全览|清除 Key|边界测试/))
+                        throw new GradleException("Map code in vivo assets: ${js.name}")
+                }
+            }
+            if (!amapTest) {
+                doLast {
+                    def key = file(keyFile.get()).getText('UTF-8').trim()
+                    if (!(key ==~ /[0-9a-f]{32}/)) throw new GradleException('Invalid AMap Web Service key')
+                    // Native client only. This is packaging, not secret storage.
+                    new File(assets.get().asFile, 'vivo-map.bin').bytes = key.decodeHex()
+                }
+            }
+        }
+        tasks.named('preBuild').configure { dependsOn(prepare) }
+        sourceSets.main.assets.setSrcDirs([assets])
+        sourceSets.main.java.srcDir 'src/vivo/java'
+        sourceSets.main.res.srcDir "src/${distribution}/res"
+        sourceSets.main.assets.srcDir "src/${distribution}/assets"
+        sourceSets.main.assets.srcDir policyDir
+        bundle.language.enableSplit = false
+        sourceSets.release.manifest.srcFile 'src/vivo/AndroidManifest.xml'
+        sourceSets.debug.manifest.srcFile 'src/vivo/AndroidManifest.xml'
+    }
+    if (amapTest) {
+        // The internal test package must never become a store release.
+        sourceSets.debug.res.srcDir 'src/vivoAmap/branding'
     }
     signingConfigs {
         if (voltlogStore) {
@@ -46,6 +153,12 @@ android {
     }
 }
 
+androidComponents {
+    if (amapTest) {
+        beforeVariants(selector().withBuildType('release')) { variant -> variant.enable = false }
+    }
+}
+
 repositories {
     flatDir{
         dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
@@ -53,6 +166,7 @@ repositories {
 }
 
 dependencies {
+    if (vivo) implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"

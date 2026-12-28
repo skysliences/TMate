@@ -1,0 +1,4 @@
+<resources>
+    <string translatable="false" name="app_name">TMate 高德测试</string>
+    <string translatable="false" name="title_activity_main">TMate 高德测试</string>
+</resources>

@@ -1141,7 +1141,7 @@ h2 {
 .settings-top-tabs {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--settings-tab-count, 4), minmax(0, 1fr));
   align-items: center;
   padding: 5px;
   border-radius: 999px;
@@ -1162,7 +1162,7 @@ h2 {
   top: 5px;
   bottom: 5px;
   left: 5px;
-  width: calc((100% - 10px) / 4);
+  width: calc((100% - 10px) / var(--settings-tab-count, 4));
   border-radius: 999px;
   background: linear-gradient(
     180deg,
@@ -1762,6 +1762,16 @@ h2 {
     inset 0 1px 0 #ffffff;
   -webkit-backdrop-filter: blur(32px) saturate(1.4);
   backdrop-filter: blur(32px) saturate(1.4);
+}
+/* Avoid compositing the full-screen sheet over moving cards in a mobile WebView. */
+html[data-distribution] [data-slot='sheet-overlay'],
+html[data-distribution] .record-sheet {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: none;
+}
+html[data-distribution] .record-sheet {
+  background: var(--background);
 }
 .record-sheet [data-slot='sheet-header'] {
   padding: 10px 18px 8px;

@@ -1,3 +1,4 @@
+import { nativeBuild, hasNativePrivacy } from './native-privacy.ts';
 import {
   Capacitor,
   registerPlugin,
@@ -91,7 +92,8 @@ export function getBundledAppInfo(): InstalledAppInfo {
   const platform = detectAppPlatform();
   return {
     version: platform === 'ios' ? IOS_APP_VERSION : APP_VERSION,
-    buildNumber: platform === 'ios' ? IOS_APP_BUILD_NUMBER : APP_BUILD_NUMBER,
+    buildNumber:
+      platform === 'ios' ? IOS_APP_BUILD_NUMBER : nativeBuild || APP_BUILD_NUMBER,
     platform,
   };
 }
@@ -104,6 +106,7 @@ export function getBundledAppInfo(): InstalledAppInfo {
 export function supportsInAppUpdateCheck(
   platform: AppPlatform = detectAppPlatform(),
 ): boolean {
+  if (hasNativePrivacy()) return false;
   if (platform === 'android' && isAndroidApp()) {
     return Capacitor.isPluginAvailable('AppUpdater');
   }

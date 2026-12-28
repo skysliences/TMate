@@ -209,14 +209,12 @@ export function buildOsmMapFrame(
 }
 
 // Compute GCJ-02 aligned frame for AMap staticmap (scale=1 uses 512 * 2^zoom world pixels).
-export function buildAmapStaticFrame(
+export function buildAmapGeometry(
   points: readonly unknown[],
-  amapKey: string,
   focus: 'route' | 'start' | 'end' = 'route',
   zoomDelta = 0,
-): AmapStaticFrame | null {
-  const key = amapKey.trim();
-  if (!AMAP_KEY_RE.test(key)) return null;
+  viewport?: { center: GeoPoint; zoom: number },
+): Omit<AmapStaticFrame, 'imageUrl'> | null {
   const valid = points.map(toGcj02).filter((p): p is GeoPoint => p !== null);
   if (!valid.length) return null;
   const projected = valid.map(projectMercator);
@@ -238,7 +236,7 @@ export function buildAmapStaticFrame(
   );
   const zoom = Math.max(
     3,
-    Math.min(17, (focus === 'route' ? fit : 16) + zoomDelta),
+    Math.min(17, viewport?.zoom ?? (focus === 'route' ? fit : 16) + zoomDelta),
   );
   const target: [number, number] =
     focus === 'start'
@@ -246,7 +244,7 @@ export function buildAmapStaticFrame(
       : focus === 'end'
         ? projected[projected.length - 1]
         : [(minX + maxX) / 2, (minY + maxY) / 2];
-  const rawCenter = unprojectMercator(target);
+  const rawCenter = viewport?.center ?? unprojectMercator(target);
   const center: GeoPoint = {
     longitude: Number(rawCenter.longitude.toFixed(6)),
     latitude: Number(rawCenter.latitude.toFixed(6)),
@@ -258,6 +256,30 @@ export function buildAmapStaticFrame(
     Number((MAP_HEIGHT / 2 + (p[1] - origin[1]) * size).toFixed(2)),
   ]);
 
+  return {
+    center,
+    zoom,
+    width: MAP_WIDTH,
+    height: MAP_HEIGHT,
+    path: screen.map((p) => p.join(',')).join(' '),
+    start: screen[0],
+    end: screen[screen.length - 1],
+    pointCount: valid.length,
+  };
+}
+
+export function buildAmapStaticFrame(
+  points: readonly unknown[],
+  amapKey: string,
+  focus: 'route' | 'start' | 'end' = 'route',
+  zoomDelta = 0,
+  viewport?: { center: GeoPoint; zoom: number },
+): AmapStaticFrame | null {
+  const key = amapKey.trim();
+  if (!AMAP_KEY_RE.test(key)) return null;
+  const geometry = buildAmapGeometry(points, focus, zoomDelta, viewport);
+  if (!geometry) return null;
+  const { center, zoom } = geometry;
   const params = new URLSearchParams({
     location: `${center.longitude.toFixed(6)},${center.latitude.toFixed(6)}`,
     zoom: String(zoom),
@@ -268,14 +290,7 @@ export function buildAmapStaticFrame(
   });
 
   return {
-    center,
-    zoom,
-    width: MAP_WIDTH,
-    height: MAP_HEIGHT,
-    path: screen.map((p) => p.join(',')).join(' '),
-    start: screen[0],
-    end: screen[screen.length - 1],
-    pointCount: valid.length,
+    ...geometry,
     imageUrl: `https://restapi.amap.com/v3/staticmap?${params.toString()}`,
   };
 }
@@ -458,4 +473,14 @@ export async function reverseGeocodeAmap(
     clearTimeout(timer);
     signal?.removeEventListener('abort', abort);
   }
+}
+
+// Drag distances are expressed in the unscaled static image's pixels.
+export function panAmapCenter(center: GeoPoint, zoom: number, dx: number, dy: number) {
+  const [x, y] = projectMercator(center);
+  const size = AMAP_STATIC_WORLD_SIZE * 2 ** zoom;
+  return unprojectMercator([
+    Math.min(1, Math.max(0, x - dx / size)),
+    Math.min(1, Math.max(0, y - dy / size)),
+  ]);
 }
