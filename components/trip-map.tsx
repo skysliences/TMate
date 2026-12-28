@@ -1,11 +1,22 @@
 'use client';
+import { harmonyRoute, huaweiMapName } from '@/lib/harmony-map';
+import { useEffect } from 'react';
+import { harmonyNotify } from '@/lib/harmony-bridge';
+import { harmony } from '@/lib/harmony-distribution';
 import { useI18n } from '@/lib/i18n';
 import { translateDisplayError } from '@/lib/localized-errors';
 import {
+  formatAmapAddress,
   CloudMapUnavailableError,
   cloudMapUnavailableMessage,
 } from '@/lib/map-i18n';
-import { useId, useMemo, useRef, useState, type PointerEvent } from 'react';
+import {
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+} from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -22,8 +33,10 @@ import {
   MAP_HEIGHT,
   MAP_WIDTH,
   buildAmapStaticFrame,
+  buildAmapGeometry,
   buildOsmMapFrame,
   isValidAmapKey,
+  reverseGeocodeAmap,
   type MapProvider,
   type OsmStyle,
 } from '@/lib/map-client';
@@ -39,15 +52,7 @@ type ServerMapFrame = {
   pointCount: number;
 };
 
-export function TripMap({
-  connection,
-  carId,
-  driveId,
-  points,
-  mapProvider = 'osm',
-  osmStyle = 'voyager',
-  amapKey = '',
-}: {
+type TripBasemapProps = {
   connection: Connection | null;
   carId: number;
   driveId: number;
@@ -55,7 +60,77 @@ export function TripMap({
   mapProvider?: MapProvider;
   osmStyle?: OsmStyle;
   amapKey?: string;
-}) {
+};
+
+export function TripMap({
+  startLabel,
+  endLabel,
+  ...props
+}: TripBasemapProps & { startLabel: string; endLabel: string }) {
+  const { connection, carId, driveId, points, amapKey = '' } = props;
+  const { language, formatLocale, t } = useI18n();
+  const shouldEnrichEndpoints =
+    connectionMode(connection) === 'grafana' &&
+    isValidAmapKey(amapKey) &&
+    points.length >= 2;
+
+  const amapEndpointsQuery = useQuery({
+    queryKey: [
+      'amap-endpoints',
+      carId,
+      driveId,
+      amapKey,
+      points[0]?.latitude,
+      points[0]?.longitude,
+      points.at(-1)?.latitude,
+      points.at(-1)?.longitude,
+    ],
+    enabled: shouldEnrichEndpoints,
+    queryFn: async ({ signal }) => {
+      const startPt = points[0];
+      const endPt = points[points.length - 1];
+      const [startAddress, endAddress] = await Promise.all([
+        reverseGeocodeAmap(startPt, amapKey, signal),
+        reverseGeocodeAmap(endPt, amapKey, signal),
+      ]);
+      return { startAddress, endAddress };
+    },
+    staleTime: 3600000,
+    retry: false,
+  });
+
+  const startAddress = amapEndpointsQuery.data?.startAddress;
+  const endAddress = amapEndpointsQuery.data?.endAddress;
+
+  return (
+    <>
+      {(startAddress || endAddress) && (
+        <p className="detail-amap-route">
+          {t('高德道路：')}{' '}
+          {startAddress
+            ? formatAmapAddress(startAddress, language, formatLocale)
+            : startLabel}
+          <span> → </span>
+          {endAddress
+            ? formatAmapAddress(endAddress, language, formatLocale)
+            : endLabel}
+        </p>
+      )}
+
+      <TripBasemap {...props} />
+    </>
+  );
+}
+
+function TripBasemap({
+  connection,
+  carId,
+  driveId,
+  points,
+  mapProvider = 'osm',
+  osmStyle = 'voyager',
+  amapKey = '',
+}: TripBasemapProps) {
   const { language, t } = useI18n();
   const clipId = useId();
   const canvasRef = useRef<HTMLDivElement | null>(null);
@@ -71,7 +146,7 @@ export function TripMap({
   const [zoomDelta, setZoomDelta] = useState(0);
   const [pan, setPan] = useState({ dx: 0, dy: 0 });
   const [dragging, setDragging] = useState(false);
-  const [fallbackToOsm, setFallbackToOsm] = useState(false);
+  const [fallbackToDefault, setFallbackToDefault] = useState(false);
   const [failedTiles, setFailedTiles] = useState<Record<string, boolean>>({});
   const [amapImageFailed, setAmapImageFailed] = useState(false);
 
@@ -84,17 +159,18 @@ export function TripMap({
   // 1) Connected to tmate.cloud -> always use server-amap backed by the cloud server's configured AMap key.
   // 2) If user explicitly chose AMap and provided their own key -> client-side AMap staticmap.
   // 3) If user explicitly chose AMap without local key and connected to server/SaaS -> server /map endpoint.
-  // 4) Default -> open-source raster tile map (zero config, WGS-84, pan + zoom).
-  const activeEngine: 'osm' | 'client-amap' | 'server-amap' =
-    !fallbackToOsm && (usingTmateCloud || mapProvider === 'amap')
+  // 4) Default -> native Huawei Map Kit on HarmonyOS, open tiles elsewhere.
+  const defaultEngine = harmony ? 'huawei' : 'osm';
+  const activeEngine =
+    !fallbackToDefault && (usingTmateCloud || mapProvider === 'amap')
       ? usingTmateCloud
         ? 'server-amap'
         : hasUserAmap
           ? 'client-amap'
           : canUseServerMap
             ? 'server-amap'
-            : 'osm'
-      : 'osm';
+            : defaultEngine
+      : defaultEngine;
 
   const serverQuery = useQuery({
     queryKey: [
@@ -120,7 +196,7 @@ export function TripMap({
 
   const osmFrame = useMemo(
     () =>
-      activeEngine === 'osm'
+      !harmony && activeEngine === 'osm'
         ? buildOsmMapFrame(points, focus, zoomDelta, osmStyle, pan)
         : null,
     [activeEngine, points, focus, zoomDelta, osmStyle, pan],
@@ -186,6 +262,28 @@ export function TripMap({
   const minDelta = activeEngine === 'osm' ? -5 : -2;
   const busy = activeEngine === 'server-amap' && serverQuery.isFetching;
 
+  if (activeEngine === 'huawei') {
+    return (
+      <HarmonyTripMap
+        points={points}
+        needsKey={
+          mapProvider === 'amap' &&
+          !fallbackToDefault &&
+          !hasUserAmap &&
+          !canUseServerMap
+        }
+        onAmap={
+          fallbackToDefault
+            ? () => {
+                setFallbackToDefault(false);
+                setAmapImageFailed(false);
+                if (usingTmateCloud || !hasUserAmap) void serverQuery.refetch();
+              }
+            : undefined
+        }
+      />
+    );
+  }
   const isAmap = activeEngine !== 'osm';
   const badgeText =
     activeEngine === 'osm'
@@ -281,10 +379,10 @@ export function TripMap({
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => setFallbackToOsm(true)}
+                  onClick={() => setFallbackToDefault(true)}
                 >
                   {' '}
-                  {t('使用开源底图')}{' '}
+                  {harmony ? huaweiMapName(language) : t('使用开源底图')}{' '}
                 </Button>
               </div>
             </div>
@@ -331,10 +429,10 @@ export function TripMap({
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => setFallbackToOsm(true)}
+                  onClick={() => setFallbackToDefault(true)}
                 >
                   {' '}
-                  {t('改用开源底图')}{' '}
+                  {harmony ? huaweiMapName(language) : t('改用开源底图')}{' '}
                 </Button>
               </div>
             </div>
@@ -422,11 +520,11 @@ export function TripMap({
           {' '}
           {t('查看终点')}{' '}
         </Button>
-        {fallbackToOsm && (usingTmateCloud || mapProvider === 'amap') && (
+        {fallbackToDefault && (usingTmateCloud || mapProvider === 'amap') && (
           <Button
             variant="outline"
             onClick={() => {
-              setFallbackToOsm(false);
+              setFallbackToDefault(false);
               setAmapImageFailed(false);
             }}
           >
@@ -439,7 +537,7 @@ export function TripMap({
   );
 }
 
-function RouteSvgOverlay({
+export function RouteSvgOverlay({
   clipId,
   width,
   height,
@@ -502,5 +600,171 @@ function RouteSvgOverlay({
         />
       </g>
     </svg>
+  );
+}
+
+let mapSequence = 0;
+
+function HarmonyTripMap({
+  points,
+  onAmap,
+  needsKey,
+}: {
+  points: TrackPoint[];
+  onAmap?: () => void;
+  needsKey: boolean;
+}) {
+  const { language, t } = useI18n();
+  const canvas = useRef<HTMLDivElement>(null);
+  const id = useRef(0);
+  const clipId = useId();
+  const [failed, setFailed] = useState(false);
+  const route = useMemo(() => harmonyRoute(points), [points]);
+  const preview = useMemo(() => buildAmapGeometry(route), [route]);
+  const title = huaweiMapName(language);
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el || !route.length || failed) return;
+    if (!window.tmateHarmony) {
+      const timer = window.setTimeout(() => setFailed(true), 0);
+      return () => window.clearTimeout(timer);
+    }
+    const mapId = ++mapSequence;
+    id.current = mapId;
+    const fail = (e: Event) => {
+      if ((e as CustomEvent<number>).detail === mapId) setFailed(true);
+    };
+    window.addEventListener('tmate:map-error', fail);
+    harmonyNotify('mapOpen', { mapId, points: route });
+
+    // CSS pixels in ArkWeb and ArkUI vp can differ. Track the sheet animation,
+    // layout shifts and scroll without re-sending the route or resetting zoom.
+    let frame = 0;
+    let last = '';
+    function layout() {
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const scale = window.devicePixelRatio;
+      const rect =
+        r.bottom > 0 && r.top < innerHeight && r.width && r.height
+          ? {
+              x: Math.round(r.left * scale),
+              y: Math.round(r.top * scale),
+              width: Math.round(r.width * scale),
+              height: Math.round(r.height * scale),
+            }
+          : null;
+      const key = JSON.stringify(rect);
+      if (key !== last) {
+        harmonyNotify('mapRect', { mapId, rect });
+        last = key;
+      }
+    }
+    function schedule() {
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          layout();
+        });
+    }
+    const observer = new ResizeObserver(schedule);
+    observer.observe(el);
+    const sheet = el.closest('.sheet-body');
+    if (sheet) observer.observe(sheet);
+    window.addEventListener('scroll', schedule, true);
+    window.addEventListener('resize', schedule);
+    window.addEventListener('transitionend', schedule, true);
+    window.addEventListener('animationend', schedule, true);
+    layout();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule, true);
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('transitionend', schedule, true);
+      window.removeEventListener('animationend', schedule, true);
+      window.removeEventListener('tmate:map-error', fail);
+      harmonyNotify('mapClose', { mapId });
+    };
+  }, [route, failed]);
+  const view = (command: string) =>
+    harmonyNotify('mapView', { mapId: id.current, command });
+  if (!preview) return null;
+  return (
+    <section className="trip-map" aria-label={title}>
+      <div className="trip-map-toolbar">
+        <h3 className="detail-module-title">
+          {t('行程地图')} <span className="detail-module-badge">{title}</span>
+        </h3>
+        {!failed && (
+          <div>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={t('缩小地图')}
+              onClick={() => view('minus')}
+            >
+              <Minus size={17} />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={t('放大地图')}
+              onClick={() => view('plus')}
+            >
+              <Plus size={17} />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={t('显示完整行程')}
+              onClick={() => view('route')}
+            >
+              <RotateCcw size={17} />
+            </Button>
+          </div>
+        )}
+      </div>
+      <div className="trip-map-canvas" ref={canvas}>
+        <RouteSvgOverlay
+          clipId={clipId}
+          width={preview.width}
+          height={preview.height}
+          clipBottom={0}
+          path={preview.path}
+          start={preview.start}
+          end={preview.end}
+        />
+      </div>
+      {needsKey && (
+        <p className="field-help">
+          {t('仅存本机 · 需高德「Web 服务」类型 Key')}
+        </p>
+      )}
+      {failed && (
+        <output className="field-help">{t('地图暂时加载失败，请重试')}</output>
+      )}
+      <div className="trip-map-locations">
+        {failed ? (
+          <Button variant="outline" onClick={() => setFailed(false)}>
+            {t('重试')}
+          </Button>
+        ) : (
+          <>
+            <Button variant="outline" onClick={() => view('start')}>
+              {t('查看起点')}
+            </Button>
+            <Button variant="outline" onClick={() => view('end')}>
+              {t('查看终点')}
+            </Button>
+          </>
+        )}
+        {onAmap && (
+          <Button variant="outline" onClick={onAmap}>
+            {t('切回高德')}
+          </Button>
+        )}
+      </div>
+    </section>
   );
 }

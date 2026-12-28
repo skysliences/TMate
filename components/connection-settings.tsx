@@ -1,4 +1,6 @@
 'use client';
+import { harmony, harmonyHttpsMessage } from '@/lib/harmony-distribution';
+import { huaweiMapName } from '@/lib/harmony-map';
 import { useI18n } from '@/lib/i18n';
 import { useState, type CSSProperties, type SubmitEvent } from 'react';
 import {
@@ -16,6 +18,11 @@ import {
   SlidersHorizontal,
   Smartphone,
 } from 'lucide-react';
+import {
+  allowVehicleAccess,
+  hasNativePrivacy,
+  showNativePolicy,
+} from '@/lib/native-privacy';
 import { PrivacyPolicyDialog } from './privacy-policy-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -113,7 +120,7 @@ export function ConnectionSettings({
   electricityPrice: string;
   onElectricityPrice: (v: string) => boolean;
   mapProvider: MapProvider;
-  onMapProvider: (v: MapProvider) => void;
+  onMapProvider: (v: MapProvider) => boolean;
   osmStyle: OsmStyle;
   onOsmStyle: (v: OsmStyle) => void;
   amapKey: string;
@@ -180,7 +187,9 @@ export function ConnectionSettings({
   const [grafanaDsUid, setGrafanaDsUid] = useState(
     connection?.grafana?.datasource?.uid ?? '',
   );
-  const [rememberGrafana, setRememberGrafana] = useState(nativeApp);
+  const [rememberGrafana, setRememberGrafana] = useState(
+    nativeApp && !hasNativePrivacy(),
+  );
 
   // Multi-tenant SaaS form state
   const defaultSaasUrl = SAAS_API_URL || DEFAULT_SAAS_URL;
@@ -201,7 +210,9 @@ export function ConnectionSettings({
   );
   const [saasPassword, setSaasPassword] = useState('');
   const [saasToken, setSaasToken] = useState('');
-  const [rememberSaas, setRememberSaas] = useState(nativeApp);
+  const [rememberSaas, setRememberSaas] = useState(
+    nativeApp && !hasNativePrivacy(),
+  );
 
   // Legacy self-hosted TMate server form state
   const [savedBase, saveBase] = useDevicePreference('voltlog-service', '');
@@ -230,7 +241,8 @@ export function ConnectionSettings({
   let displayedPrice = electricityPrice;
   try {
     const storedPrice = parseElectricityPrice(electricityPrice);
-    displayedPrice = storedPrice === null ? '' : priceFormatter.format(storedPrice);
+    displayedPrice =
+      storedPrice === null ? '' : priceFormatter.format(storedPrice);
   } catch {
     // Keep an invalid stored value editable until the user replaces it.
   }
@@ -260,22 +272,24 @@ export function ConnectionSettings({
     }
   }
 
-  function saveAmap(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function saveAmap(value: string) {
     setAmapNote('');
     setAmapError('');
     try {
-      const normalized = normalizeAmapKey(amapDraft ?? amapKey);
-      if (!onAmapKey(normalized))
+      const normalized = normalizeAmapKey(value);
+      // Only server and SaaS connections can supply an AMap key remotely.
+      const keepServerMap =
+        mapProvider === 'amap' && (currentMode === 'server' || currentMode === 'saas');
+      const next = normalized || keepServerMap ? 'amap' : 'osm';
+      if (!onAmapKey(normalized) || (next !== mapProvider && !onMapProvider(next)))
         throw new Error('当前设备禁止保存本地设置，请允许站点存储后重试');
       setAmapDraft(null);
       if (normalized) {
-        onMapProvider('amap');
         setAmapNote('已保存高德 Web Key 并切换为高德地图（仅保存于当前设备）');
+      } else if (keepServerMap) {
+        setAmapNote('高德地图');
       } else {
-        if (mapProvider === 'amap' && currentMode === 'grafana')
-          onMapProvider('osm');
-        setAmapNote('已清除本地高德 Key，地图使用开源底图');
+        setAmapNote(harmony ? huaweiMapName(language) : '已清除本地高德 Key，地图使用开源底图');
       }
     } catch (err) {
       setAmapError(err instanceof Error ? err.message : '高德 Key 格式无效');
@@ -307,6 +321,7 @@ export function ConnectionSettings({
         auth = { type: 'none' };
       }
 
+      if (!(await allowVehicleAccess(language))) return;
       const datasource = await discoverGrafanaDatasource(
         { base: normalizedBase, auth },
         controller.signal,
@@ -348,6 +363,7 @@ export function ConnectionSettings({
     const timer = setTimeout(() => controller.abort(), 25000);
     try {
       const normalizedBase = resolveSaasBase(saasUrl, defaultSaasUrl);
+      if (!(await allowVehicleAccess(language))) return;
       let accessToken = '';
       let account: Connection['account'];
       if (saasAuthMode === 'password') {
@@ -411,6 +427,7 @@ export function ConnectionSettings({
       };
       if (c.key.length < 32)
         throw new Error('请输入至少 32 位的数据服务访问密钥');
+      if (!(await allowVehicleAccess(language))) return;
       if (pairingEnabled && c.base === window.location.origin) {
         await deviceSession('POST', c.key);
         c = cookieConnection();
@@ -462,7 +479,7 @@ export function ConnectionSettings({
     { id: 'display', label: t('显示'), icon: SlidersHorizontal },
     {
       id: 'version',
-      label: allowUpdateCheck ? t('版本') : t('关于'),
+      label: allowUpdateCheck || hasNativePrivacy() ? t('版本') : t('关于'),
       icon: Smartphone,
       badge: allowUpdateCheck && Boolean(updateResult?.hasUpdate),
     },
@@ -545,7 +562,7 @@ export function ConnectionSettings({
                     <span>
                       {demoPreview
                         ? t('随时可连接你自己的服务，或退出演示模式')
-                        : t('先用内置演示车辆完整体验概览、行程地图与电池统计')}
+                        : t('未连接时，点击导航标签即可查看演示数据')}
                     </span>
                   </div>
                   {demoPreview && onExitDemo ? (
@@ -620,9 +637,9 @@ export function ConnectionSettings({
                     onChange={(e) => setGrafanaUrlDraft(e.target.value)}
                     autoComplete="url"
                   />
-                  {grafanaUrl.startsWith('http://') ? (
+                  {/^http:/i.test(grafanaUrl.trim()) ? (
                     <p className="field-help">
-                      {t('明文 HTTP 仅建议局域网使用')}
+                      {t(harmony ? harmonyHttpsMessage : '明文 HTTP 仅建议局域网使用')}
                     </p>
                   ) : !nativeApp ? (
                     <p className="field-help">
@@ -776,6 +793,9 @@ export function ConnectionSettings({
                     autoComplete="url"
                   />
 
+                  {harmony && /^http:/i.test(saasUrl.trim()) && (
+                    <p className="field-help">{t(harmonyHttpsMessage)}</p>
+                  )}
                   <fieldset className="auth-fieldset">
                     <legend>{t('登录方式')}</legend>
                     <div className="auth-pills">
@@ -911,9 +931,9 @@ export function ConnectionSettings({
                       onChange={(e) => setBase(e.target.value)}
                       autoComplete="url"
                     />
-                    {base.startsWith('http://') && (
+                    {/^http:/i.test(base.trim()) && (
                       <p className="field-help">
-                        {t('明文 HTTP 仅限局域网，外网请用 HTTPS')}
+                        {t(harmony ? harmonyHttpsMessage : '明文 HTTP 仅限局域网，外网请用 HTTPS')}
                       </p>
                     )}
                     <label htmlFor="service-key">
@@ -1015,15 +1035,17 @@ export function ConnectionSettings({
                     <span>{t('行程底图')}</span>
                     <Select
                       value={mapProvider}
-                      onValueChange={(v) =>
-                        v && onMapProvider(v === 'amap' ? 'amap' : 'osm')
-                      }
+                      onValueChange={(v) => {
+                        if (!v) return;
+                        setAmapNote('');
+                        onMapProvider(v === 'amap' ? 'amap' : 'osm');
+                      }}
                     >
                       <SelectTrigger aria-label={t('行程底图来源')}>
                         <SelectValue>
                           {mapProvider === 'amap'
                             ? t('高德地图')
-                            : t('开源底图')}
+                            : harmony ? huaweiMapName(language) : t('开源底图')}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent
@@ -1032,7 +1054,7 @@ export function ConnectionSettings({
                         alignItemWithTrigger={false}
                       >
                         <SelectItem value="osm">
-                          {t('开源底图（免 Key）')}
+                          {harmony ? huaweiMapName(language) : t('开源底图（免 Key）')}
                         </SelectItem>
                         <SelectItem value="amap">
                           {t('高德地图（中文）')}
@@ -1040,7 +1062,7 @@ export function ConnectionSettings({
                       </SelectContent>
                     </Select>
                   </div>
-                  {mapProvider === 'osm' && (
+                  {!harmony && mapProvider === 'osm' && (
                     <div className="settings-label map-select-row">
                       <span>{t('底图风格')}</span>
                       <Select
@@ -1069,7 +1091,13 @@ export function ConnectionSettings({
                       </Select>
                     </div>
                   )}
-                  <form className="connect-form" onSubmit={saveAmap}>
+                  <form
+                    className="connect-form"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      saveAmap(amapDraft ?? amapKey);
+                    }}
+                  >
                     <label htmlFor="amap-web-key">
                       <MapPin size={14} className="inline-icon" />{' '}
                       {t('高德 Web 服务 Key（选填）')}{' '}
@@ -1099,13 +1127,7 @@ export function ConnectionSettings({
                         <Button
                           type="button"
                           variant="outline"
-                          onClick={() => {
-                            onAmapKey('');
-                            setAmapDraft('');
-                            if (currentMode === 'grafana') onMapProvider('osm');
-                            setAmapError('');
-                            setAmapNote('已清除并切回开源底图');
-                          }}
+                          onClick={() => saveAmap('')}
                         >
                           {' '}
                           {t('清除')}{' '}
@@ -1223,7 +1245,9 @@ export function ConnectionSettings({
                       ? 'Android'
                       : appInfo?.platform === 'ios'
                         ? 'iOS'
-                        : t('网页预览')}
+                        : harmony
+                          ? 'HarmonyOS'
+                          : t('网页预览')}
                   </p>
                 </div>
                 {allowUpdateCheck && onCheckUpdate && (
@@ -1368,19 +1392,24 @@ export function ConnectionSettings({
                 <button
                   type="button"
                   className="settings-legal-button"
-                  onClick={() => setPrivacyOpen(true)}
+                  onClick={() => {
+                    if (hasNativePrivacy()) void showNativePolicy(language);
+                    else setPrivacyOpen(true);
+                  }}
                 >
                   <FileText size={14} />
                   <span>{t('隐私政策与数据说明')}</span>
                 </button>
-                <a
-                  href="https://github.com/teslamate-org/teslamate"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {' '}
-                  {t('TeslaMate 开源项目 ↗')}{' '}
-                </a>
+                {!harmony && (
+                  <a
+                    href="https://github.com/teslamate-org/teslamate"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {' '}
+                    {t('TeslaMate 开源项目 ↗')}{' '}
+                  </a>
+                )}
               </div>
 
               <p className="settings-disclaimer">
@@ -1396,10 +1425,12 @@ export function ConnectionSettings({
           </div>
         )}
       </div>
-      <PrivacyPolicyDialog
-        open={privacyOpen}
-        onClose={() => setPrivacyOpen(false)}
-      />
+      {!hasNativePrivacy() && (
+        <PrivacyPolicyDialog
+          open={privacyOpen}
+          onClose={() => setPrivacyOpen(false)}
+        />
+      )}
     </div>
   );
 }

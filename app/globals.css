@@ -1763,6 +1763,16 @@ h2 {
   -webkit-backdrop-filter: blur(32px) saturate(1.4);
   backdrop-filter: blur(32px) saturate(1.4);
 }
+/* Avoid compositing the full-screen sheet over moving cards in a mobile WebView. */
+html[data-distribution] [data-slot='sheet-overlay'],
+html[data-distribution] .record-sheet {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: none;
+}
+html[data-distribution] .record-sheet {
+  background: var(--background);
+}
 .record-sheet [data-slot='sheet-header'] {
   padding: 10px 18px 8px;
 }
@@ -4244,6 +4254,7 @@ h2 {
    horizontal compression or web bottom-bar clearance. */
 .app-shell[data-native-tab-bar='true'] .app-header {
   display: flex;
+  gap: 8px;
   justify-content: space-between;
   align-items: center;
   width: 100%;
@@ -4355,7 +4366,20 @@ html[data-half-folded='true'] .record-sheet {
 }
 
 /* Native iOS header settings button (pairs with 5-tab UITabBar) */
+.app-shell[data-native-tab-bar='true'] .header-right,
+.app-shell[data-native-tab-bar='true'] .header-right > :is(.demo-pill, .connected-pill) {
+  min-width: 0;
+}
+.app-shell[data-native-tab-bar='true'] .header-status-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.header-right > :is(.demo-pill, .connected-pill) > svg {
+  flex-shrink: 0;
+}
 .header-settings-btn {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;

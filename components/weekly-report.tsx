@@ -1,4 +1,5 @@
 'use client';
+import { harmony } from '@/lib/harmony-distribution';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -97,7 +98,7 @@ function VehicleStudioPhoto({ model }: { model: string }) {
     /* oxlint-disable-next-line next/no-img-element -- Pre-optimized static WebP bundled for Capacitor native and web builds without a Next image optimizer. */
     <img
       className="weekly-car-photo"
-      src={art.src}
+      src={harmony ? '.' + art.src : art.src}
       alt={art.label}
       width={720}
       height={410}
@@ -715,7 +716,9 @@ export function WeeklyReportView({
                 <Flame size={16} />
                 {t('本周之最')}
               </h3>
-              <span className="weekly-card-badge">{t('点击查看轨迹')}</span>
+              <span className="weekly-card-badge">
+                {t('点击查看轨迹')}
+              </span>
             </div>
             <div className="weekly-highlights-list">
               {highlights.map((item) => {

@@ -5,6 +5,8 @@ import {
   type HttpResponse,
 } from '@capacitor/core';
 
+import { harmony, harmonyHttpsMessage } from './harmony-distribution.ts';
+import { harmonyRequest } from './harmony-bridge.ts';
 import mobileConfig from '../mobile.config.json' with { type: 'json' };
 
 type MobileConfigShape = {
@@ -18,7 +20,7 @@ export const ANDROID_NAS_ORIGIN = typedConfig.androidHttpOrigin;
 export const DEFAULT_SERVER_URL = typedConfig.defaultServerUrl;
 export const SAAS_API_URL = typedConfig.saasApiUrl || 'https://tmate.cloud';
 
-export const isNativeApp = () => Capacitor.isNativePlatform();
+export const isNativeApp = () => harmony || Capacitor.isNativePlatform();
 export const isAndroidApp = () =>
   Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 export const isIosApp = () =>
@@ -106,12 +108,16 @@ export async function nativeHttpRequest(
   signal: AbortSignal,
   request: (httpOptions: HttpOptions) => Promise<HttpResponse> = (
     httpOptions,
-  ) => CapacitorHttp.request(httpOptions),
+  ) =>
+    harmony
+      ? harmonyRequest(httpOptions, signal)
+      : CapacitorHttp.request(httpOptions),
   allowedHttpOrigin = ANDROID_NAS_ORIGIN,
 ): Promise<Response> {
   const target = new URL(options.url);
   if (target.username || target.password || target.hash)
     throw new Error('请求地址不能包含凭据或锚点');
+  if (harmony && target.protocol !== 'https:') throw new Error(harmonyHttpsMessage);
   const httpAllowed =
     target.protocol === 'https:' ||
     (target.protocol === 'http:' &&
@@ -163,10 +169,13 @@ export async function nativeHttpRequest(
         : result.data == null
           ? ''
           : JSON.stringify(result.data);
-    return new Response(serialized, {
-      status: result.status,
-      headers: { 'Content-Type': contentType },
-    });
+    return new Response(
+      [204, 205, 304].includes(result.status) ? null : serialized,
+      {
+        status: result.status,
+        headers: { 'Content-Type': contentType },
+      },
+    );
   } catch (error) {
     if (signal.aborted) throw error;
     if (

@@ -2,6 +2,8 @@
 // (Grafana direct mode or TMate SaaS token). Users explicitly opt in to save
 // credentials on their device and can clear them at any time by disconnecting.
 
+import { harmony } from './harmony-distribution.ts';
+import { harmonyCredentials } from './harmony-bridge.ts';
 import type { Connection } from './api.ts';
 import type { GrafanaAuth, GrafanaDatasourceInfo } from './grafana.ts';
 import type { SaasAccount } from './saas.ts';
@@ -39,7 +41,9 @@ function isValidGrafanaAuth(value: unknown): value is GrafanaAuth {
 export function loadSavedConnection(): Connection | null {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = harmony
+      ? harmonyCredentials('read')
+      : window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     if (
@@ -113,6 +117,8 @@ export function saveConnectionToDevice(connection: Connection): boolean {
   }
   if (!payload) return false;
   try {
+    if (harmony)
+      return harmonyCredentials('write', JSON.stringify(payload)) === 'ok';
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     return true;
   } catch {
@@ -123,6 +129,7 @@ export function saveConnectionToDevice(connection: Connection): boolean {
 export function clearSavedConnection(): void {
   if (typeof window === 'undefined') return;
   try {
+    if (harmony) harmonyCredentials('remove');
     window.localStorage.removeItem(STORAGE_KEY);
   } catch {
     // Ignore storage failures.

@@ -27,6 +27,8 @@
     "hooks/use-mobile.ts",
     "www/**",
     "android/**",
+    "harmony/**",
+    "work/**",
     "ios/**",
     ".next/**",
     ".vinext/**",
