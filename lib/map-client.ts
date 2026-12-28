@@ -474,3 +474,13 @@ export async function reverseGeocodeAmap(
     signal?.removeEventListener('abort', abort);
   }
 }
+
+// Drag distances are expressed in the unscaled static image's pixels.
+export function panAmapCenter(center: GeoPoint, zoom: number, dx: number, dy: number) {
+  const [x, y] = projectMercator(center);
+  const size = AMAP_STATIC_WORLD_SIZE * 2 ** zoom;
+  return unprojectMercator([
+    Math.min(1, Math.max(0, x - dx / size)),
+    Math.min(1, Math.max(0, y - dy / size)),
+  ]);
+}

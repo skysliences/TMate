@@ -23,6 +23,7 @@ import {
 } from '@/lib/native-privacy';
 import { PrivacyPolicyDialog } from './privacy-policy-dialog';
 import { Button } from '@/components/ui/button';
+import { customMapsDisabled } from '@/lib/distribution';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -208,7 +209,9 @@ export function ConnectionSettings({
   );
   const [saasPassword, setSaasPassword] = useState('');
   const [saasToken, setSaasToken] = useState('');
-  const [rememberSaas, setRememberSaas] = useState(nativeApp && !hasNativePrivacy());
+  const [rememberSaas, setRememberSaas] = useState(
+    nativeApp && !hasNativePrivacy(),
+  );
 
   // Legacy self-hosted TMate server form state
   const [savedBase, saveBase] = useDevicePreference('voltlog-service', '');
@@ -468,7 +471,9 @@ export function ConnectionSettings({
 
   const settingsTabs = [
     { id: 'source', label: t('数据源'), icon: Cable },
-    { id: 'map', label: t('地图'), icon: MapPin },
+    ...(customMapsDisabled
+      ? []
+      : [{ id: 'map' as const, label: t('地图'), icon: MapPin }]),
     { id: 'display', label: t('显示'), icon: SlidersHorizontal },
     {
       id: 'version',
@@ -491,6 +496,7 @@ export function ConnectionSettings({
         style={
           {
             '--settings-tab-index': activeSettingsIndex,
+            '--settings-tab-count': settingsTabs.length,
           } as CSSProperties
         }
       >
@@ -991,7 +997,7 @@ export function ConnectionSettings({
           </div>
         )}
 
-        {settingsTab === 'map' && (
+        {!customMapsDisabled && settingsTab === 'map' && (
           <div
             id="settings-panel-map"
             role="tabpanel"

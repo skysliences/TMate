@@ -1,0 +1,55 @@
+Privacybeleid van TMate
+
+Beheerder: 贵州不够科技有限公司
+
+Contact: chinabugotech@gmail.com
+
+Bijgewerkt en geldig vanaf 23 december 2026
+
+Dit beleid geldt voor de Android-app TMate van 贵州不够科技有限公司 via vivo. De app toont alleen TeslaMate-gegevens, kan geen voertuig op afstand bedienen en heeft geen officiële band met of toestemming of goedkeuring van Tesla, Inc.
+
+1. Eerste gebruik en keuzes
+
+Eerst toont de app alleen dit beleid en controleert lokaal uw toestemming. Vóór ‘Akkoord’ verzamelt de app geen persoonsgegevens, start geen webweergave, herstelt geen verbindingen en doet geen cloud-, kaart- of updateverzoeken. ‘Weigeren’ sluit de app zonder toestemming vast te leggen.
+
+De offline demo vereist geen account. Voor verbinding vragen we apart toestemming voor de verwerking van locaties en routes. Bij weigering blijft de demo beschikbaar.
+
+2. Verbindingen en voertuigen
+
+Gebruik alleen toegestane bronnen met toestemming van voertuiggebruikers. Voor overzicht, ritten, laden en accustatistieken leest en vernieuwt TMate tijdens de verbinding voertuig-ID, naam, model, accuniveau, bereik, kilometerstand, bandenspanning, temperatuur, status, snelheid, verbruik, laadtijden en energie, locatie, rittijden, begin- en eindpunten en routes.
+
+Locaties en routes zijn gevoelige persoonsgegevens voor het tonen van vertrek- en aankomstpunten en ritgrafieken. Een lek kan uw woning, werk en routines onthullen. We gebruiken geen telefoonlocatie en vragen geen wachtwoorden of tokens van de fabrikant.
+
+Bij directe toegang ontvangt de opgegeven Grafana-server inloggegevens (gebruikersnaam en wachtwoord of token, tenzij anoniem), bron-ID en leesopdrachten. Eigen servers ontvangen de toegangssleutel en queryparameters. Directe toegang en demo sturen geen voertuiggegevens naar TMate Cloud.
+
+3. Optionele cloud
+
+Standaard is dit TMate Cloud (https://tmate.cloud). U kunt een compatibel adres invoeren. Voor verificatie ontvangt de dienst account of e-mail en wachtwoord of een token. Voor accountweergave en toegangsbeheer kan deze een token, e-mail, bijnaam, abonnement en tenant-ID terugsturen.
+
+Verzoeken bevatten token, voertuig-, rit- of laad-ID, periode en paginering. De dienst verwerkt toegestane gegevens en levert status, routes, laadgegevens en statistieken. TMate Cloud bewaart sessies en laatste gebruik per account voor toegangsbeheer. Bij afmelden wordt intrekking van het token gevraagd. Offline kan dit langer duren.
+
+4. Adressen en netwerk
+
+Bij het openen, verschuiven of zoomen van de ritkaart stuurt TMate het kaartmiddelpunt (mogelijk vertrek of bestemming), het zoomniveau en de afbeeldingsgrootte naar Amap (restapi.amap.com). De route wordt lokaal getekend. De demo gebruikt fictieve coördinaten. Uw dienst kan coördinaten van vertrek, aankomst of laden naar een adresdienst zoals Amap sturen.
+
+Ontvangers kunnen IP-adres, tijd en verzoekheaders zien.
+
+5. Opslag, bewaartermijnen en veiligheid
+
+Toestemming, taal, dienstadressen, stroomtarief en valuta staan lokaal. Bij onthouden bewaart het apparaat Grafana-inloggegevens en broninstellingen of cloudtoken en account voor automatisch opnieuw verbinden. Vermijd dit op gedeelde apparaten.
+
+Instellingen en verbindingen blijven tot wijziging, wissen of verwijdering van de app. Resultaten verschijnen tijdens gebruik. Diensten bewaren sessies en gegevens zolang nodig voor verificatie, opvragen en wettelijke verplichtingen en moeten ze daarna wissen of anonimiseren. Verbreken of verwijderen wist de brongeschiedenis niet.
+
+De vivo-versie gebruikt internet en HTTPS zonder automatische updatecontrole of toegang tot app-installatie, contacten, camera, microfoon of telefoonlocatie. Geen SDK’s voor reclame, gedragsanalyse of tracking tussen apps. Wij verkopen geen persoonsgegevens. We verhelpen incidenten snel en voldoen aan wettelijke informatie- en meldplichten.
+
+6. Inzage, correctie, verwijdering en intrekking
+
+Lees het beleid of trek toestemming in en sluit af via Instellingen → Versie → Privacy en gegevens. Bij de volgende start vragen we opnieuw toestemming. Eerdere verwerking blijft geldig. Verbreek of meld af onder Instellingen → Bron om verbindingen te wissen, of wis TMate-opslag via het systeem.
+
+Voor inzage, kopieën, correctie, verwijdering, accountsluiting, klachten of vragen mailt u 贵州不够科技有限公司 (chinabugotech@gmail.com). Vermeld verzoek en dienst zonder wachtwoorden, tokens of volledige routes. We controleren uw identiteit en handelen volgens de wet. Neem voor eigen of externe diensten ook contact op met de aanbieder.
+
+7. Minderjarigen en wijzigingen
+
+Voor bevoegde volwassenen, niet voor kinderen jonger dan 14 jaar. Voogden kunnen onbedoelde verwerking melden via bovenstaand adres.
+
+Bij wijziging van doelen, werkwijzen of gegevenstypen passen we dit beleid aan en informeren we u in de app. Waar nodig wachten we op nieuwe toestemming.

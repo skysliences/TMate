@@ -1,0 +1,11 @@
+<resources>
+    <string name="privacy_accept">同意</string>
+    <string name="privacy_decline">不同意</string>
+    <string name="privacy_close">關閉</string>
+    <string name="privacy_cancel">取消</string>
+    <string name="privacy_withdraw">撤回同意並退出</string>
+    <string name="privacy_confirm">撤回後將退出應用程式，下次使用時須重新同意。若要清除已儲存的連線，請先在資料來源設定中中斷連線。確定撤回嗎？</string>
+    <string name="privacy_error">無法讀取或儲存隱私權設定，請重新開啟 TMate。</string>
+    <string name="privacy_vehicle_title">車輛位置與行程軌跡</string>
+    <string name="privacy_vehicle_copy">為顯示車輛位置和行程，TMate 會讀取所連接服務中的位置、起訖點與軌跡。這些敏感資訊可能透露您的住處與出行習慣。\n\n查看行程時，TMate 會將地圖中心座標（可能是起訖點）、縮放層級與圖片尺寸傳送給高德地圖（restapi.amap.com）以取得底圖。移動或縮放會再次傳送。軌跡僅在本機疊加，示範使用模擬座標。所選服務可能將起訖點或充電地點座標傳送給高德等服務以查詢地址。\n\n您是否同意上述處理？不同意將取消連線，您仍可使用示範功能。</string>
+</resources>

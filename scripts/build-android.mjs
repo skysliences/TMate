@@ -1,4 +1,4 @@
-// Project-local toolchain and private signing material; never embed service keys.
+// Project-local toolchain and private signing material; keep signing credentials out of the APK.
 import {
   access,
   chmod,
@@ -8,10 +8,15 @@ import {
   copyFile,
 } from 'node:fs/promises';
 import { randomBytes, createHash } from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 
+const vivo = process.argv.includes('--vivo');
+const channel = vivo ? 'vivo' : 'standalone';
+const unsigned = vivo && process.argv.includes('--unsigned');
+if (unsigned && process.env.VOLTLOG_KEYSTORE)
+  throw new Error('Unset VOLTLOG_KEYSTORE for an unsigned handoff');
 const root = fileURLToPath(new URL('../', import.meta.url));
 const tools = join(root, 'work/android-toolchain');
 const signing = join(root, 'work/android-signing');
@@ -48,7 +53,7 @@ const projectStore = join(root, 'android/app/tmate.keystore');
 let selectedStore;
 if (env.VOLTLOG_KEYSTORE) {
   selectedStore = resolve(root, env.VOLTLOG_KEYSTORE);
-} else if (await exists(projectStore)) {
+} else if (!unsigned && await exists(projectStore)) {
   selectedStore = projectStore;
 }
 if (selectedStore) {
@@ -64,7 +69,9 @@ if (selectedStore) {
 
 await access(join(jdk, 'bin/java'));
 await access(join(env.ANDROID_HOME, 'platforms/android-36/android.jar'));
-if (!selectedStore) {
+if (vivo && !unsigned && !selectedStore)
+  throw new Error(channel + ' release requires the existing signing keystore');
+if (!selectedStore && !unsigned) {
   await mkdir(signing, { recursive: true, mode: 0o700 });
   await chmod(signing, 0o700);
   if (!(await exists(secretsFile))) {
@@ -117,53 +124,86 @@ await run(
     '--no-daemon',
     '--console=plain',
     '--max-workers=4',
-    '-PtmateDistribution=standalone',
+    '-PtmateDistribution=' + channel,
+    ...(vivo ? [':app:testReleaseUnitTest'] : []),
     'assembleRelease',
     'lintRelease',
   ],
   join(root, 'android'),
 );
-await run(
+if (!vivo) await run(
   process.env.TMATE_GRADLE || './gradlew',
   ['--no-daemon', '--console=plain', '--max-workers=4', '-PtmateDistribution=play', 'bundleRelease'],
   join(root, 'android'),
 );
 const { version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
-const filename = `TMate-${version}-android.apk`;
+const metadata = JSON.parse(await readFile(
+  join(root, 'android/app/build/outputs/apk/release/output-metadata.json'), 'utf8',
+)).elements[0];
+if (vivo && (metadata.versionName !== version || metadata.versionCode !== 14))
+  throw new Error('Unexpected vivo APK version');
+const filename = vivo
+  ? `TMate-${version}-${metadata.versionCode}-vivo-${unsigned ? 'unsigned' : 'release'}.apk`
+  : `TMate-${version}-android.apk`;
 const bundleFilename = `TMate-${version}-android.aab`;
 const output = join(root, 'outputs', filename);
 const bundleOutput = join(root, 'outputs', bundleFilename);
 await mkdir(join(root, 'outputs'), { recursive: true });
-await copyFile(
-  join(root, 'android/app/build/outputs/apk/release/app-release.apk'),
-  output,
-);
-await copyFile(
+const releaseApk = join(root, 'android/app/build/outputs/apk/release',
+  unsigned ? 'app-release-unsigned.apk' : 'app-release.apk');
+if (vivo) {
+  const policyFiles = ['en', 'zh-TW', 'es', 'pt', 'fr', 'de', 'it', 'ja', 'ko', 'id', 'vi', 'th', 'tr', 'pl', 'nl'];
+  for (const locale of ['zh-CN', ...policyFiles]) {
+    const chinese = locale === 'zh-CN';
+    const entry = chinese ? 'privacy.txt' : `privacy/${locale}.txt`;
+    const source = chinese
+      ? join(root, 'outputs/TMate-Vivo-Privacy.txt')
+      : join(root, 'android/app/src', channel, 'assets', entry);
+    const packed = execFileSync('unzip', ['-p', releaseApk, `assets/${entry}`]);
+    const filename = chinese ? 'privacy.html' : 'privacy-' + locale + '.html';
+    const web = await readFile(join(root, `outputs/${channel}-privacy-web`, filename));
+    const offline = execFileSync('unzip', ['-p', releaseApk, 'assets/policy-web/' + filename]);
+    const text = Array.from(
+      web.toString().matchAll(/<(h1|h2|p)(?: class="meta")?>(.*?)<\/\1>/g),
+      ([, , line]) => line.replace(/<[^>]+>/g, '').replaceAll('&gt;', '>').replaceAll('&lt;', '<').replaceAll('&amp;', '&'),
+    ).join('\n\n');
+    if (!web.equals(offline) || text !== packed.toString().trim().replaceAll('\r\n', '\n')) {
+      throw new Error(channel + ' web/first-launch policy mismatch: ' + locale);
+    }
+    if (!packed.length || !packed.equals(await readFile(source))) {
+      throw new Error(`Incorrect ${channel} privacy policy for ${locale}`);
+    }
+  }
+}
+await copyFile(releaseApk, output);
+if (!vivo) await copyFile(
   join(root, 'android/app/build/outputs/bundle/release/app-release.aab'),
   bundleOutput,
 );
-await run(join(env.ANDROID_HOME, 'build-tools/36.0.0/apksigner'), [
+if (!unsigned) await run(join(env.ANDROID_HOME, 'build-tools/36.0.0/apksigner'), [
   'verify',
   '--verbose',
   '--print-certs',
   output,
 ]);
 const bytes = await readFile(output);
-const bundleBytes = await readFile(bundleOutput);
 await writeFile(
   `${output}.sha256`,
   `${createHash('sha256').update(bytes).digest('hex')}  ${filename}\n`,
 );
-await writeFile(
-  `${bundleOutput}.sha256`,
-  `${createHash('sha256').update(bundleBytes).digest('hex')}  ${bundleFilename}\n`,
-);
 console.log(
-  `APK ready: ${output} (${(bytes.length / 1048576).toFixed(1)} MiB)`,
+  `${unsigned ? 'UNSIGNED - do not submit' : 'APK ready'}: ${output} (${(bytes.length / 1048576).toFixed(1)} MiB)`,
 );
-console.log(
-  `AAB ready: ${bundleOutput} (${(bundleBytes.length / 1048576).toFixed(1)} MiB)`,
-);
+if (!vivo) {
+  const bundleBytes = await readFile(bundleOutput);
+  await writeFile(
+    `${bundleOutput}.sha256`,
+    `${createHash('sha256').update(bundleBytes).digest('hex')}  ${bundleFilename}\n`,
+  );
+  console.log(
+    `AAB ready: ${bundleOutput} (${(bundleBytes.length / 1048576).toFixed(1)} MiB)`,
+  );
+}
 console.log(
   'Keep your Android signing keystore and credentials privately backed up for future app updates.',
 );

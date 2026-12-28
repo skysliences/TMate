@@ -1141,7 +1141,7 @@ h2 {
 .settings-top-tabs {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--settings-tab-count, 4), minmax(0, 1fr));
   align-items: center;
   padding: 5px;
   border-radius: 999px;
@@ -1162,7 +1162,7 @@ h2 {
   top: 5px;
   bottom: 5px;
   left: 5px;
-  width: calc((100% - 10px) / 4);
+  width: calc((100% - 10px) / var(--settings-tab-count, 4));
   border-radius: 999px;
   background: linear-gradient(
     180deg,

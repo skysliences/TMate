@@ -1,4 +1,5 @@
 'use client';
+import { vivo } from '@/lib/distribution';
 import { useI18n, useLocaleFormat } from '@/lib/i18n';
 import { translateDisplayError } from '@/lib/localized-errors';
 import { useState } from 'react';
@@ -27,6 +28,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { NoData } from './data-views';
+import { VivoTripMap } from './vivo-trip-map';
 import { TripMap } from './trip-map';
 import { BatteryChart } from './drive-telemetry';
 import { DetailHelp } from './detail-help';
@@ -252,6 +254,8 @@ function RecordDetailBody({
                 {t('重试')}{' '}
               </Button>
             </div>
+          ) : vivo ? (
+            <VivoTripMap key={`${carId}-${driveRecord.id}`} points={drivePoints} />
           ) : drivePoints.length > 0 ? (
             <TripMap
               key={`${carId}-${driveRecord.id}-${mapProvider}-${osmStyle}`}

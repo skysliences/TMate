@@ -1,0 +1,11 @@
+<resources>
+    <string name="privacy_accept">Zgadzam się</string>
+    <string name="privacy_decline">Odmawiam</string>
+    <string name="privacy_close">Zamknij</string>
+    <string name="privacy_cancel">Anuluj</string>
+    <string name="privacy_withdraw">Wycofaj zgodę</string>
+    <string name="privacy_confirm">Wycofanie zgody zamknie TMate. Przy kolejnym uruchomieniu zapytamy ponownie. Aby usunąć zapisane połączenia, najpierw rozłącz je w sekcji Źródło. Wycofać zgodę?</string>
+    <string name="privacy_error">Nie można odczytać lub zapisać ustawień prywatności. Otwórz TMate ponownie.</string>
+    <string name="privacy_vehicle_title">Lokalizacja i trasy pojazdu</string>
+    <string name="privacy_vehicle_copy">Aby pokazać przejazdy, TMate odczytuje z usługi położenie, początek, koniec i trasę. Te wrażliwe dane mogą ujawnić adres domu i zwyczaje.\n\nPodczas otwierania, przesuwania lub skalowania mapy przejazdu TMate wysyła do Amap (restapi.amap.com) środek mapy (może to być początek lub koniec trasy), poziom powiększenia i rozmiar obrazu. Trasa jest rysowana lokalnie. Demo używa symulowanych współrzędnych. Usługa może wysłać współrzędne początku, końca trasy lub ładowania do dostawcy takiego jak Amap w celu ustalenia adresu.\n\nCzy wyrażasz zgodę? Odmowa anuluje połączenie. Demo pozostanie dostępne.</string>
+</resources>

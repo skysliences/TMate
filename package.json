@@ -13,6 +13,8 @@
     "mobile:sync": "node scripts/configure-mobile.mjs && npm run build:web && cap sync",
     "mobile:android": "cap open android",
     "android:apk": "node scripts/configure-mobile.mjs && npm run build:web && cap sync android && node scripts/build-android.mjs",
+    "android:vivo": "node scripts/configure-mobile.mjs && npm run build:web && cap sync android && vite build --config vite.vivo.config.ts --mode vivo && node scripts/build-android.mjs --vivo",
+    "android:vivo:amap-test": "node scripts/configure-mobile.mjs && npm run build:web && cap sync android && vite build --config vite.vivo.config.ts --mode vivoAmap && cd android && ./gradlew -PtmateDistribution=vivoAmap :app:assembleDebug :app:testDebugUnitTest :app:lintDebug",
     "mobile:ios": "cap open ios",
     "mobile:icons": "node scripts/native-icons.mjs",
     "api": "node --env-file=.env server/index.mjs",

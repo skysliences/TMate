@@ -1,0 +1,55 @@
+TMate Gizlilik Politikası
+
+İşletmeci: 贵州不够科技有限公司
+
+İletişim: chinabugotech@gmail.com
+
+Güncelleme ve yürürlük: 23 Aralık 2026
+
+Bu politika 贵州不够科技有限公司 tarafından işletilen, vivo üzerinden dağıtılan Android için TMate’i kapsar. Yalnızca TeslaMate verilerini okur. Uzaktan araç kontrolü sunmaz ve Tesla, Inc. ile resmî bağı, yetkilendirmesi veya onayı yoktur.
+
+1. İlk açılış ve seçimler
+
+İlk açılışta yalnızca politika gösterilir ve yerel onay kaydı denetlenir. “Kabul et” seçilene kadar kişisel veri toplanmaz, web arayüzü başlatılmaz, bağlantılar yenilenmez, bulut, harita veya güncelleme isteği gönderilmez. “Reddet” onay kaydetmeden uygulamayı kapatır.
+
+Çevrimdışı demo hesap gerektirmez. Bağlanmadan önce konum ve rota işleme için ayrı onay isteriz. Reddederseniz demo çalışmaya devam eder.
+
+2. Bağlantı ve araçlar
+
+Araç kullanıcılarından izin alarak yalnız yetkili kaynaklara bağlanın. Genel bakış, yolculuk, şarj ve pil istatistikleri için araç kimliği, adı, modeli, pil seviyesi, menzil, kilometre, lastik basıncı, sıcaklık, durum, hız, tüketim, şarj süresi ve enerjisi, konum, yolculuk zamanı, başlangıç, bitiş ve rota okunur ve bağlantı sırasında yenilenir.
+
+Konum ve rotalar kalkış ve varış noktalarını ve yolculuk grafiklerini göstermek için gereken hassas kişisel verilerdir. Sızıntı evinizi, iş yerinizi ve alışkanlıklarınızı gösterebilir. Telefon konumu kullanılmaz, üretici hesap parolası veya erişim belirteci istenmez.
+
+Doğrudan Grafana bağlantısında belirttiğiniz adrese kimlik bilgileri (anonim değilse kullanıcı adı ve parola veya belirteç), kaynak kimliği ve salt okunur sorgular gönderilir. Kendi sunucunuza anahtar ve sorgu parametreleri gider. Doğrudan bağlantı ve demo TMate Cloud’a araç kaydı göndermez.
+
+3. İsteğe bağlı bulut
+
+Varsayılan TMate Cloud (https://tmate.cloud) yerine uyumlu adres seçebilirsiniz. Doğrulama için hizmete hesap veya e-posta ve parola ya da erişim belirteci gönderilir. Hesabı görüntülemek ve erişimi yönetmek için belirteç, e-posta, takma ad, plan ve kiracı kimliği dönebilir.
+
+Sorgular belirteç, araç, yolculuk veya şarj kimlikleri, zaman aralığı ve sayfalama içerir. Hizmet izin verilen kayıtları işler, durum, rota, şarj ve istatistikleri döndürür. TMate Cloud erişim kontrolü için hesaba bağlı oturumları ve son kullanım zamanını saklar. Çıkışta belirteç iptali istenir, çevrimdışıyken gecikebilir.
+
+4. Adresler ve ağ
+
+Yolculuk haritasını açarken, kaydırırken veya yakınlaştırırken TMate harita merkezini (başlangıç veya varış noktası olabilir), yakınlaştırma düzeyini ve görüntü boyutunu Amap (restapi.amap.com) hizmetine gönderir. Rota cihazda çizilir. Demo kurgusal koordinatlar kullanır. Hizmetiniz adres aramak için başlangıç, varış veya şarj koordinatlarını Amap gibi sağlayıcılara gönderebilir.
+
+Alıcılar IP adresini, zamanı ve istek başlıklarını görebilir.
+
+5. Saklama ve güvenlik
+
+Onay, dil, hizmet adresleri, elektrik fiyatı ve para birimi cihazda saklanır. Bağlantıyı hatırlamak otomatik bağlantı için Grafana bilgileri ve kaynak ayarlarını veya bulut belirteci ve hesap bilgilerini kaydeder. Paylaşılan cihazlarda kaydetmeyin.
+
+Ayarlar ve bağlantılar değiştirilene, silinene veya uygulama kaldırılana kadar kalır. Sonuçlar kullanım sırasında gösterilir. Hizmetler oturum ve kayıtları doğrulama, sorgular ve yasal yükümlülükler için gerektiği kadar saklamalı, sonra silmeli veya anonimleştirmelidir. Bağlantıyı kesmek veya kaldırmak kaynak geçmişini silmez.
+
+vivo sürümü internet ve HTTPS kullanır. Otomatik güncelleme denetimi kapalıdır. Uygulama yükleme, kişiler, kamera, mikrofon ve telefon konumu izni istemez. Reklam, davranış analizi veya uygulamalar arası takip SDK’sı içermez. Kişisel verileri satmayız. Olaylarda hızla önlem alır, yasal bildirim ve raporlama görevlerini yerine getiririz.
+
+6. Erişim, düzeltme, silme ve geri çekme
+
+Ayarlar → Sürüm → Gizlilik ve veriler altında metni okuyabilir veya onayı geri çekip çıkabilirsiniz. Sonraki açılışta yeniden sorulur, önceki işlemler etkilenmez. Ayarlar → Kaynak altında bağlantıyı keserek veya çıkış yaparak kaydı silin. Sistemden TMate verilerini temizleyin.
+
+Erişim, kopya, düzeltme, silme, hesap kapatma, şikâyet ve sorular için 贵州不够科技有限公司 (chinabugotech@gmail.com) ile iletişime geçin. Talebi ve hizmeti belirtin, parola, belirteç veya tam rota göndermeyin. Kimliğinizi doğrulayıp yasaya uygun yanıt veririz. Kendi veya üçüncü taraf hizmetleri için sağlayıcıya da başvurun.
+
+7. Çocuklar ve değişiklikler
+
+Yetkili yetişkinlere yöneliktir, 14 yaş altı çocuklara yönelik değildir. Veliler yanlışlıkla işlenen bilgileri yukarıdaki adrese bildirebilir.
+
+Amaç, yöntem veya veri türleri değişirse politikayı günceller ve uygulamada bildiririz. Gerektiğinde işleme başlamadan önce yeniden onay alırız.

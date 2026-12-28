@@ -10,6 +10,7 @@ import {
   type GrafanaAuth,
   type GrafanaDatasourceInfo,
 } from './grafana.ts';
+import { customMapsDisabled } from './distribution.ts';
 import type { SaasAccount } from './saas.ts';
 import {
   CloudMapUnavailableError,
@@ -135,6 +136,8 @@ export async function api<T>(
   path: string,
   signal?: AbortSignal,
 ): Promise<T> {
+  if (customMapsDisabled && /\/map(?:[/?#]|$)/.test(path))
+    throw new Error('数据服务暂时不可用，请检查连接后重试');
   const controller = new AbortController();
   const forwardAbort = () => controller.abort();
   if (signal?.aborted) controller.abort();
@@ -194,7 +197,7 @@ export async function api<T>(
       if (response.status === 403 && connection.mode === 'saas')
         throw new Error('当前云服务账号权限已失效或无权访问，请检查账号状态');
       if (response.status === 429) throw new Error('请求较多，请稍后刷新');
-      if (path.includes('/map?')) {
+      if (!customMapsDisabled && path.includes('/map?')) {
         const data = (await response.json().catch(() => null)) as {
           error?: unknown;
         } | null;

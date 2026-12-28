@@ -5,6 +5,7 @@ import {
   buildOsmMapFrame,
   isValidAmapKey,
   normalizeAmapKey,
+  panAmapCenter,
   parseAmapRegeocode,
   reverseGeocodeAmap,
   toGcj02,
@@ -66,6 +67,36 @@ void test('optional AMap key validation and GCJ-02 static map frame generation',
   assert.ok(frame.imageUrl.includes(`key=${validKey}`));
   // GCJ-02 offset in Shanghai shifts WGS-84 slightly east/south relative to raw WGS-84.
   assert.notEqual(frame.center.longitude, 121.4625);
+});
+
+void test('AMap viewport uses the exact requested center and zoom without sending track points', () => {
+  const key = 'a'.repeat(32);
+  const center = { longitude: 94.3, latitude: 28.3 };
+  for (const zoom of [5, 6, 7]) {
+    const viewport = { center, zoom };
+    assert.equal(buildAmapStaticFrame(sampleTrack, '', 'route', 0, viewport), null);
+    const frame = buildAmapStaticFrame(sampleTrack, key, 'route', 0, viewport);
+    assert.ok(frame);
+    const params = new URL(frame.imageUrl).searchParams;
+    assert.equal(params.get('location'), '94.300000,28.300000');
+    assert.equal(params.get('zoom'), String(zoom));
+    assert.equal(params.has('paths'), false);
+    assert.equal(params.has('markers'), false);
+  }
+});
+
+void test('AMap pan shifts the route overlay by the same distance as the map', () => {
+  const key = 'a'.repeat(32);
+  const frame = buildAmapStaticFrame(sampleTrack, key);
+  assert.ok(frame);
+  const { zoom } = frame;
+  const center = panAmapCenter(frame.center, zoom, 40, -25);
+  const moved = buildAmapStaticFrame(sampleTrack, key, 'route', 0, { center, zoom });
+  assert.ok(moved);
+  for (const point of ['start', 'end'] as const) {
+    assert.ok(Math.abs(moved[point][0] - frame[point][0] - 40) < 0.1);
+    assert.ok(Math.abs(moved[point][1] - frame[point][1] + 25) < 0.1);
+  }
 });
 
 void test('parseAmapRegeocode formats street numbers and falls back to nearest road', () => {

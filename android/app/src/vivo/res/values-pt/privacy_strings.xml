@@ -1,0 +1,11 @@
+<resources>
+    <string name="privacy_accept">Aceito</string>
+    <string name="privacy_decline">Não aceito</string>
+    <string name="privacy_close">Fechar</string>
+    <string name="privacy_cancel">Cancelar</string>
+    <string name="privacy_withdraw">Revogar e sair</string>
+    <string name="privacy_confirm">Ao revogar, o app fecha e pede novo consentimento na próxima vez. Para apagar conexões salvas, desconecte primeiro em Fonte. Revogar o consentimento?</string>
+    <string name="privacy_error">Não foi possível ler ou salvar as preferências de privacidade. Reabra o TMate.</string>
+    <string name="privacy_vehicle_title">Localização e trajetos</string>
+    <string name="privacy_vehicle_copy">O TMate lê localização, origem, destino e rotas do serviço para exibir viagens. Esses dados sensíveis podem revelar sua residência e rotina.\n\nAo abrir, mover ou ampliar o mapa de uma viagem, o TMate envia à Amap (restapi.amap.com) o centro do mapa (pode ser a origem ou o destino), o zoom e o tamanho da imagem. A rota é desenhada no dispositivo. A demonstração usa coordenadas simuladas. Seu serviço pode enviar coordenadas de partida, chegada ou recarga a provedores como Amap para obter endereços.\n\nConcorda com esse tratamento? Recusar cancela a conexão e mantém a demonstração disponível.</string>
+</resources>
