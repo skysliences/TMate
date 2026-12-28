@@ -210,6 +210,8 @@ export const english: Record<string, string> = {
   云服务: 'Cloud',
   自建: 'Self-hosted',
   'Grafana 地址': 'Grafana URL',
+  '请使用 HTTPS 地址，局域网连接也需要 HTTPS。':
+    'Use an HTTPS URL, even on a local network.',
   '明文 HTTP 仅建议局域网使用':
     'Use unencrypted HTTP only on your local network',
   '支持 /grafana 子路径 · 网页受 CORS 限制，建议 App 直连':

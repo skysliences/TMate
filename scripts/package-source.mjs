@@ -9,9 +9,15 @@ const topFiles = new Set(['README.md', 'package.json', 'package-lock.json', 'Doc
 const topDirs = new Set(['.github', 'app', 'components', 'hooks', 'lib', 'public', 'mobile', 'server', 'scripts', 'docs', 'deploy', 'android', 'ios']);
 const blockedParts = new Set(['node_modules', 'build', 'dist', 'outputs', 'work', 'backups', 'tls', 'map-cache', '.git', '.gradle', '.idea', '.build', '__pycache__', 'Pods', 'DerivedData', 'xcuserdata', 'capacitor-cordova-android-plugins', 'capacitor-cordova-ios-plugins']);
 const privateLegacy = new Set(['deploy/fnos-deployment.md', 'deploy/bootstrap-fnos.py', 'deploy/configure-amap.py', 'deploy/compose.fnos.yaml', 'deploy/compose.fnos.https.yaml', 'deploy/nginx.https.conf']);
+topFiles.add('vite.harmony.config.ts');
+topDirs.add('harmony');
 export function includeSource(path) {
   const parts = path.split('/');
   if (parts.some(part => blockedParts.has(part)) || privateLegacy.has(path)) return false;
+  if (parts[0] === 'harmony') {
+    if (parts.some(part => ['.sign', 'signing', '.hvigor', '.preview', '.ets', 'oh_modules', 'rawfile'].includes(part))) return false;
+    return /^harmony\/(?:\.gitignore|(?:entry\/)?(?:build-profile\.json5|hvigorfile\.ts|oh-package\.json5)|package\.json|hvigor\/hvigor-config\.json5|privacy\/[a-z]{2}(?:-TW)?\.json|(?:AppScope|entry\/src\/main)\/.+\.(?:ets|json5?|png|svg))$/.test(path);
+  }
   if (parts.length === 1) return topFiles.has(path);
   if (!topDirs.has(parts[0])) return false;
   const name = parts.at(-1);
@@ -42,6 +48,8 @@ async function main() {
   const files = await list();
   for (const path of files) {
     const bytes = await readFile(resolve(root, path));
+    if (path === 'harmony/build-profile.json5' && /\b(?:storePassword|keyPassword|storeFile|signingConfigs)\b/.test(bytes.toString()))
+      throw new Error('请先移除鸿蒙本地签名配置再打包源码');
     if (/(?:^|\n)-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----\r?\n/.test(bytes.toString())) throw new Error(`拒绝打包疑似私钥：${path}`);
     if (/[\r\n]/.test(path)) throw new Error('文件名包含换行，拒绝打包');
   }

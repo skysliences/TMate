@@ -1,3 +1,4 @@
+import '../lib/harmony-startup';
 import { createRoot } from 'react-dom/client';
 import VoltLogApp from '../components/voltlog-app';
 import '../app/globals.css';

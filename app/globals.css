@@ -4254,6 +4254,7 @@ html[data-distribution] .record-sheet {
    horizontal compression or web bottom-bar clearance. */
 .app-shell[data-native-tab-bar='true'] .app-header {
   display: flex;
+  gap: 8px;
   justify-content: space-between;
   align-items: center;
   width: 100%;
@@ -4365,7 +4366,20 @@ html[data-half-folded='true'] .record-sheet {
 }
 
 /* Native iOS header settings button (pairs with 5-tab UITabBar) */
+.app-shell[data-native-tab-bar='true'] .header-right,
+.app-shell[data-native-tab-bar='true'] .header-right > :is(.demo-pill, .connected-pill) {
+  min-width: 0;
+}
+.app-shell[data-native-tab-bar='true'] .header-status-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.header-right > :is(.demo-pill, .connected-pill) > svg {
+  flex-shrink: 0;
+}
 .header-settings-btn {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;

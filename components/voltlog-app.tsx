@@ -1,4 +1,6 @@
 'use client';
+import { harmony } from '@/lib/harmony-distribution';
+import { harmonyNotify } from '@/lib/harmony-bridge';
 import { LanguageProvider, useI18n, useLocaleFormat } from '@/lib/i18n';
 import {
   displayError,
@@ -96,6 +98,7 @@ declare global {
 
 const subscribeNoop = () => () => {};
 const getNativeTabBarClient = () =>
+  harmony ||
   isIosApp() ||
   (typeof window !== 'undefined' && window.__TMATE_NATIVE_TAB_BAR__ === true);
 const getNativeTabBarServer = () => false;
@@ -332,7 +335,10 @@ function Application() {
       stale: query.isError,
     };
   }, [data, days, connection, query.isError]);
-  useEffect(() => registerSummaryTool(() => snapshot.current), []);
+  useEffect(
+    () => (harmony ? undefined : registerSummaryTool(() => snapshot.current)),
+    [],
+  );
   useEffect(() => {
     const controller = new AbortController();
     let mounted = true;
@@ -498,6 +504,16 @@ function Application() {
 
   useEffect(() => {
     if (!nativeTabBar || typeof window === 'undefined') return;
+    if (harmony) {
+      if (window.tmateHarmony)
+        harmonyNotify('navigation', {
+          tab,
+          locked: booting,
+          detail: modalDetailOpen,
+          labels: nav.map(({ label }) => t(label)),
+        });
+      return;
+    }
     window.webkit?.messageHandlers?.tmateNativeNav?.postMessage({
       tab,
       locked: booting,
@@ -586,7 +602,7 @@ function Application() {
               onClick={() => setTab('settings')}
             >
               <ShieldCheck size={14} />
-              {statusPillLabel}
+              <span className="header-status-label">{statusPillLabel}</span>
             </button>
             {nativeTabBar && (
               <button
@@ -830,9 +846,7 @@ function Application() {
                     electricityPrice={storedPrice}
                     onElectricityPrice={setPrice}
                     mapProvider={mapProvider}
-                    onMapProvider={(next) => {
-                      setStoredMapProvider(next);
-                    }}
+                    onMapProvider={setStoredMapProvider}
                     osmStyle={osmStyle}
                     onOsmStyle={(next) => {
                       setStoredOsmStyle(next);

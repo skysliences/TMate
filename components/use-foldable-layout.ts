@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { harmony } from '@/lib/harmony-distribution';
 import {
   classifyViewportLayout,
   type FoldableLayout,
@@ -16,10 +17,13 @@ const DEFAULT_LAYOUT: FoldableLayout = classifyViewportLayout(390, 844);
 
 function readWindowLayout(nativeScene?: NativeSceneGeometry | null): FoldableLayout {
   if (typeof window === 'undefined') return DEFAULT_LAYOUT;
+  // ArkWeb only shrinks its visual viewport for the IME. Device posture
+  // follows the layout viewport, including real rotations and window resizes.
+  const viewport = harmony ? null : window.visualViewport;
   const width =
-    window.visualViewport?.width ?? window.innerWidth ?? nativeScene?.width ?? 390;
+    viewport?.width ?? window.innerWidth ?? nativeScene?.width ?? 390;
   const height =
-    window.visualViewport?.height ??
+    viewport?.height ??
     window.innerHeight ??
     nativeScene?.height ??
     844;
@@ -73,16 +77,15 @@ export function useFoldableLayout(): FoldableLayout {
     window.addEventListener('resize', scheduleSync, { passive: true });
     window.addEventListener('orientationchange', scheduleSync, { passive: true });
     window.addEventListener('tmate:scene-geometry', onSceneGeometry);
-    window.visualViewport?.addEventListener('resize', scheduleSync, {
-      passive: true,
-    });
+    const viewport = harmony ? null : window.visualViewport;
+    viewport?.addEventListener('resize', scheduleSync, { passive: true });
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', scheduleSync);
       window.removeEventListener('orientationchange', scheduleSync);
       window.removeEventListener('tmate:scene-geometry', onSceneGeometry);
-      window.visualViewport?.removeEventListener('resize', scheduleSync);
+      viewport?.removeEventListener('resize', scheduleSync);
     };
   }, []);
 

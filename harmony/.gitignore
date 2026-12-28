@@ -1,0 +1,14 @@
+.hvigor/
+.idea/
+.preview/
+.ets/
+build/
+local.properties
+oh_modules/
+**/resources/rawfile/
+*.p12
+*.p7b
+*.cer
+*.csr
+signing/
+.sign/

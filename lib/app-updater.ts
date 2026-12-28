@@ -4,6 +4,7 @@ import {
   registerPlugin,
   type PluginListenerHandle,
 } from '@capacitor/core';
+import { harmony } from './harmony-distribution.ts';
 import type { Connection } from './api.ts';
 import { LocalizedError, nativeUpdateError } from './localized-errors.ts';
 import {
@@ -20,7 +21,7 @@ const IOS_APP_VERSION = '1.3.0';
 const IOS_APP_BUILD_NUMBER = 14;
 export const DEFAULT_UPDATE_SERVER = 'https://tmate.cloud';
 
-export type AppPlatform = 'android' | 'ios' | 'web';
+export type AppPlatform = 'android' | 'ios' | 'web' | 'harmony';
 
 export type InstalledAppInfo = {
   version: string;
@@ -81,6 +82,7 @@ type AppUpdaterNativePlugin = {
 const NativeAppUpdater = registerPlugin<AppUpdaterNativePlugin>('AppUpdater');
 
 export function detectAppPlatform(): AppPlatform {
+  if (harmony) return 'harmony';
   if (!Capacitor.isNativePlatform()) return 'web';
   const platform = Capacitor.getPlatform();
   if (platform === 'android') return 'android';
@@ -110,7 +112,7 @@ export function supportsInAppUpdateCheck(
   if (platform === 'android' && isAndroidApp()) {
     return Capacitor.isPluginAvailable('AppUpdater');
   }
-  return platform !== 'ios';
+  return platform !== 'ios' && platform !== 'harmony';
 }
 
 export async function getInstalledAppInfo(): Promise<InstalledAppInfo> {
